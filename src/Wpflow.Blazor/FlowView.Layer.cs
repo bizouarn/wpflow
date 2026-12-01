@@ -78,14 +78,21 @@ public partial class FlowView
     private VirtualizationRule.Presence EdgePresence(Edge e, (Rect Show, Rect Keep) zones) =>
         VirtualizationRule.OfEdge(ViewRect(e.Source), ViewRect(e.Target), zones.Show, zones.Keep);
 
+    // The last view for which everything to display was known to be drawn (virtualization).
+    private (Rect View, double Zoom)? _checkedView;
+
     /// <summary>
     ///     With virtualization, has the view moved enough to change what must be displayed
-    ///     (<see cref="VirtualizationRule.IsOutdated" />) ?
+    ///     (<see cref="VirtualizationRule.IsOutdated" />) ? The whole graph is only walked once the view has travelled
+    ///     (<see cref="VirtualizationRule.NeedsRecheck" />): not at each pan step, nor while a wire is pulled.
     /// </summary>
     private bool VisibleSetOutdated()
     {
         if (!Virtualizes) return false;
-        var zones = ViewZones();
+        var view = ViewportMath.GetVisibleRect(Viewport, _width, _height);
+        if (_checkedView is { } known && !VirtualizationRule.NeedsRecheck(known.View, known.Zoom, view, Viewport.Zoom))
+            return false;
+        var zones = Virtualization.Zones(view, Viewport.Zoom);
         foreach (var n in Nodes)
             if (!n.Hidden && VirtualizationRule.IsOutdated(_renderedIds.Contains(n.Id), NodePresence(n, zones)))
                 return true;
@@ -96,6 +103,7 @@ public partial class FlowView
             if (VirtualizationRule.IsOutdated(_edgeContexts.ContainsKey(e.Id), EdgePresence(e, zones))) return true;
         }
 
+        _checkedView = (view, Viewport.Zoom);
         return false;
     }
 }

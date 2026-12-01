@@ -34,4 +34,24 @@ internal static class VirtualizationRule
     ///     Is what is drawn no longer suitable? An element to display is missing, or a drawn element has left the keep zone.
     /// </summary>
     public static bool IsOutdated(bool drawn, Presence presence) => drawn ? presence == Presence.Absent : presence == Presence.Shown;
+
+    /// <summary>
+    ///     Screen pixels an edge of the view may travel before the elements are looked at again. Looking at them walks the
+    ///     whole graph; skipping it is safe as long as this stays well below <see cref="Virtualization.ShowMargin" />.
+    /// </summary>
+    public const double RecheckDistance = 100;
+
+    /// <summary>
+    ///     Has the visible area moved enough, since <paramref name="checkedView" /> (when everything to display was drawn),
+    ///     to look at the elements again? Until then, everything within <see cref="Virtualization.ShowMargin" /> −
+    ///     <see cref="RecheckDistance" /> pixels of the view is still drawn. Areas are in flow coordinates; the larger of the
+    ///     two zooms measures the distance, so that this also holds across a zoom.
+    /// </summary>
+    public static bool NeedsRecheck(Rect checkedView, double checkedZoom, Rect view, double zoom)
+    {
+        var travelled = Math.Max(
+            Math.Max(Math.Abs(view.X - checkedView.X), Math.Abs(view.Right - checkedView.Right)),
+            Math.Max(Math.Abs(view.Y - checkedView.Y), Math.Abs(view.Bottom - checkedView.Bottom)));
+        return travelled * Math.Max(zoom, checkedZoom) >= RecheckDistance;
+    }
 }

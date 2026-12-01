@@ -180,6 +180,33 @@ public sealed class LayerReuseTests : FlowViewTestContext
         Assert.NotEqual(first, host.Find(".wf-minimap-node").GetAttribute("x"));
     }
 
+    /// <summary>
+    ///     The graph is only walked once the view has travelled: small steps must add up, and a node must still be
+    ///     drawn before it enters the view, panning or zooming out.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task With_virtualisation_a_node_reached_by_small_steps_is_drawn_before_it_is_visible(bool zooming)
+    {
+        var host = await RenderHost(listens: false, virtualize: true, nodes: [A, B, Far], edges: []);
+        var view = host.Instance.View;
+        await host.InvokeAsync(() => view.SetViewport(new Viewport(0, 0, 1)));
+        bool Drawn() => host.FindAll("[data-node-id='far']").Count == 1;
+        double ScreenLeft() => Far.Position.X * view.Viewport.Zoom + view.Viewport.X;
+        Assert.False(Drawn());
+
+        while (!Drawn() && ScreenLeft() > 800)
+        {
+            var v = view.Viewport;
+            var next = zooming ? v with { Zoom = v.Zoom * 0.99 } : v with { X = v.X - 7 };
+            await host.InvokeAsync(() => view.SetViewport(next));
+        }
+
+        Assert.True(Drawn(), $"still not drawn at {ScreenLeft()} px, in a view 800 px wide");
+        Assert.True(ScreenLeft() > 900, $"drawn late, at {ScreenLeft()} px");
+    }
+
     /// <summary>The minimap is drawn by blocks: a change, an addition or a removal must reach the right rectangles.</summary>
     [Fact]
     public async Task A_minimap_of_several_blocks_follows_moves_removals_and_additions()

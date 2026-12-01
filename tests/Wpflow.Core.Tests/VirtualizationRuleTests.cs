@@ -30,6 +30,28 @@ public class VirtualizationRuleTests
     public void An_edge_follows_the_box_around_its_two_nodes(double from, double to, string expected) =>
         Assert.Equal(expected, Name(VirtualizationRule.OfEdge(At(from), At(to), Show, Keep)));
 
+    [Theory]
+    [InlineData(0, 0, 1, false)]
+    [InlineData(99, 0, 1, false)]
+    [InlineData(100, 0, 1, true)]
+    [InlineData(0, -100, 1, true)]
+    [InlineData(60, 0, 2, true)]    // 60 flow units are 120 pixels
+    [InlineData(150, 0, 0.5, false)] // and 150 are 75
+    public void The_elements_are_looked_at_again_once_the_view_has_travelled(double dx, double dy, double zoom, bool expected) =>
+        Assert.Equal(expected, VirtualizationRule.NeedsRecheck(new Rect(0, 0, 800, 600), zoom, new Rect(dx, dy, 800, 600), zoom));
+
+    [Fact]
+    public void A_zoom_that_moves_an_edge_of_the_view_counts_as_travel()
+    {
+        var before = new Rect(0, 0, 800, 600);
+        Assert.False(VirtualizationRule.NeedsRecheck(before, 1, new Rect(20, 15, 760, 570), 800d / 760));
+        Assert.True(VirtualizationRule.NeedsRecheck(before, 1, new Rect(-200, -150, 1200, 900), 800d / 1200));
+    }
+
+    [Fact]
+    public void The_distance_without_a_new_look_stays_below_the_display_margin() =>
+        Assert.True(VirtualizationRule.RecheckDistance < Virtualization.ShowMargin / 2);
+
     [Fact]
     public void The_drawing_changes_only_when_an_element_appears_or_leaves_the_kept_zone()
     {

@@ -465,6 +465,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         _renderNodes.Clear();
         _renderedIds.Clear();
         (Rect, Rect)? zones = Virtualizes ? ViewZones() : null;
+        // What is drawn here is up to date for this view. Without virtualization there is nothing to compare with: the
+        // first check after it starts looks at everything.
+        _checkedView = Virtualizes ? (ViewportMath.GetVisibleRect(Viewport, _width, _height), Viewport.Zoom) : null;
         foreach (var n in Nodes)
             if (!n.Hidden && (zones is not { } z || NodePresence(n, z) == VirtualizationRule.Presence.Shown))
             {
