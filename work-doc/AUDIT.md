@@ -1,74 +1,74 @@
-# Audit : simplification, mutualisation, performances (novembre 2026)
+# Audit: simplification, consolidation, performance (November 2026)
 
-Périmètre : `src/`, `tests/` et les auto-tests de `demo/`. Les constats sont classés par gain, puis par risque. Rien de ce qui est appliqué ne change l'API publique.
+Scope: `src/`, `tests/` and the self-tests of `demo/`. Findings are sorted by gain, then by risk. Nothing that was applied changes the public API.
 
-## Appliqué
+## Applied
 
-| Constat | Gain | Risque |
+| Finding | Gain | Risk |
 |---|---|---|
-| Blazor : chaque handle cherchait son état après chaque rendu, pan compris | fort (pan : 284 → 2 Ko) | faible |
-| Blazor : copie absolue de chaque node, styles, classes et délégués refaits à chaque rendu | fort (glisser : 4,2 → 2,2 Mo) | faible |
-| WPF : copie absolue de chaque node d'un graphe à groupes ou origine, à chaque image ; un `HashSet` par node dans `NodeTree` | fort (2,1 → 0,7 Mo) | faible |
-| Noyau : la recherche du handle visé construisait et triait la liste des candidats à chaque mouvement | fort sur ce chemin (331 → 0,1 Ko) | faible (départage à distance égale testé) |
-| WPF et Blazor : signature de la sélection reconstruite en chaîne à chaque changement | moyen avec une grosse sélection | faible |
-| Doublons entre vues : tolérance de clic, côté opposé, tracé du fil, défilement vers un élément, report dans l'historique, suivi de la sélection → `Interaction/Shared/` | maintenance | faible |
-| WPF : logique de redimensionnement écrite deux fois (`NodeResizer`, `NodeResizeControl`) → `ResizeGesture` | maintenance | faible |
-| `wpflow.js` : écouteurs retirés un à un, rastérisation et téléchargement écrits deux fois | maintenance | moyen (couvert par les tests de bout en bout) |
-| Code mort : champ jamais lu, paramètres inutilisés, méthodes relais, surcharge sans appelant ; message de trace des edges qui disait « nodes » | faible | nul |
-| Tests : harnais bUnit en trois ou quatre exemplaires → `FlowViewTestContext` ; collecte des erreurs de page (E2E), gestes à la souris (`Sim.cs`) et variables d'environnement (`run-wpf-selftests.ps1`) mutualisés | maintenance | faible |
+| Blazor: each handle looked up its state after each render, pan included | high (pan: 284 → 2 KB) | low |
+| Blazor: absolute copy of each node, styles, classes and delegates redone at each render | high (drag: 4.2 → 2.2 MB) | low |
+| WPF: absolute copy of each node of a graph with groups or origin, at each frame; a `HashSet` per node in `NodeTree` | high (2.1 → 0.7 MB) | low |
+| Core: the search of the targeted handle built and sorted the list of candidates at each movement | high on this path (331 → 0.1 KB) | low (tie-break at equal distance tested) |
+| WPF and Blazor: the selection signature was rebuilt as a string at each change | medium with a large selection | low |
+| Duplicates between views: click tolerance, opposite side, wire path, scrolling to an element, history report, selection tracking → `Interaction/Shared/` | maintenance | low |
+| WPF: resizing logic written twice (`NodeResizer`, `NodeResizeControl`) → `ResizeGesture` | maintenance | low |
+| `wpflow.js`: listeners removed one by one, rasterization and download written twice | maintenance | medium (covered by the end-to-end tests) |
+| Dead code: field never read, unused parameters, relay methods, overload without caller; edge trace message that said "nodes" | low | none |
+| Tests: bUnit harness in three or four copies → `FlowViewTestContext`; page error collection (E2E), mouse gestures (`Sim.cs`) and environment variables (`run-wpf-selftests.ps1`) consolidated | maintenance | low |
 
-### Mesures
+### Measurements
 
-Release, meilleur de trois séries, moteur de rendu Blazor qui ignore les lots (bUnit masquait le coût réel : l'essentiel de son temps est le sien). WPF : les temps varient d'environ 0,2 ms d'une passe à l'autre, les allocations sont stables.
+Release, best of three runs, Blazor rendering engine that ignores the batches (bUnit masked the real cost: most of its time is its own). WPF: the times vary by about 0.2 ms from one pass to the next, the allocations are stable.
 
-| Mesure | Avant | Après |
+| Measure | Before | After |
 |---|---|---|
-| Blazor, déplacer 1 node (1 500, à plat) | 11,0 ms, 4 176 Ko | 7,1 ms, 2 248 Ko |
-| Blazor, déplacer 1 node (1 500, groupes) | 13,3 ms, 4 935 Ko | 7,7 ms, 2 492 Ko |
-| Blazor, un pas de pan | 0,32 ms, 284 Ko | 0,07 ms, 2,4 Ko |
-| WPF, déplacer 1 node (2 000, groupes) | 2,7 ms, 2 100 Ko | 2,0 ms, 704 Ko |
-| WPF, déplacer 1 node (2 000, à plat) | 1,1 ms, 48 Ko | 1,1 ms, 47 Ko |
-| WPF, déplacer 1 node (2 000, tous sélectionnés) | 1,1 ms, 89 Ko | 1,1 ms, 47 Ko |
-| Noyau, handle visé (4 000 handles) | 0,36 ms, 331 Ko | 0,10 ms, 0,1 Ko |
+| Blazor, moving 1 node (1,500, flat) | 11.0 ms, 4,176 KB | 7.1 ms, 2,248 KB |
+| Blazor, moving 1 node (1,500, groups) | 13.3 ms, 4,935 KB | 7.7 ms, 2,492 KB |
+| Blazor, one pan step | 0.32 ms, 284 KB | 0.07 ms, 2.4 KB |
+| WPF, moving 1 node (2,000, groups) | 2.7 ms, 2,100 KB | 2.0 ms, 704 KB |
+| WPF, moving 1 node (2,000, flat) | 1.1 ms, 48 KB | 1.1 ms, 47 KB |
+| WPF, moving 1 node (2,000, all selected) | 1.1 ms, 89 KB | 1.1 ms, 47 KB |
+| Core, targeted handle (4,000 handles) | 0.36 ms, 331 KB | 0.10 ms, 0.1 KB |
 
-## Vérification
+## Verification
 
-Après les changements : build sans avertissement, validation d'API au `dotnet pack` réussie pour les trois paquets, noyau 157 tests, WPF 128, bUnit 145, Blazor de bout en bout 312 sur 312, et les cinq auto-tests WPF (demo, examples, perf, scenarios, matrix) dans le Bac à sable (`tests/run-wpf-selftests-sandbox.ps1`).
+After the changes: build without warnings, API validation at `dotnet pack` successful for the three packages, core 157 tests, WPF 128, bUnit 145, Blazor end to end 312 out of 312, and the five WPF self-tests (demo, examples, perf, scenarios, matrix) in the Sandbox (`tests/run-wpf-selftests-sandbox.ps1`).
 
-À surveiller : à la première passe de bout en bout, `ServerScenarioTests.Loading_another_schema_reframes_and_forgets_selection_and_history` a échoué une fois, sans que son message soit journalisé. Il ne s'est pas reproduit (seul sur les quatre hôtes, six passes de sa classe, puis la suite complète). Cause inconnue : si l'échec revient, relancer avec `--logger "console;verbosity=detailed"`.
+To watch: at the first end-to-end pass, `ServerScenarioTests.Loading_another_schema_reframes_and_forgets_selection_and_history` failed once, without its message being logged. It did not happen again (alone on the four hosts, six passes of its class, then the full suite). Unknown cause: if the failure comes back, run again with `--logger "console;verbosity=detailed"`.
 
-## Écarts de comportement entre les vues (corrigés ensuite, WPF servant de référence)
+## Behavior differences between the views (fixed afterwards, WPF serving as the reference)
 
-L'audit les avait laissés, car les corriger change le comportement (voir `CHANGELOG.md`). `ViewParityTests` ne compare que les évènements et les réglages, et la matrice des gestes ne jouait pas ces cas : ils lui avaient échappé.
+The audit had left them, because fixing them changes the behavior (see `CHANGELOG.md`). `ViewParityTests` only compares the events and the settings, and the gesture matrix did not play these cases: they had escaped it.
 
-| Écart | Correction | Ce qui le détecte |
+| Difference | Fix | What detects it |
 |---|---|---|
-| `Node.ExpandParent` n'agissait qu'en WPF | `ParentExpansion` (`Interaction/Shared/`), appelé par les deux vues pendant un glisser | `SharedInteractionTests` (noyau), deux tests bUnit de glisser (droite et bas, gauche et haut), `P2Tests` en WPF |
-| Edge court : WPF reconnectait l'extrémité la plus proche, Blazor la source | `ViewLogic.ReconnectedEnd` | geste `reconnect.nearest-end` de la matrice (`ReconnectRadius=1000` met les deux extrémités à portée), noyau, bUnit |
-| Molette sur la minimap moins sensible en Blazor | `ViewLogic.MiniMapZoomFactor` | geste `minimap.wheel` (un cran zoome comme sur la surface), noyau, bUnit |
-| `SelectOnly` en Blazor ignorait `ElementsSelectable` | passe par la même sélection que les gestes | bUnit, `ApiParityTests` en WPF |
+| `Node.ExpandParent` only acted in WPF | `ParentExpansion` (`Interaction/Shared/`), called by both views during a drag | `SharedInteractionTests` (core), two bUnit drag tests (right and bottom, left and top), `P2Tests` in WPF |
+| Short edge: WPF reconnected the closest end, Blazor the source | `ViewLogic.ReconnectedEnd` | gesture `reconnect.nearest-end` of the matrix (`ReconnectRadius=1000` puts both ends within reach), core, bUnit |
+| Wheel on the minimap less sensitive in Blazor | `ViewLogic.MiniMapZoomFactor` | gesture `minimap.wheel` (one notch zooms like on the surface), core, bUnit |
+| `SelectOnly` in Blazor ignored `ElementsSelectable` | goes through the same selection as the gestures | bUnit, `ApiParityTests` in WPF |
 
-Les 6 tests bUnit ajoutés échouent avec l'ancien comportement Blazor.
+The 6 bUnit tests added fail with the former Blazor behavior.
 
-**Mesure de la molette.** Un `WM_MOUSEWHEEL` Windows de ±120 envoyé à Chrome (3 lignes par cran, échelle 100 %, une seule machine) donne `deltaY = ∓100` en pixels ; ±240 donne ∓200. Par cran : WPF zoomait de 2^0,24 (×1,18) sur la surface comme sur la minimap ; Blazor de 2^0,2 (×1,15) sur la surface et de 2^0,1 (×1,07) sur la minimap, soit deux fois moins. La minimap Blazor suit maintenant sa surface. Le petit écart entre les surfaces (unités de molette de chaque plateforme) reste.
+**Wheel measurement.** A Windows `WM_MOUSEWHEEL` of ±120 sent to Chrome (3 lines per notch, 100% scale, a single machine) gives `deltaY = ∓100` in pixels; ±240 gives ∓200. Per notch: WPF zoomed by 2^0.24 (×1.18) on the surface as on the minimap; Blazor by 2^0.2 (×1.15) on the surface and by 2^0.1 (×1.07) on the minimap, that is half as much. The Blazor minimap now follows its surface. The small gap between the surfaces (wheel units of each platform) remains.
 
-Le geste `minimap.wheel` a trouvé un autre défaut Blazor, corrigé : `@onwheel:preventDefault` restait sans effet (écouteur passif), la page pouvait défiler pendant le zoom. `wpflow.js` s'en charge.
+The `minimap.wheel` gesture found another Blazor defect, fixed: `@onwheel:preventDefault` remained without effect (passive listener), the page could scroll during the zoom. `wpflow.js` takes care of it.
 
-Vérification de ces corrections : build sans avertissement, noyau 169 tests, WPF 128, bUnit 151, les cinq auto-tests WPF dans le Bac à sable. Blazor de bout en bout : passe complète à 313 sur 316 ; les deux échecs de `minimap.wheel` (le défaut ci-dessus) passent après la correction, relancés avec les autres gestes de molette et de minimap (la passe complète n'a pas été refaite ensuite). Reste `WasmMvvmScenarioTests.Controls_inside_a_node_keep_their_behaviour`, en échec à chacune de ses trois passes : le navigateur reçoit un 404 sur `/_framework/dotnet-browser-tools/hot-reload-settings.json`, un fichier des outils du SDK .NET demandé en développement, et le test refuse toute erreur de console. Corrigé depuis : les erreurs de ce seul dossier sont ignorées.
+Verification of these fixes: build without warnings, core 169 tests, WPF 128, bUnit 151, the five WPF self-tests in the Sandbox. Blazor end to end: full pass at 313 out of 316; the two failures of `minimap.wheel` (the defect above) pass after the fix, rerun with the other wheel and minimap gestures (the full pass was not redone afterwards). Remaining: `WasmMvvmScenarioTests.Controls_inside_a_node_keep_their_behaviour`, failing at each of its three passes: the browser receives a 404 on `/_framework/dotnet-browser-tools/hot-reload-settings.json`, a file of the .NET SDK tools requested in development, and the test refuses any console error. Fixed since: the errors of this single folder are ignored.
 
-## Traité depuis
+## Handled since
 
-Les trois petits doublons d'abord laissés de côté, sans élargir l'API publique : `Changesets.Diff` et `NodeSourceAdapter.Diff` partagent leur parcours (`Changesets.Walk`, interne ; leurs changes restent différents) ; les composants Blazor suivent le rendu par `FlowView.Follow` ; les deux composants de redimensionnement construisent leurs réglages par `ResizeOptions.Of` (leurs paramètres publics restent déclarés deux fois). La règle « faut-il afficher cet élément ? » de la virtualisation est dans `Interaction/Shared/VirtualizationRule.cs`, pour les deux vues.
+The three small duplicates first left aside, without widening the public API: `Changesets.Diff` and `NodeSourceAdapter.Diff` share their walk (`Changesets.Walk`, internal; their changes remain different); the Blazor components follow the render through `FlowView.Follow`; the two resize components build their settings through `ResizeOptions.Of` (their public parameters remain declared twice). The rule "should this element be displayed?" of the virtualization is in `Interaction/Shared/VirtualizationRule.cs`, for both views.
 
-## Laissé de côté
+## Left aside
 
-| Constat | Pourquoi |
+| Finding | Why |
 |---|---|
-| MVVM : chaque ajout à la collection source relit tous les ViewModels (N ajouts un par un : N² lectures) | la relecture complète rattrape aussi les ViewModels sans `INotifyPropertyChanged` : un ajout incrémental changerait ce comportement |
-| MVVM : un `PropertyChanged` recopie la liste des records | coût linéaire, acceptable ; à revoir avec le point précédent |
-| WPF, groupes : positions, profondeurs et descendants recalculés pour tout le graphe à chaque image (environ 0,7 Mo) | demanderait un index de la hiérarchie tenu d'un passage à l'autre |
-| `FlowViewFeatureTests` (1 400 lignes) et `P2Tests` (plusieurs classes dans un fichier) | découpage sans gain de code, qui brouillerait l'historique |
-| Helpers `N(...)` des tests WPF et du noyau | une ligne chacun, avec des valeurs par défaut propres à chaque classe |
-| `Runner.cs` et `MatrixRunner.cs` : quelques helpers semblables | une ligne chacun ; les fusionner couplerait les deux suites |
-| `using` inutiles (une quarantaine, surtout dans les tests) | sans effet ; le nettoyage toucherait presque tous les fichiers |
-| `tests/consumers/` | rien à mutualiser qui vaille le risque de casser la barrière de publication |
+| MVVM: each addition to the source collection rereads all the ViewModels (N additions one by one: N² reads) | the full reread also catches the ViewModels without `INotifyPropertyChanged`: an incremental addition would change this behavior |
+| MVVM: a `PropertyChanged` copies the list of records | linear cost, acceptable; to revisit with the previous point |
+| WPF, groups: positions, depths and descendants recomputed for the whole graph at each frame (about 0.7 MB) | would need an index of the hierarchy kept from one pass to the next |
+| `FlowViewFeatureTests` (1,400 lines) and `P2Tests` (several classes in one file) | splitting them gives no code gain and would blur the history |
+| `N(...)` helpers of the WPF and core tests | one line each, with default values specific to each class |
+| `Runner.cs` and `MatrixRunner.cs`: a few similar helpers | one line each; merging them would couple the two suites |
+| Unused `using` directives (about forty, mostly in the tests) | no effect; the cleanup would touch almost every file |
+| `tests/consumers/` | nothing worth consolidating given the risk of breaking the publication gate |

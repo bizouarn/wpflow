@@ -1,18 +1,18 @@
 namespace Wpflow.Core;
 
-/// <summary>Modification atomique d'un node (équivalent de <c>NodeChange</c> dans xyflow).</summary>
+/// <summary>Atomic modification of a node (equivalent of <c>NodeChange</c> in xyflow).</summary>
 public abstract record NodeChange;
 
 public sealed record NodePositionChange(string Id, XYPosition Position) : NodeChange;
 
 public sealed record NodeDimensionsChange(string Id, double Width, double Height) : NodeChange;
 
-/// <summary>Redimensionnement : fixe la taille explicite du node (et sa position si le bord gauche/haut a bougé).</summary>
+/// <summary>Resize: sets the explicit size of the node (and its position if the left/top edge moved).</summary>
 public sealed record NodeResizeChange(string Id, double Width, double Height, XYPosition? Position = null) : NodeChange;
 
 public sealed record NodeSelectChange(string Id, bool Selected) : NodeChange;
 
-/// <summary>Un déplacement ou un redimensionnement commence ou se termine (<c>node.dragging</c>, <c>node.resizing</c>) ; <c>null</c> laisse la valeur.</summary>
+/// <summary>A move or a resize starts or ends (<c>node.dragging</c>, <c>node.resizing</c>); <c>null</c> keeps the value.</summary>
 public sealed record NodeInteractionChange(string Id, bool? Dragging = null, bool? Resizing = null) : NodeChange;
 
 public sealed record NodeRemoveChange(string Id) : NodeChange;
@@ -21,7 +21,7 @@ public sealed record NodeAddChange(Node Item) : NodeChange;
 
 public sealed record NodeReplaceChange(string Id, Node Item) : NodeChange;
 
-/// <summary>Modification atomique d'un edge.</summary>
+/// <summary>Atomic modification of an edge.</summary>
 public abstract record EdgeChange;
 
 public sealed record EdgeSelectChange(string Id, bool Selected) : EdgeChange;
@@ -32,11 +32,11 @@ public sealed record EdgeAddChange(Edge Item) : EdgeChange;
 
 public sealed record EdgeReplaceChange(string Id, Edge Item) : EdgeChange;
 
-/// <summary>Applique des changes à une liste immuable (équivalent de <c>applyNodeChanges</c> / <c>applyEdgeChanges</c>).</summary>
+/// <summary>Applies changes to an immutable list (equivalent of <c>applyNodeChanges</c> / <c>applyEdgeChanges</c>).</summary>
 public static class Changes
 {
-    // Au-delà de ce nombre de changes, on construit un index id -> position : sinon chaque change coûte O(n)
-    // (le chargement de N nodes émet N NodeDimensionsChange d'un coup).
+    // Beyond this number of changes, we build an id -> position index: otherwise each change costs O(n)
+    // (loading N nodes emits N NodeDimensionsChange at once).
     private const int IndexThreshold = 8;
 
     public static IReadOnlyList<Node> Apply(IEnumerable<NodeChange> changes, IReadOnlyList<Node> nodes)
@@ -112,7 +112,7 @@ public static class Changes
         return items.Items;
     }
 
-    /// <summary>Copie modifiable d'une liste, avec recherche par id (linéaire, ou indexée pour les gros lots).</summary>
+    /// <summary>Mutable copy of a list, with lookup by id (linear, or indexed for large batches).</summary>
     private sealed class IdList<T>(IReadOnlyList<T> source, Func<T, string> idOf, bool indexed) where T : class
     {
         private Dictionary<string, int>? _index;
@@ -124,7 +124,7 @@ public static class Changes
             if (!indexed) return Items.FindIndex(item => idOf(item) == id);
             if (_index == null)
             {
-                // Premier élément gagnant en cas de doublon, comme FindIndex.
+                // The first element wins on a duplicate, as with FindIndex.
                 _index = new Dictionary<string, int>(Items.Count);
                 for (var i = 0; i < Items.Count; i++) _index.TryAdd(idOf(Items[i]), i);
             }
@@ -140,7 +140,7 @@ public static class Changes
 
         public void Remove(string id)
         {
-            if (Items.RemoveAll(item => idOf(item) == id) > 0) _index = null; // les positions ont changé
+            if (Items.RemoveAll(item => idOf(item) == id) > 0) _index = null; // positions have changed
         }
 
         public void Update(string id, Func<T, T> update)
@@ -148,7 +148,7 @@ public static class Changes
             var i = Find(id);
             if (i < 0) return;
             var updated = update(Items[i]);
-            if (_index != null && idOf(updated) != id) _index = null; // un remplacement peut changer l'id
+            if (_index != null && idOf(updated) != id) _index = null; // a replacement may change the id
             Items[i] = updated;
         }
     }

@@ -1,19 +1,19 @@
 namespace Wpflow.Core;
 
-/// <summary>Un handle d'un node (le node est désigné par son id).</summary>
+/// <summary>A handle of a node (the node is designated by its id).</summary>
 public sealed record HandleRef(string NodeId, HandleInfo Info);
 
-/// <summary>Recherche et validation du handle visé pendant qu'on tire un fil.</summary>
+/// <summary>Search and validation of the handle targeted while a wire is being dragged.</summary>
 public static class ConnectionSearch
 {
     /// <summary>
-    ///     Handle accepté le plus proche du pointeur (dans <paramref name="radius" />, en unités flow), ou <c>null</c>.
-    ///     <paramref name="getNode" /> donne un node avec sa position absolue.
+    ///     The accepted handle closest to the pointer (within <paramref name="radius" />, in flow units), or <c>null</c>.
+    ///     <paramref name="getNode" /> gives a node with its absolute position.
     /// </summary>
     public static HandleRef? FindCandidate(HandleRef from, XYPosition flow, double radius, ConnectionMode mode,
         IEnumerable<KeyValuePair<string, IReadOnlyList<HandleInfo>>> handles, Func<string, Node?> getNode)
     {
-        // Appelé à chaque mouvement pendant qu'on tire un fil : un seul parcours, sans liste des candidats.
+        // Called on every move while a wire is being dragged: a single pass, without a list of candidates.
         string? bestNode = null;
         HandleInfo? best = null;
         var min = double.MaxValue;
@@ -28,7 +28,7 @@ public static class ConnectionSearch
                     continue;
                 var distance = GraphUtils.Distance(flow, GraphUtils.GetHandleCenter(node, h));
                 var sameType = h.Type == from.Info.Type;
-                // À distance égale on préfère le handle de type opposé (comme xyflow), sinon le premier rencontré.
+                // At equal distance we prefer the handle of the opposite type (as in xyflow), otherwise the first one met.
                 if (distance <= radius && (distance < min || (distance == min && bestSameType && !sameType)))
                     (bestNode, best, min, bestSameType) = (nodeId, h, distance, sameType);
             }
@@ -38,8 +38,8 @@ public static class ConnectionSearch
     }
 
     /// <summary>
-    ///     La connexion est-elle permise (doublon, validateurs de la vue et des handles) ? Avec
-    ///     <paramref name="reconnectingEdgeId" />, l'edge déplacé n'est pas un doublon de lui-même.
+    ///     Is the connection allowed (duplicate, validators of the view and of the handles)? With
+    ///     <paramref name="reconnectingEdgeId" />, the moved edge is not a duplicate of itself.
     /// </summary>
     public static bool Validate(HandleRef from, HandleRef target, IEnumerable<Edge> edges, string? reconnectingEdgeId,
         Func<Connection, bool>? viewValidator, out Connection connection)
@@ -54,16 +54,16 @@ public static class ConnectionSearch
     }
 }
 
-/// <summary>Extrémités d'un edge : points d'attache et côtés des handles (coordonnées flow).</summary>
+/// <summary>Ends of an edge: attachment points and sides of the handles (flow coordinates).</summary>
 public readonly record struct EdgeEnds(XYPosition Source, Position SourcePosition, XYPosition Target, Position TargetPosition);
 
-/// <summary>Résolution des extrémités d'un edge à partir des nodes (positions absolues) et des handles mesurés.</summary>
+/// <summary>Resolution of the ends of an edge from the nodes (absolute positions) and the measured handles.</summary>
 public static class EdgeEndpoints
 {
     /// <summary>
-    ///     <c>null</c> si l'edge est caché, si un node manque ou est caché, ou si une extrémité n'est pas encore mesurée.
-    ///     Taille et handles annoncés par le node (<c>initialWidth</c>, <c>handles</c>) : l'edge se dessine avant la première mesure.
-    ///     Sans handle, l'extrémité est le milieu du côté <paramref name="sourceFallback" /> / <paramref name="targetFallback" />.
+    ///     <c>null</c> if the edge is hidden, if a node is missing or hidden, or if an end is not yet measured.
+    ///     Size and handles announced by the node (<c>initialWidth</c>, <c>handles</c>): the edge is drawn before the first measure.
+    ///     Without a handle, the end is the middle of the side <paramref name="sourceFallback" /> / <paramref name="targetFallback" />.
     /// </summary>
     public static EdgeEnds? Resolve(Edge edge, Func<string, Node?> getNode, Func<string, IReadOnlyList<HandleInfo>?> getHandles,
         Position sourceFallback, Position targetFallback)
@@ -76,7 +76,7 @@ public static class EdgeEndpoints
         return s is null || t is null ? null : new EdgeEnds(s.Value.Pos, s.Value.Side, t.Value.Pos, t.Value.Side);
     }
 
-    /// <summary>L'id du node d'une extrémité introuvable (pour signaler l'erreur), ou <c>null</c> si les deux existent.</summary>
+    /// <summary>The id of the node of an end that cannot be found (to report the error), or <c>null</c> if both exist.</summary>
     public static string? MissingNode(Edge edge, Func<string, Node?> getNode) =>
         getNode(edge.Source) == null ? edge.Source : getNode(edge.Target) == null ? edge.Target : null;
 
@@ -99,10 +99,10 @@ public static class EdgeEndpoints
     }
 }
 
-/// <summary>Historique annuler / rétablir par instantanés (nodes et edges immuables : pas de copie).</summary>
+/// <summary>Undo / redo history by snapshots (immutable nodes and edges: no copy).</summary>
 public sealed class GraphHistory(int limit = 100)
 {
-    /// <summary>Nombre d'états gardés ; réduit, les plus anciens partent à la prochaine modification.</summary>
+    /// <summary>Number of states kept; when reduced, the oldest ones go at the next modification.</summary>
     public int Limit { get; set; } = limit;
 
     public readonly record struct Snapshot(IReadOnlyList<Node> Nodes, IReadOnlyList<Edge> Edges);
@@ -114,7 +114,7 @@ public sealed class GraphHistory(int limit = 100)
 
     public bool CanRedo => _redo.Count > 0;
 
-    /// <summary>Mémorise l'état courant avant une modification ; efface les rétablissements.</summary>
+    /// <summary>Remembers the current state before a modification; clears the redo stack.</summary>
     public void Push(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges)
     {
         _undo.Add(new Snapshot(nodes, edges));
@@ -122,7 +122,7 @@ public sealed class GraphHistory(int limit = 100)
         _redo.Clear();
     }
 
-    /// <summary>Dépile l'état précédent (l'état courant devient rétablissable) ; faux s'il n'y en a pas.</summary>
+    /// <summary>Pops the previous state (the current state becomes redoable); false if there is none.</summary>
     public bool TryUndo(IReadOnlyList<Node> currentNodes, IReadOnlyList<Edge> currentEdges, out Snapshot snapshot)
     {
         snapshot = default;
@@ -144,8 +144,8 @@ public sealed class GraphHistory(int limit = 100)
     }
 
     /// <summary>
-    ///     Réécrit tous les états gardés : sert à y reporter un changement qui ne doit pas être annulé (fait par
-    ///     l'application, pas par un geste).
+    ///     Rewrites all the kept states: used to report into them a change that must not be undone (made by the
+    ///     application, not by a gesture).
     /// </summary>
     public void Rewrite(Func<Snapshot, Snapshot> rewrite)
     {
@@ -160,14 +160,14 @@ public sealed class GraphHistory(int limit = 100)
     }
 }
 
-/// <summary>Ce qu'une suppression emporte.</summary>
+/// <summary>What a deletion takes with it.</summary>
 public sealed record DeletionPlan(HashSet<string> Nodes, HashSet<string> Edges, HashSet<string> EdgesOfNodes);
 
 public static class GraphDeletion
 {
     /// <summary>
-    ///     Les nodes et edges à supprimer : seuls les éléments supprimables, les descendants d'un parent supprimé et les edges
-    ///     de ces nodes. <c>null</c> s'il n'y a rien à supprimer.
+    ///     The nodes and edges to delete: only the deletable elements, the descendants of a deleted parent and the edges
+    ///     of these nodes. <c>null</c> if there is nothing to delete.
     /// </summary>
     public static DeletionPlan? Plan(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges, IEnumerable<string>? nodeIds, IEnumerable<string>? edgeIds)
     {
@@ -177,19 +177,19 @@ public static class GraphDeletion
         var edgeSet = edges.Where(e => wantEdges.Contains(e.Id) && e.Deletable).Select(e => e.Id).ToHashSet();
         if (nodeSet.Count == 0 && edgeSet.Count == 0) return null;
 
-        // Supprimer un parent supprime ses descendants ; les edges de ces nodes partent avec eux.
+        // Deleting a parent deletes its descendants; the edges of these nodes go with them.
         nodeSet.UnionWith(NodeTree.DescendantsOf(nodeSet.ToList(), nodes));
         var byNode = edges.Where(e => nodeSet.Contains(e.Source) || nodeSet.Contains(e.Target)).Select(e => e.Id).ToHashSet();
         return new DeletionPlan(nodeSet, edgeSet, byNode);
     }
 }
 
-/// <summary>Changes de sélection (clic, rectangle, tout sélectionner) et textes d'annonce.</summary>
+/// <summary>Selection changes (click, rectangle, select all) and announcement texts.</summary>
 public static class SelectionOps
 {
     /// <summary>
-    ///     Les changes qui rendent la sélection égale aux ids donnés (avec <paramref name="additive" />, la sélection actuelle est
-    ///     conservée). Sans <paramref name="elementsSelectable" />, tout est désélectionné.
+    ///     The changes that make the selection equal to the given ids (with <paramref name="additive" />, the current selection
+    ///     is kept). Without <paramref name="elementsSelectable" />, everything is deselected.
     /// </summary>
     public static (IReadOnlyList<NodeChange> Nodes, IReadOnlyList<EdgeChange> Edges) Select(IReadOnlyList<Node> nodes,
         IReadOnlyList<Edge> edges, IEnumerable<string> nodeIds, IEnumerable<string> edgeIds, bool additive, bool elementsSelectable = true)
@@ -236,8 +236,8 @@ public static class SelectionOps
         set != null ? set.Contains(id) : single != null && single == id;
 
     /// <summary>
-    ///     Nodes pris par un rectangle de sélection (coordonnées flow ; <paramref name="absolute" /> donne les nodes avec leur
-    ///     position absolue) et, comme xyflow, les edges dont les deux extrémités le sont.
+    ///     Nodes caught by a selection rectangle (flow coordinates; <paramref name="absolute" /> gives the nodes with their
+    ///     absolute position) and, as in xyflow, the edges whose two ends are caught.
     /// </summary>
     public static (HashSet<string> Nodes, List<string> Edges) Box(Rect box, IEnumerable<Node> absolute, IReadOnlyList<Edge> edges,
         FlowSelectionMode mode)
@@ -248,13 +248,13 @@ public static class SelectionOps
         return (picked, pickedEdges);
     }
 
-    /// <summary>Rectangle entre deux points flow.</summary>
+    /// <summary>Rectangle between two flow points.</summary>
     public static Rect Area(XYPosition a, XYPosition b) => new(Math.Min(a.X, b.X), Math.Min(a.Y, b.Y), Math.Abs(a.X - b.X), Math.Abs(a.Y - b.Y));
 
-    /// <summary>« … sélectionné » pour un node (nom accessible, sinon « Node {data ou id} »).</summary>
+    /// <summary>"… selected" for a node (accessible name, otherwise "Node {data or id}").</summary>
     public static string AnnounceNode(Node node, Func<Node, string?>? ariaLabel) =>
-        $"{node.AriaLabel ?? ariaLabel?.Invoke(node) ?? "Node " + (node.Data as string ?? node.Id)} sélectionné";
+        $"{node.AriaLabel ?? ariaLabel?.Invoke(node) ?? "Node " + (node.Data as string ?? node.Id)} selected";
 
     public static string AnnounceEdge(Edge edge, Func<Edge, string?>? ariaLabel) =>
-        (edge.AriaLabel ?? ariaLabel?.Invoke(edge)) is { } name ? $"{name} sélectionné" : $"Edge {edge.Id} sélectionné";
+        (edge.AriaLabel ?? ariaLabel?.Invoke(edge)) is { } name ? $"{name} selected" : $"Edge {edge.Id} selected";
 }

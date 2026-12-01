@@ -8,9 +8,9 @@ using Wpflow.Wpf;
 namespace demo;
 
 /// <summary>
-///     Auto-test de la fenêtre d'exemples (WPFLOW_EXAMPLES=selftest + WPFLOW_SCREENSHOT) : pilote la vraie souris et le
-///     vrai clavier Windows pour vérifier groupes, clavier, toolbar, glisser-déposer, modes de connexion, extent, thème,
-///     JSON et virtualisation. Chaque vérification est écrite dans le .log sous la forme « OK/ECHEC ».
+///     Self-test of the examples window (WPFLOW_EXAMPLES=selftest + WPFLOW_SCREENSHOT): drives the real mouse and the
+///     real Windows keyboard to check groups, keyboard, toolbar, drag and drop, connection modes, extent, theme,
+///     JSON and virtualization. Each check is written to the .log as "OK/FAIL".
 /// </summary>
 internal static class ExamplesSelfTest
 {
@@ -31,15 +31,15 @@ internal static class ExamplesSelfTest
 
         await Tab(0);
         await Shot("edges");
-        Check("edges: 10 nodes et 5 edges affichés", win.Edges.Nodes.Count == 10 && win.Edges.Edges.Count == 5);
-        // Edge animé : les pointillés défilent, donc deux captures espacées dans le temps diffèrent (rien d'autre n'est animé ici).
+        Check("edges: 10 nodes and 5 edges displayed", win.Edges.Nodes.Count == 10 && win.Edges.Edges.Count == 5);
+        // Animated edge: the dashes scroll, so two captures spaced in time differ (nothing else is animated here).
         var animA = Snapshot(win.Edges);
         await Task.Delay(260);
         var animB = Snapshot(win.Edges);
-        Check("edge animé: les pointillés défilent", !animA.SequenceEqual(animB));
+        Check("animated edge: the dashes scroll", !animA.SequenceEqual(animB));
         var overridden = (win.Edges.ThemeBrush("Flow.Edge") as SolidColorBrush)?.Color;
         var inherited = (win.Edges.ThemeBrush("Flow.Background") as SolidColorBrush)?.Color;
-        Check("thème: la clé surchargée dans FlowView.Resources l'emporte, le reste vient du thème",
+        Check("theme: the key overridden in FlowView.Resources wins, the rest comes from the theme",
             overridden == Color.FromRgb(0x1b, 0x86, 0xd6) && inherited == Colors.White, $"Flow.Edge={overridden}, Flow.Background={inherited}");
 
         await Groups();
@@ -55,7 +55,7 @@ internal static class ExamplesSelfTest
         await Perf();
     }
 
-    // ---------------- scénarios ----------------
+    // ---------------- scenarios ----------------
 
     private static async Task Groups()
     {
@@ -68,11 +68,11 @@ internal static class ExamplesSelfTest
         var start = Screen(g1, new Point(40, 12));
         await Drag(start, (start.X + 60, start.Y + 40));
         var after = Abs(f, "c1");
-        Check("groupe: les enfants suivent le parent",
+        Check("group: the children follow the parent",
             Math.Abs((after.X - before.X) - 60 / f.Viewport.Zoom) < 1.5 && Math.Abs((after.Y - before.Y) - 40 / f.Viewport.Zoom) < 1.5,
             $"c1 {before} -> {after}");
 
-        // Un enfant tiré très loin reste dans le groupe (extent: parent).
+        // A child dragged very far stays in the group (extent: parent).
         var c2 = Host(f, "c2");
         var p = Screen(c2, new Point(c2.ActualWidth / 2, c2.ActualHeight / 2));
         await Drag(p, (p.X + 500, p.Y + 400));
@@ -83,44 +83,44 @@ internal static class ExamplesSelfTest
             rel.Position.Y <= (parent.FixedHeight!.Value - rel.Height!.Value) + 0.5,
             $"c2 relatif {rel.Position}, parent {parent.FixedWidth}x{parent.FixedHeight}");
 
-        // Clavier : Tab sélectionne, flèches déplacent, Ctrl+Z annule, Echap désélectionne.
+        // Keyboard: Tab selects, arrows move, Ctrl+Z undoes, Esc deselects.
         var empty = Screen(f, new Point(f.ActualWidth - 80, 80));
         await Click(empty);
         Key(VkTab);
         await Task.Delay(200);
         var firstSelected = f.Nodes.FirstOrDefault(n => n.Selected)?.Id;
-        Check("clavier: Tab sélectionne le premier node", firstSelected == "g1", firstSelected ?? "aucun");
+        Check("keyboard: Tab selects the first node", firstSelected == "g1", firstSelected ?? "none");
         Key(VkTab);
         await Task.Delay(200);
         var second = f.Nodes.FirstOrDefault(n => n.Selected)?.Id;
-        Check("clavier: Tab suivant", second == "c1", second ?? "aucun");
+        Check("keyboard: Tab next", second == "c1", second ?? "none");
 
         var posBefore = f.Nodes.First(n => n.Id == "c1").Position;
         Key(VkRight);
         Key(VkRight);
         await Task.Delay(200);
         var posAfter = f.Nodes.First(n => n.Id == "c1").Position;
-        Check("clavier: flèches déplacent de 5 px", Math.Abs(posAfter.X - posBefore.X - 10) < 0.01, $"{posBefore} -> {posAfter}");
+        Check("keyboard: arrows move by 5 px", Math.Abs(posAfter.X - posBefore.X - 10) < 0.01, $"{posBefore} -> {posAfter}");
         Key(VkZ, ctrl: true);
         await Task.Delay(200);
         var undone = f.Nodes.First(n => n.Id == "c1").Position;
-        Check("clavier: Ctrl+Z annule un déplacement au clavier", undone.X < posAfter.X, $"{posAfter} -> {undone}");
+        Check("keyboard: Ctrl+Z undoes a keyboard movement", undone.X < posAfter.X, $"{posAfter} -> {undone}");
         Key(VkEscape);
         await Task.Delay(200);
-        Check("clavier: Echap désélectionne", f.Nodes.All(n => !n.Selected));
+        Check("keyboard: Esc deselects", f.Nodes.All(n => !n.Selected));
 
-        // Accessibilité : les peers existent et exposent nom + sélection.
+        // Accessibility: the peers exist and expose name + selection.
         var peer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(Host(f, "c1"));
-        Check("accessibilité: peer de node", peer is NodeHostAutomationPeer && peer.GetName().Contains("Child 1"), peer?.GetName() ?? "null");
+        Check("accessibility: node peer", peer is NodeHostAutomationPeer && peer.GetName().Contains("Child 1"), peer?.GetName() ?? "null");
         var flowPeer = System.Windows.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(f);
-        Check("accessibilité: peer de la surface", flowPeer is FlowViewAutomationPeer, flowPeer?.GetClassName() ?? "null");
+        Check("accessibility: surface peer", flowPeer is FlowViewAutomationPeer, flowPeer?.GetClassName() ?? "null");
 
-        // Suppression du groupe : les enfants partent avec lui.
+        // Deleting the group: the children go with it.
         var gp = Screen(Host(f, "g1"), new Point(40, 12));
         await Click(gp);
         Key(VkDelete);
         await Task.Delay(300);
-        Check("groupe: supprimer le parent supprime les enfants", f.Nodes.Count == 1 && f.Nodes[0].Id == "free",
+        Check("group: deleting the parent deletes the children", f.Nodes.Count == 1 && f.Nodes[0].Id == "free",
             string.Join(",", f.Nodes.Select(n => n.Id)));
         await Shot("groups-after");
     }
@@ -133,15 +133,15 @@ internal static class ExamplesSelfTest
         await Click(Screen(t1, new Point(30, 40)));
         await Task.Delay(300);
         var toolbar = Find<NodeToolbar>(t1).First();
-        Check("toolbar: visible quand le node est sélectionné", toolbar.Visibility == Visibility.Visible && toolbar.ActualHeight > 0);
+        Check("toolbar: visible when the node is selected", toolbar.Visibility == Visibility.Visible && toolbar.ActualHeight > 0);
         var resizer = Find<NodeResizer>(t1).First();
-        Check("resizer: visible quand le node est sélectionné", resizer.Visibility == Visibility.Visible);
+        Check("resizer: visible when the node is selected", resizer.Visibility == Visibility.Visible);
         await Shot("tools");
 
         var dup = Find<Button>(t1).First(b => (string)b.Content == "Duplicate");
         await Click(Screen(dup, new Point(dup.ActualWidth / 2, dup.ActualHeight / 2)));
         await Task.Delay(400);
-        Check("toolbar: le bouton Dupliquer agit", f.Nodes.Count == 3, $"{f.Nodes.Count} nodes");
+        Check("toolbar: the Duplicate button works", f.Nodes.Count == 3, $"{f.Nodes.Count} nodes");
     }
 
     private static async Task Palette()
@@ -153,12 +153,12 @@ internal static class ExamplesSelfTest
         var to = Screen(f, new Point(f.ActualWidth / 2, f.ActualHeight / 2));
         await Drag(from, (to.X, to.Y), steps: 25, delay: 30);
         await Task.Delay(500);
-        Check("palette: glisser-déposer ajoute un node", f.Nodes.Count == 2, $"{f.Nodes.Count} nodes");
+        Check("palette: drag and drop adds a node", f.Nodes.Count == 2, $"{f.Nodes.Count} nodes");
         if (f.Nodes.Count == 2)
         {
             var dropped = f.Nodes[1];
             var expected = f.ScreenToFlow(f.PointFromScreen(to));
-            Check("palette: position du dépôt", Math.Abs(dropped.Position.X + 75 - expected.X) < 3, $"{dropped.Position} ~ {expected}");
+            Check("palette: drop position", Math.Abs(dropped.Position.X + 75 - expected.X) < 3, $"{dropped.Position} ~ {expected}");
         }
     }
 
@@ -170,7 +170,7 @@ internal static class ExamplesSelfTest
         _win.OnAutoLayout(null, null);
         await Task.Delay(800);
         var x = f.Nodes.ToDictionary(n => n.Id, n => n.Position.X);
-        Check("layout: couches de gauche à droite", x["a"] < x["b"] && x["b"] < x["d"] && x["d"] < x["f"] && x["a"] == 0,
+        Check("layout: layers from left to right", x["a"] < x["b"] && x["b"] < x["d"] && x["d"] < x["f"] && x["a"] == 0,
             string.Join(" ", x.Select(kv => $"{kv.Key}={kv.Value:0}")));
         await Shot("layout");
     }
@@ -181,29 +181,29 @@ internal static class ExamplesSelfTest
         var f = _win.Options;
         await Task.Delay(500);
 
-        // Strict : source vers source refusé.
+        // Strict: source to source refused.
         var edgesBefore = f.Edges.Count;
         await ConnectSources(f, "oE", "oA");
-        Check("strict: source vers source refusé", f.Edges.Count == edgesBefore, $"{f.Edges.Count} edges, dernier: {f.Edges.Last()}");
+        Check("strict: source to source refused", f.Edges.Count == edgesBefore, $"{f.Edges.Count} edges, last: {f.Edges.Last()}");
 
-        // Loose : accepté.
+        // Loose: accepted.
         _win.Loose.IsChecked = true;
         _win.OnOptionsChanged(null, null);
         await ConnectSources(f, "oE", "oA");
-        Check("loose: source vers source accepté", f.Edges.Count == edgesBefore + 1, $"{f.Edges.Count} edges");
+        Check("loose: source to source accepted", f.Edges.Count == edgesBefore + 1, $"{f.Edges.Count} edges");
 
-        // isValidConnection : refusé avec le prédicat, accepté sans.
+        // isValidConnection: refused with the predicate, accepted without.
         _win.NoSelf.IsChecked = true;
         _win.OnOptionsChanged(null, null);
         var n = f.Edges.Count;
         await ConnectSources(f, "oA", "oD");
-        Check("isValidConnection: refuse les connexions vers Node D", f.Edges.Count == n, $"{f.Edges.Count} edges");
+        Check("isValidConnection: refuses the connections to Node D", f.Edges.Count == n, $"{f.Edges.Count} edges");
         _win.NoSelf.IsChecked = false;
         _win.OnOptionsChanged(null, null);
         await ConnectSources(f, "oA", "oD");
-        Check("isValidConnection: la même connexion passe sans prédicat", f.Edges.Count == n + 1, $"{f.Edges.Count} edges");
+        Check("isValidConnection: the same connection passes without the predicate", f.Edges.Count == n + 1, $"{f.Edges.Count} edges");
 
-        // translateExtent : un pan extrême reste dans les limites (ou centré si l'extent est plus petit que la vue).
+        // translateExtent: an extreme pan stays within the limits (or centered if the extent is smaller than the view).
         _win.Extent.IsChecked = true;
         _win.OnOptionsChanged(null, null);
         var start = Screen(f, new Point(f.ActualWidth - 60, f.ActualHeight - 60));
@@ -212,11 +212,11 @@ internal static class ExamplesSelfTest
         var extent = new Wpflow.Core.Rect(-100, -100, 800, 500);
         var xOk = visible.X >= extent.X - 1 && visible.Right <= extent.Right + 1 || visible.Width > extent.Width && Math.Abs(visible.Center.X - extent.Center.X) < 1;
         var yOk = visible.Y >= extent.Y - 1 && visible.Bottom <= extent.Bottom + 1 || visible.Height > extent.Height && Math.Abs(visible.Center.Y - extent.Center.Y) < 1;
-        Check("translateExtent: pan limité", xOk && yOk, $"visible {visible} dans {extent}");
+        Check("translateExtent: pan limited", xOk && yOk, $"visible {visible} in {extent}");
         _win.Extent.IsChecked = false;
         _win.OnOptionsChanged(null, null);
 
-        // Espace + glisser sur un node : la vue bouge, le node reste en place.
+        // Space + drag on a node: the view moves, the node stays in place.
         var nodeB = Host(f, "oB");
         var nodePos = f.Nodes.First(x => x.Id == "oB").Position;
         var vpBefore = f.Viewport;
@@ -225,12 +225,12 @@ internal static class ExamplesSelfTest
         await Drag(nb, (nb.X + 50, nb.Y + 30));
         KeyRelease(VkSpace);
         await Task.Delay(200);
-        Check("espace + glisser: déplace la vue sans bouger le node",
+        Check("space + drag: moves the view without moving the node",
             f.Nodes.First(x => x.Id == "oB").Position == nodePos && Math.Abs(f.Viewport.X - vpBefore.X - 50) < 2,
             $"viewport {vpBefore.X:0}->{f.Viewport.X:0}");
         f.FitView();
 
-        // JSON : export puis import redonnent le même graphe.
+        // JSON: export then import give back the same graph.
         var nodesBefore = f.Nodes.Select(x => (x.Id, x.Position)).ToList();
         _win.OnExport(null, null);
         var json = _win.Json.Text;
@@ -241,29 +241,29 @@ internal static class ExamplesSelfTest
         Check("json: export/import identiques", f.Nodes.Select(x => (x.Id, x.Position)).SequenceEqual(nodesBefore) && json.Contains("\"viewport\""),
             $"{f.Nodes.Count} nodes, {f.Edges.Count} edges");
 
-        // Thème sombre.
+        // Dark theme.
         _win.Dark.IsChecked = true;
         _win.OnOptionsChanged(null, null);
         await Task.Delay(600);
         f.FitView();
         await Task.Delay(400);
         var bg = (f.ThemeBrush("Flow.Background") as SolidColorBrush)?.Color;
-        Check("thème sombre appliqué", bg == Color.FromRgb(0x14, 0x14, 0x14), $"fond {bg}");
+        Check("dark theme applied", bg == Color.FromRgb(0x14, 0x14, 0x14), $"background {bg}");
         await Shot("dark");
         _win.Dark.IsChecked = false;
         _win.OnOptionsChanged(null, null);
     }
 
-    /// <summary>Gestes ajoutés par les lots P2/P3 : survol, double-clic, connexion par clics, sélection, copier-coller, auto-défilement, molette.</summary>
+    /// <summary>Gestures added by the P2/P3 batches: hover, double-click, click-to-connect, selection, copy-paste, auto-scrolling, wheel.</summary>
     private static async Task Gestures()
     {
         await Tab(5);
         var f = _win.Options;
         f.FitView();
         await Task.Delay(500);
-        Point Empty() => Screen(f, new Point(10, 10)); // coin de la vue : vide après un cadrage avec marge (la fenêtre peut bouger)
+        Point Empty() => Screen(f, new Point(10, 10)); // corner of the view: empty after a fit with a margin (the window may move)
 
-        // Survol : entrer puis sortir d'un node lève les événements.
+        // Hover: entering then leaving a node raises the events.
         int enter = 0, leave = 0;
         f.NodeMouseEnter += (_, _) => enter++;
         f.NodeMouseLeave += (_, _) => leave++;
@@ -276,20 +276,20 @@ internal static class ExamplesSelfTest
         await Task.Delay(200);
         Check("survol: NodeMouseEnter puis NodeMouseLeave", enter >= 1 && leave >= 1, $"enter={enter}, leave={leave}");
 
-        // Double-clic sur un node, puis sur le fond (zoom ×2 animé).
+        // Double-click on a node, then on the background (animated ×2 zoom).
         var doubles = 0;
         f.NodeDoubleClick += (_, _) => doubles++;
         await DoubleClick(Screen(b, new Point(b.ActualWidth / 2, b.ActualHeight / 2)));
-        Check("double-clic: NodeDoubleClick levé", doubles == 1, $"{doubles}");
+        Check("double-click: NodeDoubleClick raised", doubles == 1, $"{doubles}");
         var zoom0 = f.Viewport.Zoom;
         await DoubleClick(Empty());
         await Task.Delay(500);
-        Check("double-clic sur le fond: zoom ×2 (animé)", f.Viewport.Zoom > zoom0 * 1.5 || f.Viewport.Zoom >= f.MaxZoom - 0.01,
+        Check("double-click on the background: ×2 zoom (animated)", f.Viewport.Zoom > zoom0 * 1.5 || f.Viewport.Zoom >= f.MaxZoom - 0.01,
             $"zoom {zoom0:0.00} -> {f.Viewport.Zoom:0.00}");
         f.FitView();
         await Task.Delay(400);
 
-        // Connexion par deux clics.
+        // Two-click connection.
         f.ConnectOnClick = true;
         Wpflow.Core.Node? from = null, to = null;
         foreach (var x in f.Nodes)
@@ -307,23 +307,23 @@ internal static class ExamplesSelfTest
         await Task.Delay(200);
         var preview = f.ConnectionState;
         await Click(Screen(ht, new Point(ht.ActualWidth / 2, ht.ActualHeight / 2)));
-        Check("connectOnClick: deux clics créent l'edge", armed && f.Edges.Count == edgesBefore + 1 && ended is { Valid: true } && !f.IsConnecting,
-            $"armé={armed}, edges {edgesBefore}->{f.Edges.Count}, fin={ended}, IsConnecting={f.IsConnecting}");
-        Check("connexion: l'état expose la cible et sa validité pendant le geste", preview is { IsValid: true, ToNodeId: not null }, $"{preview}");
+        Check("connectOnClick: two clicks create the edge", armed && f.Edges.Count == edgesBefore + 1 && ended is { Valid: true } && !f.IsConnecting,
+            $"armed={armed}, edges {edgesBefore}->{f.Edges.Count}, end={ended}, IsConnecting={f.IsConnecting}");
+        Check("connection: the state exposes the target and its validity during the gesture", preview is { IsValid: true, ToNodeId: not null }, $"{preview}");
 
-        // Échap annule une connexion par clics.
+        // Esc cancels a click-to-connect.
         await Click(Screen(hs, new Point(hs.ActualWidth / 2, hs.ActualHeight / 2)));
         Key(VkEscape);
         await Task.Delay(200);
-        Check("connectOnClick: Échap annule", !f.IsConnecting && f.ConnectionState == null && f.Edges.Count == edgesBefore + 1);
+        Check("connectOnClick: Esc cancels", !f.IsConnecting && f.ConnectionState == null && f.Edges.Count == edgesBefore + 1);
         f.ConnectOnClick = false;
 
-        // Rectangle de sélection : partiel puis complet, et sélection des edges entre nodes sélectionnés.
+        // Selection rectangle: partial then full, and selection of the edges between selected nodes.
         f.FitView();
         await Task.Delay(400);
         Point BC() => Screen(b, new Point(b.ActualWidth / 2, b.ActualHeight / 2));
         var bc = BC();
-        f.AutoPanOnSelection = false; // le coin de départ est à moins de 40 px du bord : sinon la vue défilerait
+        f.AutoPanOnSelection = false; // the start corner is less than 40 px from the edge: otherwise the view would scroll
         f.SelectionMode = FlowSelectionMode.Full;
         KeyDown(VkShift);
         await Task.Delay(200); // laisse Keyboard.Modifiers suivre
@@ -336,35 +336,35 @@ internal static class ExamplesSelfTest
         await Drag(Empty(), (bc.X, bc.Y));
         KeyRelease(VkShift);
         var partialSelected = f.Nodes.First(n => n.Id == "oB").Selected;
-        Check("sélection: Full exige le node entier, Partial le touche", !fullSelected && partialSelected, $"full={fullSelected}, partial={partialSelected}, sélection={string.Join(",", f.Nodes.Where(n => n.Selected).Select(n => n.Id))}, bc={bc}, oB={b.PointToScreen(new Point(0, 0))} {b.ActualWidth}x{b.ActualHeight}, vue={Screen(f, new Point(0, 0))} {f.ActualWidth}x{f.ActualHeight}");
+        Check("selection: Full requires the whole node, Partial touches it", !fullSelected && partialSelected, $"full={fullSelected}, partial={partialSelected}, selection={string.Join(",", f.Nodes.Where(n => n.Selected).Select(n => n.Id))}, bc={bc}, oB={b.PointToScreen(new Point(0, 0))} {b.ActualWidth}x{b.ActualHeight}, vue={Screen(f, new Point(0, 0))} {f.ActualWidth}x{f.ActualHeight}");
         var corner = Screen(f, new Point(f.ActualWidth - 10, f.ActualHeight - 10));
         KeyDown(VkShift);
         await Task.Delay(200); // laisse Keyboard.Modifiers suivre
         await Drag(Empty(), (corner.X, corner.Y));
         KeyRelease(VkShift);
-        Check("sélection: les edges entre nodes sélectionnés le sont aussi",
+        Check("selection: the edges between selected nodes are selected too",
             f.Nodes.All(n => n.Selected) && f.Edges.Count > 0 && f.Edges.All(e => e.Selected),
             $"{f.Nodes.Count(n => n.Selected)}/{f.Nodes.Count} nodes, {f.Edges.Count(e => e.Selected)}/{f.Edges.Count} edges");
 
         f.AutoPanOnSelection = true;
 
-        // Copier-coller au clavier (le clic donne le focus et sélectionne oB).
+        // Copy-paste with the keyboard (the click gives the focus and selects oB).
         f.FitView();
         await Task.Delay(400);
         bc = BC();
-        await Click(Empty()); // désélectionne tout
+        await Click(Empty()); // deselects everything
         await Click(bc);
         var nodesBefore = f.Nodes.Count;
         Key(VkC, ctrl: true);
         Key(VkV, ctrl: true);
         await Task.Delay(300);
-        Check("copier-coller: Ctrl+C / Ctrl+V dupliquent le node sélectionné",
-            f.Nodes.Count == nodesBefore + 1 && f.Nodes.Any(n => n.Id == "oB-copy" && n.Selected), $"{nodesBefore} -> {f.Nodes.Count} nodes, sélection={string.Join(",", f.Nodes.Where(n => n.Selected).Select(n => n.Id))}, focus={System.Windows.Input.Keyboard.FocusedElement}");
+        Check("copy-paste: Ctrl+C / Ctrl+V duplicate the selected node",
+            f.Nodes.Count == nodesBefore + 1 && f.Nodes.Any(n => n.Id == "oB-copy" && n.Selected), $"{nodesBefore} -> {f.Nodes.Count} nodes, selection={string.Join(",", f.Nodes.Where(n => n.Selected).Select(n => n.Id))}, focus={System.Windows.Input.Keyboard.FocusedElement}");
         Key(VkZ, ctrl: true);
         await Task.Delay(250);
         Check("copier-coller: annulable", f.Nodes.Count == nodesBefore, $"{f.Nodes.Count} nodes");
 
-        // Molette : défilement au lieu du zoom avec PanOnScroll.
+        // Wheel: scrolling instead of zooming with PanOnScroll.
         f.FitView();
         await Task.Delay(400);
         f.PanOnScroll = true;
@@ -373,18 +373,18 @@ internal static class ExamplesSelfTest
         await Task.Delay(150);
         Wheel(120);
         await Task.Delay(300);
-        Check("panOnScroll: la molette déplace la vue sans zoomer",
+        Check("panOnScroll: the wheel moves the view without zooming",
             Math.Abs(f.Viewport.Zoom - vp.Zoom) < 1e-6 && Math.Abs(f.Viewport.Y - vp.Y - 60) < 2, $"{vp} -> {f.Viewport}");
         f.PanOnScroll = false;
 
-        // Auto-défilement : un node tenu près du bord droit fait défiler la vue.
+        // Auto-scrolling: a node held near the right edge scrolls the view.
         f.FitView();
         await Task.Delay(400);
         var before = f.Viewport;
         var nb = Screen(b, new Point(b.ActualWidth / 2, 12));
         var edge = Screen(f, new Point(f.ActualWidth - 8, 0));
         await DragHolding(nb, (edge.X, nb.Y), () => Task.Delay(700));
-        Check("auto-défilement: la vue défile quand on tire un node vers le bord", f.Viewport.X < before.X - 20, $"x {before.X:0} -> {f.Viewport.X:0}");
+        Check("auto-scrolling: the view scrolls when a node is dragged towards the edge", f.Viewport.X < before.X - 20, $"x {before.X:0} -> {f.Viewport.X:0}");
         f.FitView();
         await Task.Delay(300);
     }
@@ -415,7 +415,7 @@ internal static class ExamplesSelfTest
         return new DataTemplate { VisualTree = root };
     }
 
-    /// <summary>Zone de saisie (<c>DragHandle</c>), <c>NoDrag</c>, <c>PanOnDrag</c>, <c>SelectionOnDrag</c> et <c>DefaultEdgeOptions</c>, à la vraie souris.</summary>
+    /// <summary>Drag handle (<c>DragHandle</c>), <c>NoDrag</c>, <c>PanOnDrag</c>, <c>SelectionOnDrag</c> and <c>DefaultEdgeOptions</c>, with the real mouse.</summary>
     private static async Task Gestures2()
     {
         await Tab(5);
@@ -430,47 +430,47 @@ internal static class ExamplesSelfTest
         f.FitView();
         await Task.Delay(500);
 
-        // DragHandle : tirer le corps du node ne le déplace pas (la vue défile), tirer la poignée le déplace.
+        // DragHandle: dragging the body of the node does not move it (the view scrolls), dragging the handle moves it.
         var grip = Host(f, "gripN");
         var before = f.Nodes.First(n => n.Id == "gripN").Position;
         var vp = f.Viewport;
         var body = Screen(grip, new Point(75, 40));
         await Drag(body, (body.X + 60, body.Y + 30));
         var afterBody = f.Nodes.First(n => n.Id == "gripN").Position;
-        Check("dragHandle: tirer le corps ne déplace pas le node (la vue défile)", afterBody == before && f.Viewport.X > vp.X + 30,
+        Check("dragHandle: dragging the body does not move the node (the view scrolls)", afterBody == before && f.Viewport.X > vp.X + 30,
             $"node {before} -> {afterBody}, vue {vp.X:0} -> {f.Viewport.X:0}");
         grip = Host(f, "gripN");
         var handle = Screen(grip, new Point(75, 8));
         await Drag(handle, (handle.X + 60, handle.Y + 30));
         var afterGrip = f.Nodes.First(n => n.Id == "gripN").Position;
-        Check("dragHandle: tirer la poignée déplace le node", afterGrip.X > before.X + 30, $"{before} -> {afterGrip}");
+        Check("dragHandle: dragging the handle moves the node", afterGrip.X > before.X + 30, $"{before} -> {afterGrip}");
 
-        // NoDrag : un node dont le contenu est marqué ne se déplace pas.
+        // NoDrag: a node whose content is marked does not move.
         var lockHost = Host(f, "lockN");
         var lockBefore = f.Nodes.First(n => n.Id == "lockN").Position;
         var lp = Screen(lockHost, new Point(75, 30));
         await Drag(lp, (lp.X + 60, lp.Y + 30));
-        Check("noDrag: le contenu marqué empêche le déplacement", f.Nodes.First(n => n.Id == "lockN").Position == lockBefore);
+        Check("noDrag: the marked content prevents the movement", f.Nodes.First(n => n.Id == "lockN").Position == lockBefore);
 
-        // PanOnDrag faux : glisser sur le fond ne déplace plus la vue.
+        // PanOnDrag false: dragging the background no longer moves the view.
         f.PanOnDrag = false;
         var empty = Screen(f, new Point(10, f.ActualHeight / 2));
         var vp2 = f.Viewport;
         await Drag(empty, (empty.X + 80, empty.Y + 40));
-        Check("panOnDrag faux: la vue reste en place", f.Viewport == vp2, $"{vp2} -> {f.Viewport}");
+        Check("panOnDrag false: the view stays in place", f.Viewport == vp2, $"{vp2} -> {f.Viewport}");
         f.PanOnDrag = true;
 
-        // SelectionOnDrag : glisser sur le fond trace un rectangle (sans Maj).
+        // SelectionOnDrag: dragging the background draws a rectangle (without Shift).
         f.SelectionOnDrag = true;
         f.AutoPanOnSelection = false;
         var oB = Host(f, "oB");
         var target = Screen(oB, new Point(oB.ActualWidth / 2, oB.ActualHeight / 2));
         await Drag(Screen(f, new Point(10, 10)), (target.X, target.Y));
-        Check("selectionOnDrag: le glisser sur le fond sélectionne", f.Nodes.First(n => n.Id == "oB").Selected);
+        Check("selectionOnDrag: dragging on the background selects", f.Nodes.First(n => n.Id == "oB").Selected);
         f.SelectionOnDrag = false;
         f.AutoPanOnSelection = true;
 
-        // DefaultEdgeOptions : l'edge créé à la souris reprend le type et l'animation par défaut.
+        // DefaultEdgeOptions: the edge created with the mouse takes the default type and animation.
         f.DefaultEdgeOptions = new Edge("", "", "", Type: "smoothstep", Animated: true);
         f.ConnectionMode = ConnectionMode.Strict;
         Node? from = null, to = null;
@@ -483,7 +483,7 @@ internal static class ExamplesSelfTest
         var count = f.Edges.Count;
         await Drag(Screen(hs, new Point(hs.ActualWidth / 2, hs.ActualHeight / 2)), (Screen(ht, new Point(ht.ActualWidth / 2, ht.ActualHeight / 2)).X, Screen(ht, new Point(ht.ActualWidth / 2, ht.ActualHeight / 2)).Y));
         var created = f.Edges.LastOrDefault();
-        Check("defaultEdgeOptions: le nouvel edge reprend type et animation", f.Edges.Count == count + 1 && created is { Type: "smoothstep", Animated: true },
+        Check("defaultEdgeOptions: the new edge takes the type and the animation", f.Edges.Count == count + 1 && created is { Type: "smoothstep", Animated: true },
             $"{count} -> {f.Edges.Count}, {created?.Type}/{created?.Animated}");
         f.DefaultEdgeOptions = null;
         f.Nodes = f.Nodes.Where(n => n.Id is not ("gripN" or "lockN")).ToList();
@@ -491,7 +491,7 @@ internal static class ExamplesSelfTest
         await Task.Delay(300);
     }
 
-    // Une « table » à deux colonnes : chaque ligne est marquée par FlowView.TargetData, l'en-tête ne l'est pas.
+    // A "table" with two columns: each row is marked by FlowView.TargetData, the header is not.
     private static DataTemplate TableTemplate()
     {
         var root = new FrameworkElementFactory(typeof(StackPanel));
@@ -503,7 +503,7 @@ internal static class ExamplesSelfTest
             row.SetValue(FrameworkElement.HeightProperty, 26.0);
             row.SetValue(Border.BackgroundProperty, column == null ? Brushes.LightSkyBlue : Brushes.White);
             if (column != null) row.SetValue(FlowView.TargetDataProperty, column);
-            // L'élément réellement cliqué est le texte : la donnée est lue sur son parent.
+            // The element actually clicked is the text: the data is read on its parent.
             var text = new FrameworkElementFactory(typeof(TextBlock));
             text.SetValue(TextBlock.TextProperty, column ?? "commandes");
             text.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
@@ -515,7 +515,7 @@ internal static class ExamplesSelfTest
         return new DataTemplate { VisualTree = root };
     }
 
-    /// <summary>Savoir quel élément d'un node a été cliqué, double-cliqué ou visé par le menu contextuel (évènements et commandes).</summary>
+    /// <summary>Knowing which element of a node was clicked, double-clicked or targeted by the context menu (events and commands).</summary>
     private static async Task ClickedElement()
     {
         await Tab(5);
@@ -542,41 +542,41 @@ internal static class ExamplesSelfTest
         Point Row(int i) => Center(texts[i]);
 
         await Click(Row(2));
-        Check("élément cliqué: NodeClick donne la colonne", clicks.Count == 1 && Equals(clicks[0].TargetData, "client_id") && clicks[0].OriginalSource != null,
+        Check("clicked element: NodeClick gives the column", clicks.Count == 1 && Equals(clicks[0].TargetData, "client_id") && clicks[0].OriginalSource != null,
             $"{clicks.Count} clic(s), {clicks.LastOrDefault()?.TargetData}");
-        await Task.Delay(600); // au-delà du délai de double-clic
+        await Task.Delay(600); // beyond the double-click delay
         await Click(Row(0));
-        Check("élément cliqué: sans marque (en-tête), TargetData est null", clicks.Count == 2 && clicks[1].TargetData == null, $"{clicks.LastOrDefault()?.TargetData}");
+        Check("clicked element: without a mark (header), TargetData is null", clicks.Count == 2 && clicks[1].TargetData == null, $"{clicks.LastOrDefault()?.TargetData}");
         await Task.Delay(600);
 
         var zoom = f.Viewport.Zoom;
         await DoubleClick(Row(1));
-        Check("élément cliqué: NodeDoubleClick donne la colonne, sans zoom",
+        Check("clicked element: NodeDoubleClick gives the column, without zoom",
             doubles.Count == 1 && Equals(doubles[0].TargetData, "id") && Math.Abs(f.Viewport.Zoom - zoom) < 1e-9,
             $"{doubles.Count}, {doubles.LastOrDefault()?.TargetData}");
 
         await RightClick(Row(2));
-        Check("élément cliqué: le menu contextuel donne la colonne", menus.Count == 1 && Equals(menus[0].TargetData, "client_id"),
+        Check("clicked element: the context menu gives the column", menus.Count == 1 && Equals(menus[0].TargetData, "client_id"),
             $"{menus.Count}, {menus.LastOrDefault()?.TargetData}");
 
         await Click(Screen(f, new Point(10, 10)));
-        Check("élément cliqué: sur le fond, TargetData est null", panes.Count == 1 && panes[0].TargetData == null);
+        Check("clicked element: on the background, TargetData is null", panes.Count == 1 && panes[0].TargetData == null);
 
         var before = clicks.Count;
         var from = Row(2);
         await Drag(from, (from.X + 50, from.Y + 30));
-        Check("élément cliqué: un glisser n'est pas un clic", clicks.Count == before, $"{before} -> {clicks.Count}");
+        Check("clicked element: a drag is not a click", clicks.Count == before, $"{before} -> {clicks.Count}");
 
         object? parameter = null;
         f.NodeClickCommand = new ParameterCommand(p => parameter = p);
         texts = Find<TextBlock>(Host(f, "table")).ToList();
         await Task.Delay(600);
         await Click(Row(1));
-        Check("commandes: par défaut, le paramètre reste l'élément", parameter is Node { Id: "table" }, $"{parameter?.GetType().Name}");
+        Check("commands: by default, the parameter stays the element", parameter is Node { Id: "table" }, $"{parameter?.GetType().Name}");
         f.CommandsReceiveEventArgs = true;
         await Task.Delay(600);
         await Click(Row(2));
-        Check("commandes: avec CommandsReceiveEventArgs, la commande reçoit la colonne",
+        Check("commands: with CommandsReceiveEventArgs, the command receives the column",
             parameter is ElementEventArgs { Id: "table", TargetData: "client_id" }, $"{parameter?.GetType().Name}");
 
         f.CommandsReceiveEventArgs = false;
@@ -609,18 +609,18 @@ internal static class ExamplesSelfTest
         await Task.Delay(6000);
         _win.UpdatePerfStatus();
         var visibleCount = _win.CountVisibleNodes();
-        Check("virtualisation: seuls les nodes visibles sont rendus", visibleCount > 0 && visibleCount < 1000,
+        Check("virtualization: only the visible nodes are rendered", visibleCount > 0 && visibleCount < 1000,
             $"{_win.Perf.Nodes.Count} nodes, {visibleCount} rendus");
         await Shot("perf");
 
-        // Après un pan, de nouveaux nodes sont rendus.
+        // After a pan, new nodes are rendered.
         var f = _win.Perf;
         f.Viewport = new Viewport(-3000, -1500, 0.6);
         await Task.Delay(1500);
         var after = _win.CountVisibleNodes();
-        Check("virtualisation: le pan affiche d'autres nodes", after > 0 && after < 1000, $"{after} rendus");
+        Check("virtualization: the pan shows other nodes", after > 0 && after < 1000, $"{after} rendus");
         var someMeasured = f.Nodes.Count(n => n.Rect != null);
-        Check("virtualisation: les nodes entrés dans la vue sont mesurés", someMeasured > 0, $"{someMeasured} mesurés");
+        Check("virtualization: the nodes that entered the view are measured", someMeasured > 0, $"{someMeasured} measured");
     }
 
     private static async Task Customization()
@@ -632,21 +632,21 @@ internal static class ExamplesSelfTest
         await Shot("custom-initial");
 
         var hosts = Find<NodeHost>(f).ToList();
-        Check("perso: le template « default » redéfini par une ressource est utilisé par tous les nodes",
+        Check("custom: the \"default\" template redefined by a resource is used by all the nodes",
             hosts.Count == 4 && hosts.All(h => Find<Border>(h).Any(b => b.Tag as string == "custom-default")), $"{hosts.Count} nodes");
         var handles = Find<Handle>(f).ToList();
-        Check("perso: les handles prennent le gabarit et la taille du style implicite",
+        Check("custom: the handles take the template and the size of the implicit style",
             handles.Count == 8 && handles.All(h => h.Template != null && h.Width == 14 && h.ActualWidth > 12), $"{handles.Count} handles");
 
         var wave = Find<EdgeVisual>(f).First(v => v.EdgeId == "wave");
-        Check("perso: le type d'edge « wave » vient d'un IEdgePathProvider en ressource",
+        Check("custom: the \"wave\" edge type comes from an IEdgePathProvider resource",
             wave.PathData!.Count(c => c == 'L') > 10 && wave.HasCustomEndMarker, $"{wave.PathData!.Count(c => c == 'L')} segments");
-        Check("perso: les types intégrés restent dessinés directement, « pulse » par son template",
+        Check("custom: the built-in types stay drawn directly, \"pulse\" by its template",
             Find<EdgeVisual>(f).Count() == 3 && Find<EdgeTemplateVisual>(f).Count() == 1);
-        Check("perso: le label d'un type vient du template « wpflow-edge-label-pulse »",
+        Check("custom: the label of a type comes from the template \"wpflow-edge-label-pulse\"",
             Find<EdgeLabel>(f).Select(l => l.EdgeId).SequenceEqual(["pulse"]));
 
-        // Clic réel sur chaque tracé personnalisé : il doit sélectionner l'edge (zone de clic, template compris).
+        // Real click on each custom path: it must select the edge (click area, template included).
         Point OnEdge(Geometry g)
         {
             PathGeometry.CreateFromGeometry(g).GetPointAtFractionLength(0.5, out var p, out _);
@@ -656,19 +656,19 @@ internal static class ExamplesSelfTest
 
         await Click(OnEdge(Geometry.Parse(wave.PathData!)));
         await Task.Delay(250);
-        Check("perso: un clic sur l'edge « wave » le sélectionne", f.Edges.First(e => e.Id == "wave").Selected);
+        Check("custom: a click on the \"wave\" edge selects it", f.Edges.First(e => e.Id == "wave").Selected);
 
         var templated = Find<EdgeTemplateVisual>(f).First();
         await Click(OnEdge(((EdgeRenderContext)templated.Content).Geometry));
         await Task.Delay(250);
-        Check("perso: un clic sur l'edge à template (« pulse ») le sélectionne", f.Edges.First(e => e.Id == "pulse").Selected);
+        Check("custom: a click on the templated edge (\"pulse\") selects it", f.Edges.First(e => e.Id == "pulse").Selected);
 
-        // Connexion à la souris entre deux handles en losange.
+        // Mouse connection between two diamond handles.
         var before = f.Edges.Count;
         var src = Find<Handle>(Find<NodeHost>(f).First(h => h.Node?.Id == "b")).First(h => h.Type == HandleType.Source);
         var dst = Find<Handle>(Find<NodeHost>(f).First(h => h.Node?.Id == "c")).First(h => h.Type == HandleType.Target);
         await Drag(Center(src), (Center(dst).X, Center(dst).Y));
-        Check("perso: on connecte avec les handles personnalisés", f.Edges.Count == before + 1, $"{before} -> {f.Edges.Count}");
+        Check("custom: we connect with the custom handles", f.Edges.Count == before + 1, $"{before} -> {f.Edges.Count}");
         await Shot("custom-final");
     }
 
@@ -679,80 +679,80 @@ internal static class ExamplesSelfTest
         var f = view.Flow;
         var vm = (MvvmViewModel)view.DataContext;
         await Task.Delay(800);
-        Check("mvvm: 3 ViewModels projetés en 3 nodes et 2 edges", f.Nodes.Count == 3 && f.Edges.Count == 2 && vm.Tasks.Count == 3,
+        Check("mvvm: 3 ViewModels projected into 3 nodes and 2 edges", f.Nodes.Count == 3 && f.Edges.Count == 2 && vm.Tasks.Count == 3,
             $"{f.Nodes.Count} nodes, {f.Edges.Count} edges");
         await Shot("mvvm-initial");
 
-        // Glisser avec la vraie souris : le ViewModel reçoit la nouvelle position.
+        // Drag with the real mouse: the ViewModel receives the new position.
         var first = vm.Tasks[0];
         var (x0, y0) = (first.X, first.Y);
         var host = Host(f, "1");
         var start = Screen(host, new Point(4, 4));
         await Drag(start, (start.X + 90, start.Y + 40));
-        Check("mvvm: le glisser écrit X/Y dans le ViewModel",
+        Check("mvvm: dragging writes X/Y into the ViewModel",
             Math.Abs(first.X - (x0 + 90 / f.Viewport.Zoom)) < 1.5 && Math.Abs(first.Y - (y0 + 40 / f.Viewport.Zoom)) < 1.5,
-            $"({x0},{y0}) -> ({first.X:0.0},{first.Y:0.0}), zoom {f.Viewport.Zoom:0.00}, départ écran {start}");
-        Check("mvvm: le node glissé apparaît dans SelectedNodes (ObservableCollection du ViewModel)",
+            $"({x0},{y0}) -> ({first.X:0.0},{first.Y:0.0}), zoom {f.Viewport.Zoom:0.00}, screen start {start}");
+        Check("mvvm: the dragged node appears in SelectedNodes (ObservableCollection of the ViewModel)",
             vm.Selection.Count == 1 && ReferenceEquals(vm.Selection[0], first) && vm.Summary.Contains("1 selected"), vm.Summary);
 
-        // Commandes de clic : elles reçoivent le ViewModel, ou la position flow pour le fond.
+        // Click commands: they receive the ViewModel, or the flow position for the background.
         await Click(Screen(Host(f, "2"), new Point(4, 4)));
-        Check("mvvm: NodeClickCommand reçoit le ViewModel cliqué", vm.Hint.Contains("Bind NodesSource"), vm.Hint);
+        Check("mvvm: NodeClickCommand receives the clicked ViewModel", vm.Hint.Contains("Bind NodesSource"), vm.Hint);
         await Click(Screen(f, new Point(f.ActualWidth - 60, 60)));
-        Check("mvvm: PaneClickCommand reçoit la position flow du clic sur le fond", vm.Hint.Contains("background click"), vm.Hint);
+        Check("mvvm: PaneClickCommand receives the flow position of the click on the background", vm.Hint.Contains("background click"), vm.Hint);
         var host3 = Host(f, "3");
         var grab = Screen(host3, new Point(4, 4));
         await Drag(grab, (grab.X + 30, grab.Y + 20));
-        Check("mvvm: NodeDragStopCommand est appelée à la fin du déplacement", vm.Hint.Contains("moved"), vm.Hint);
+        Check("mvvm: NodeDragStopCommand is called at the end of the movement", vm.Hint.Contains("moved"), vm.Hint);
 
 
-        // ViewModel -> vue : commande « Replacer », puis changement de titre.
+        // ViewModel -> view: "Reframe" command, then a title change.
         vm.ShuffleCommand.Execute(null);
         await Task.Delay(300);
-        Check("mvvm: modifier X/Y dans le ViewModel déplace les nodes",
+        Check("mvvm: changing X/Y in the ViewModel moves the nodes",
             f.Nodes.Select((n, i) => Math.Abs(n.Position.X - 60 * i) < 0.01).All(b => b), string.Join(" ", f.Nodes.Select(n => n.Position.X)));
-        first.Title = "Titre depuis le VM";
+        first.Title = "Title from the VM";
         await Task.Delay(300);
-        Check("mvvm: le titre du ViewModel s'affiche dans le template",
-            Find<TextBox>(Host(f, "1")).First().Text == "Titre depuis le VM");
+        Check("mvvm: the title of the ViewModel is displayed in the template",
+            Find<TextBox>(Host(f, "1")).First().Text == "Title from the VM");
 
-        // Connexion à la souris : un LinkVm est créé par la fabrique.
+        // Mouse connection: a LinkVm is created by the factory.
         var src = Find<Handle>(Host(f, "2")).First(h => h.Type == HandleType.Source);
         var dst = Find<Handle>(Host(f, "3")).First(h => h.Type == HandleType.Target);
         await Drag(Center(src), (Center(dst).X, Center(dst).Y));
-        Check("mvvm: connecter à la souris ajoute un LinkVm", vm.Links.Count == 3 && f.Edges.Count == 3, $"{vm.Links.Count} liens");
+        Check("mvvm: connecting with the mouse adds a LinkVm", vm.Links.Count == 3 && f.Edges.Count == 3, $"{vm.Links.Count} liens");
 
-        // Ajout / sélection / suppression pilotés par le ViewModel.
+        // Addition / selection / deletion driven by the ViewModel.
         vm.AddCommand.Execute(null);
         await Task.Delay(300);
-        Check("mvvm: ajouter un ViewModel crée un node", f.Nodes.Count == 4 && f.Nodes[3].Id == "4");
+        Check("mvvm: adding a ViewModel creates a node", f.Nodes.Count == 4 && f.Nodes[3].Id == "4");
         vm.Selection.Clear();
         vm.Selection.Add(vm.Tasks[3]);
         await Task.Delay(200);
-        Check("mvvm: ajouter à Selection sélectionne le node", f.Nodes[3].Selected && vm.Tasks[3].IsSelected && f.Nodes.Count(n => n.Selected) == 1);
+        Check("mvvm: adding to Selection selects the node", f.Nodes[3].Selected && vm.Tasks[3].IsSelected && f.Nodes.Count(n => n.Selected) == 1);
         vm.NodesDeleteCommand.Execute(new List<object> { vm.Tasks[3] });
         await Task.Delay(300);
-        Check("mvvm: supprimer côté ViewModel retire le node", f.Nodes.Count == 3 && vm.Tasks.Count == 3);
+        Check("mvvm: removing on the ViewModel side removes the node", f.Nodes.Count == 3 && vm.Tasks.Count == 3);
 
-        // Contrôleur remis par liaison, zoom lié, commandes routées.
-        Check("mvvm: le contrôle remet un IFlowController au ViewModel, pas le FlowView", vm.Flow != null && vm.Flow is not FlowView);
+        // Controller handed over by binding, linked zoom, routed commands.
+        Check("mvvm: the control hands an IFlowController to the ViewModel, not the FlowView", vm.Flow != null && vm.Flow is not FlowView);
         vm.Flow!.ZoomTo(1.5);
         await Task.Delay(200);
-        Check("mvvm: ZoomTo du contrôleur met à jour Zoom, lié en TwoWay", Math.Abs(f.Viewport.Zoom - 1.5) < 1e-6 && Math.Abs(vm.Zoom - 1.5) < 1e-6,
+        Check("mvvm: ZoomTo of the controller updates Zoom, bound in TwoWay", Math.Abs(f.Viewport.Zoom - 1.5) < 1e-6 && Math.Abs(vm.Zoom - 1.5) < 1e-6,
             $"viewport {f.Viewport.Zoom:0.00}, vm {vm.Zoom:0.00}");
         vm.Zoom = 0.8;
         await Task.Delay(200);
-        Check("mvvm: écrire Zoom dans le ViewModel zoome la vue", Math.Abs(f.Viewport.Zoom - 0.8) < 1e-6, $"{f.Viewport.Zoom:0.00}");
+        Check("mvvm: writing Zoom in the ViewModel zooms the view", Math.Abs(f.Viewport.Zoom - 0.8) < 1e-6, $"{f.Viewport.Zoom:0.00}");
         vm.FitCommand.Execute(null);
         await Task.Delay(300);
-        Check("mvvm: Cadrer (via le contrôleur) change le zoom et le ViewModel suit", Math.Abs(vm.Zoom - f.Viewport.Zoom) < 1e-6);
+        Check("mvvm: Fit (via the controller) changes the zoom and the ViewModel follows", Math.Abs(vm.Zoom - f.Viewport.Zoom) < 1e-6);
 
-        // Connexion : le CanExecute de ConnectCommand est le validateur (règle métier : jamais vers la tâche 1).
+        // Connection: the CanExecute of ConnectCommand is the validator (business rule: never towards task 1).
         var src3 = Find<Handle>(Host(f, "3")).First(h => h.Type == HandleType.Source);
         var dst1 = Find<Handle>(Host(f, "1")).First(h => h.Type == HandleType.Target);
         var linksBefore = vm.Links.Count;
         await Drag(Center(src3), (Center(dst1).X, Center(dst1).Y));
-        Check("mvvm: ConnectCommand.CanExecute faux refuse la connexion", vm.Links.Count == linksBefore && f.Edges.Count == linksBefore,
+        Check("mvvm: ConnectCommand.CanExecute false refuses the connection", vm.Links.Count == linksBefore && f.Edges.Count == linksBefore,
             $"{linksBefore} -> {vm.Links.Count}");
 
         var dst2 = Find<Handle>(Host(f, "2")).First(h => h.Type == HandleType.Target);
@@ -762,21 +762,21 @@ internal static class ExamplesSelfTest
             connecting = f.IsConnecting;
             return Task.CompletedTask;
         });
-        Check("mvvm: IsConnecting est vrai pendant le tracé, faux ensuite", connecting && !f.IsConnecting);
-        Check("mvvm: ConnectCommand ajoute le lien (et la vue n'en crée pas en double)", vm.Links.Count == linksBefore + 1 && f.Edges.Count == linksBefore + 1 && vm.Hint.Contains("link 3"),
+        Check("mvvm: IsConnecting is true during the drawing, false afterwards", connecting && !f.IsConnecting);
+        Check("mvvm: ConnectCommand adds the link (and the view does not create a duplicate)", vm.Links.Count == linksBefore + 1 && f.Edges.Count == linksBefore + 1 && vm.Hint.Contains("link 3"),
             $"{vm.Links.Count} liens, {vm.Hint}");
 
-        Check("mvvm: la commande routée Annuler est disponible", FlowCommands.Undo.CanExecute(null, f) && f.CanUndo);
+        Check("mvvm: the routed Undo command is available", FlowCommands.Undo.CanExecute(null, f) && f.CanUndo);
         FlowCommands.Undo.Execute(null, f);
         await Task.Delay(300);
-        Check("mvvm: Annuler (commande routée) retire le lien du ViewModel", vm.Links.Count == linksBefore, $"{vm.Links.Count} liens");
+        Check("mvvm: Undo (routed command) removes the link from the ViewModel", vm.Links.Count == linksBefore, $"{vm.Links.Count} liens");
 
-        // Touche Suppr : la vue retire le ViewModel de la collection.
+        // Delete key: the view removes the ViewModel from the collection.
         await Click(Screen(Host(f, "2"), new Point(4, 4)));
         Key(VkDelete);
         await Task.Delay(300);
-        Check("mvvm: Suppr dans la vue retire le ViewModel et ses liens", vm.Tasks.Count == 2 && vm.Links.All(l => l.Source != "2" && l.Target != "2"),
-            $"{vm.Tasks.Count} tâches, {vm.Links.Count} liens");
+        Check("mvvm: Delete in the view removes the ViewModel and its links", vm.Tasks.Count == 2 && vm.Links.All(l => l.Source != "2" && l.Target != "2"),
+            $"{vm.Tasks.Count} tasks, {vm.Links.Count} links");
         await Shot("mvvm-final");
     }
 

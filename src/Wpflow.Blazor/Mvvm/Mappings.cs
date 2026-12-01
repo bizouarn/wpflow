@@ -1,8 +1,8 @@
 namespace Wpflow.Blazor;
 
 /// <summary>
-///     Correspondance entre les propriétés d'un ViewModel de node et un <see cref="Node" />
-///     (voir <see cref="FlowView.NodesSource" />). Les propriétés sont décrites par <see cref="NodeMappingBase" />.
+///     Mapping between the properties of a node ViewModel and a <see cref="Node" />
+///     (see <see cref="FlowView.NodesSource" />). The properties are described by <see cref="NodeMappingBase" />.
 /// </summary>
 public sealed class NodeMapping : NodeMappingBase
 {
@@ -10,8 +10,8 @@ public sealed class NodeMapping : NodeMappingBase
 }
 
 /// <summary>
-///     Correspondance entre les propriétés d'un ViewModel d'edge et un <see cref="Edge" />
-///     (voir <see cref="FlowView.EdgesSource" />). Les propriétés sont décrites par <see cref="EdgeMappingBase" />.
+///     Mapping between the properties of an edge ViewModel and an <see cref="Edge" />
+///     (see <see cref="FlowView.EdgesSource" />). The properties are described by <see cref="EdgeMappingBase" />.
 /// </summary>
 public sealed class EdgeMapping : EdgeMappingBase
 {
@@ -19,15 +19,15 @@ public sealed class EdgeMapping : EdgeMappingBase
 }
 
 /// <summary>
-///     L'historique de l'application, à la place de celui de la vue (<see cref="FlowView.History" />) : la vue appelle
-///     <see cref="Checkpoint" /> avant chaque modification faite par un geste et délègue annuler et rétablir.
+///     The application's history, in place of the view's one (<see cref="FlowView.History" />): the view calls
+///     <see cref="Checkpoint" /> before each change made by a gesture and delegates undo and redo.
 /// </summary>
 public interface IFlowHistory
 {
     bool CanUndo { get; }
     bool CanRedo { get; }
 
-    /// <summary>L'état va changer : mémorisez ce qu'il faut pour pouvoir revenir en arrière.</summary>
+    /// <summary>The state is about to change: record what is needed to be able to go back.</summary>
     void Checkpoint();
 
     void Undo();
@@ -35,8 +35,8 @@ public interface IFlowHistory
 }
 
 /// <summary>
-///     Ce qu'un ViewModel peut faire sur la vue sans la connaître : <c>ControllerChanged="c => vm.Flow = c"</c>.
-///     Comme les méthodes de <see cref="FlowView" />, ces opérations sont asynchrones.
+///     What a ViewModel can do on the view without knowing it: <c>ControllerChanged="c => vm.Flow = c"</c>.
+///     Like the methods of <see cref="FlowView" />, these operations are asynchronous.
 /// </summary>
 public interface IFlowController
 {
@@ -44,10 +44,10 @@ public interface IFlowController
     Task ZoomIn();
     Task ZoomOut();
 
-    /// <summary>Zoom absolu, centré sur la vue.</summary>
+    /// <summary>Absolute zoom, centered on the view.</summary>
     Task ZoomTo(double zoom);
 
-    /// <summary>Centre la vue sur un node (par son id), sans changer le zoom. Faux si le node est inconnu ou pas encore mesuré.</summary>
+    /// <summary>Centers the view on a node (by its id), without changing the zoom. False if the node is unknown or not yet measured.</summary>
     Task<bool> CenterOn(string nodeId);
 
     Task SetCenter(double x, double y, double? zoom = null, TimeSpan duration = default);
@@ -60,9 +60,9 @@ public interface IFlowController
     Task<bool> Undo();
     Task<bool> Redo();
 
-    /// <summary>Convertit un point de la vue (pixels, relatif au conteneur) en coordonnées flow.</summary>
+    /// <summary>Converts a point of the view (pixels, relative to the container) into flow coordinates.</summary>
     XYPosition ScreenToFlow(XYPosition container);
 
-    /// <summary>Convertit des coordonnées flow en point de la vue.</summary>
+    /// <summary>Converts flow coordinates into a point of the view.</summary>
     XYPosition FlowToScreen(XYPosition flow);
 }

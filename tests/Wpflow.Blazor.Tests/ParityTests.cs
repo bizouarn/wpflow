@@ -6,10 +6,10 @@ using Wpflow.Core;
 
 namespace Wpflow.Blazor.Tests;
 
-/// <summary>Les comportements alignés sur la vue WPF, qui fait référence.</summary>
+/// <summary>The behaviors aligned on the WPF view, which is the reference.</summary>
 public sealed class ParityTests : FlowViewTestContext
 {
-    // Ici A et B sont déjà sélectionnés, contrairement à ceux du socle.
+    // Here A and B are already selected, unlike those of the foundation.
     private new static readonly Node A = new("a", new XYPosition(0, 0), Selected: true);
     private new static readonly Node B = new("b", new XYPosition(300, 100), Selected: true);
     private static readonly Edge Link = new("e", "a", "b");
@@ -111,7 +111,7 @@ public sealed class ParityTests : FlowViewTestContext
     public async Task The_clickable_width_of_edges_can_be_set()
     {
         var cut = Render([A, B], [Link], p => p.Add(f => f.EdgeHitWidth, 30));
-        await Measure(cut); // les edges ne sont tracés qu'une fois les nodes mesurés
+        await Measure(cut); // the edges are only drawn once the nodes are measured
 
         Assert.Contains("stroke-width:30px", cut.Find(".wf-edge-hit").GetAttribute("style"));
     }
@@ -122,12 +122,12 @@ public sealed class ParityTests : FlowViewTestContext
         var raised = new List<string>();
         var cut = Render([A, B], [Link], p =>
         {
-            p.Add(f => f.OnSelectionContextMenu, EventCallback.Factory.Create<PaneEventArgs>(this, _ => raised.Add("sélection")));
+            p.Add(f => f.OnSelectionContextMenu, EventCallback.Factory.Create<PaneEventArgs>(this, _ => raised.Add("selection")));
             p.Add(f => f.OnNodeContextMenu, EventCallback.Factory.Create<NodeEventArgs>(this, e => raised.Add("node " + e.Node.Id)));
         });
 
         await cut.Find("[data-node-id='b']").TriggerEventAsync("oncontextmenu", new MouseEventArgs { ClientX = 350, ClientY = 120 });
 
-        Assert.Equal(["sélection", "node b"], raised);
+        Assert.Equal(["selection", "node b"], raised);
     }
 }

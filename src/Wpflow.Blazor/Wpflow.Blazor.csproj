@@ -6,7 +6,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Wpflow.Blazor</RootNamespace>
     <PackageId>Wpflow.Blazor</PackageId>
-    <Description>Éditeur de graphes node/edge interactif pour Blazor au-dessus de Wpflow.Core.</Description>
+    <Description>Interactive node/edge graph editor for Blazor, on top of Wpflow.Core.</Description>
     <PackageTags>blazor;diagram;graph;node-editor;flow;xyflow;reactflow</PackageTags>
   </PropertyGroup>
 
@@ -14,7 +14,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.*" Condition="'$(TargetFramework)' == 'net8.0'" />
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.*" Condition="'$(TargetFramework)' == 'net10.0'" />
     <ProjectReference Include="../Wpflow.Core/Wpflow.Core.csproj" />
-    <!-- Logique commune aux deux vues, internal : voir le fichier. -->
+    <!-- Logic shared by both views, internal: see the file. -->
     <Compile Include="../Wpflow.Core/Interaction/Shared/*.cs" LinkBase="Shared" />
     <None Include="../../README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>

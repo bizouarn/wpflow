@@ -8,19 +8,19 @@ using Wpflow.Core;
 namespace Wpflow.Blazor.Tests;
 
 /// <summary>
-///     Un pas de pan ne doit pas reconstruire la couche des nodes et des edges, sinon un grand graphe devient inutilisable :
-///     ni parce que le parent écoute le viewport (<c>@bind-Viewport</c>), ni à cause de la virtualisation. Le témoin est le
-///     modèle d'edge : il est appelé pour chaque edge à chaque reconstruction.
+///     A pan step must not rebuild the layer of the nodes and edges, otherwise a large graph becomes unusable:
+///     neither because the parent listens to the viewport (<c>@bind-Viewport</c>), nor because of virtualization. The witness is the
+///     edge template: it is called for each edge at each rebuild.
 /// </summary>
 public sealed class LayerReuseTests : FlowViewTestContext
 {
-    /// <summary>Un parent comme celui d'une application : il écoute la vue, et se redessine à chacun de ses évènements.</summary>
+    /// <summary>A parent like an application's: it listens to the view, and redraws at each of its events.</summary>
     private sealed class Host : ComponentBase
     {
         [Parameter] public Dictionary<string, object> Settings { get; set; } = new();
         [Parameter] public bool Listens { get; set; }
 
-        /// <summary>Appelé à chaque changement de viewport, avant que le parent se redessine.</summary>
+        /// <summary>Called at each viewport change, before the parent redraws.</summary>
         [Parameter] public Func<Viewport, Task>? Changed { get; set; }
 
         public FlowView View = default!;
@@ -31,7 +31,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
             Renders++;
             builder.OpenComponent<FlowView>(0);
             builder.AddMultipleAttributes(1, Settings);
-            // Comme @bind-Nodes : le parent garde les nodes mesurés, sans quoi il rendrait à la vue les anciens.
+            // Like @bind-Nodes: the parent keeps the measured nodes, otherwise it would render the old ones to the view.
             builder.AddAttribute(4, nameof(FlowView.NodesChanged),
                 new EventCallback<IReadOnlyList<Node>>(null, (Action<IReadOnlyList<Node>>)(n => Settings[nameof(FlowView.Nodes)] = n)));
             if (Listens)
@@ -42,7 +42,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         }
     }
 
-    private int _drawn; // appels au modèle d'edge
+    private int _drawn; // calls to the edge template
 
     private static readonly Node Far = new("far", new XYPosition(5000, 0), Data: "F");
     private static readonly Edge ToFar = new("e-far", "b", "far") { Type = "counted" };
@@ -102,10 +102,10 @@ public sealed class LayerReuseTests : FlowViewTestContext
         for (var i = 0; i < 5; i++) await Pan(host, 3, 1);
 
         Assert.Equal(drawn, _drawn);
-        if (listens) Assert.True(host.Instance.Renders > renders, "le parent se redessine bien");
+        if (listens) Assert.True(host.Instance.Renders > renders, "the parent does redraw");
     }
 
-    /// <summary>Un gestionnaire asynchrone du parent le redessine une seconde fois, après coup.</summary>
+    /// <summary>An asynchronous handler of the parent redraws it a second time, afterwards.</summary>
     [Fact]
     public async Task A_slow_viewport_handler_of_the_parent_keeps_the_layer()
     {
@@ -118,7 +118,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         Assert.Equal(drawn, _drawn);
     }
 
-    /// <summary>Un parent qui suit l'état de la vue (zoom affiché, boutons grisés) se redessine aussi à chaque pas.</summary>
+    /// <summary>A parent that follows the state of the view (displayed zoom, grayed-out buttons) also redraws at each step.</summary>
     [Fact]
     public async Task A_parent_following_the_state_of_the_view_keeps_the_layer()
     {
@@ -133,13 +133,13 @@ public sealed class LayerReuseTests : FlowViewTestContext
 
         for (var i = 0; i < 5; i++) await Pan(host, 3, 1);
 
-        Assert.True(changes >= seen + 5, "le parent est prévenu à chaque pas");
+        Assert.True(changes >= seen + 5, "the parent is notified at each step");
         Assert.Equal(drawn, _drawn);
     }
 
     /// <summary>
-    ///     Les rectangles de la minimap sont en coordonnées flow : un pan ne déplace que son cadre et son voile. Un changement
-    ///     des nodes les redessine.
+    ///     The rectangles of the minimap are in flow coordinates: a pan only moves its frame and its veil. A change
+    ///     of the nodes redraws them.
     /// </summary>
     [Fact]
     public async Task The_minimap_redraws_its_nodes_only_when_they_change()
@@ -170,7 +170,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         for (var i = 0; i < 5; i++) await Pan(host, 3, 1);
 
         Assert.Equal(before, colored);
-        Assert.NotEqual(frame, host.Find(".wf-minimap path").GetAttribute("d")); // le voile suit la vue
+        Assert.NotEqual(frame, host.Find(".wf-minimap path").GetAttribute("d")); // the veil follows the view
         var first = host.Find(".wf-minimap-node").GetAttribute("x");
 
         await host.InvokeAsync(() => host.Instance.View.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(-40, 0))]));
@@ -181,8 +181,8 @@ public sealed class LayerReuseTests : FlowViewTestContext
     }
 
     /// <summary>
-    ///     La virtualisation refait la couche quand des nodes apparaissent : la minimap, qui les montre tous, n'a rien à
-    ///     redessiner. Sans <c>OnNodeClick</c>, ses rectangles n'ont pas non plus de gestionnaire à renouveler.
+    ///     Virtualization redoes the layer when nodes appear: the minimap, which shows them all, has nothing to
+    ///     redraw. Without <c>OnNodeClick</c>, its rectangles have no handler to renew either.
     /// </summary>
     [Fact]
     public async Task The_minimap_ignores_what_virtualisation_adds_or_removes()
@@ -193,7 +193,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
             colored++;
             return "red";
         };
-        var corner = new Node("corner", new XYPosition(7000, 0), Data: "C"); // l'emprise, donc l'échelle, ne change pas
+        var corner = new Node("corner", new XYPosition(7000, 0), Data: "C"); // the extent, hence the scale, does not change
         var settings = Settings(true, [A, B, Far, corner], [AB with { Type = "counted" }, ToFar]);
         settings[nameof(FlowView.ChildContent)] = (RenderFragment)(b =>
         {
@@ -208,7 +208,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         var before = colored;
         var framing = host.Find(".wf-minimap svg").GetAttribute("viewBox");
 
-        // La vue passe sur le node lointain puis revient : la couche est refaite, les nodes sont les mêmes.
+        // The view goes over to the distant node then comes back: the layer is redone, the nodes are the same.
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(-4800, 0, 1)));
         Assert.NotEmpty(host.FindAll("[data-node-id='far']"));
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(0, 0, 1)));
@@ -238,7 +238,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         Assert.Equal(["b"], clicked);
     }
 
-    /// <summary>L'appui sur le fond, le déplacement et le relâchement : aucune reconstruction, début et fin compris.</summary>
+    /// <summary>The press on the background, the movement and the release: no rebuild, start and end included.</summary>
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -257,7 +257,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         Assert.Equal(drawn, _drawn);
     }
 
-    /// <summary>Avec la virtualisation, un déplacement qui change ce qui est visible reconstruit bien la couche.</summary>
+    /// <summary>With virtualization, a movement that changes what is visible does rebuild the layer.</summary>
     [Fact]
     public async Task Panning_to_other_elements_redraws_them()
     {
@@ -269,7 +269,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
 
         Assert.NotEmpty(host.FindAll("[data-node-id='far']"));
         Assert.Empty(host.FindAll("[data-node-id='a']"));
-        Assert.Single(host.FindAll(".counted")); // l'edge vers le node lointain, pas celui des deux nodes sortis de la vue
+        Assert.Single(host.FindAll(".counted")); // the edge to the distant node, not the one of the two nodes that left the view
 
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(0, 0, 1)));
 
@@ -277,7 +277,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         Assert.Empty(host.FindAll("[data-node-id='far']"));
     }
 
-    /// <summary>Un vrai changement fait par le parent à l'occasion d'un pas de pan est bien dessiné.</summary>
+    /// <summary>A real change made by the parent during a pan step is indeed drawn.</summary>
     [Fact]
     public async Task Data_changed_by_the_parent_during_a_pan_is_drawn()
     {
@@ -294,7 +294,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         Assert.NotEmpty(host.FindAll("[data-node-id='added']"));
     }
 
-    /// <summary>Un modèle redéclaré (nouveau délégué) redessine, comme le dit la documentation.</summary>
+    /// <summary>A redeclared template (new delegate) redraws, as the documentation says.</summary>
     [Fact]
     public async Task A_template_redeclared_by_the_parent_during_a_pan_is_drawn()
     {
@@ -312,7 +312,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         Assert.Equal(2, host.FindAll(".redone").Count);
     }
 
-    /// <summary>Le fil tiré suit la souris, y compris quand la vue défile toute seule près d'un bord.</summary>
+    /// <summary>The wire being dragged follows the mouse, including when the view scrolls by itself near an edge.</summary>
     [Fact]
     public async Task A_pulled_wire_is_still_drawn()
     {

@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 
 namespace Wpflow.Blazor.E2E;
 
-/// <summary>Gestes de bout en bout dans un vrai navigateur : pont JS, mesure, pointeur, molette, clavier, tactile, export.</summary>
+/// <summary>End-to-end gestures in a real browser: JS bridge, measurement, pointer, wheel, keyboard, touch, export.</summary>
 public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 {
     private static async Task<(double X, double Y)> HandleAsync(IPage page, string node, string kind) =>
@@ -15,7 +15,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         Assert.Equal(7, await page.CountAsync(".wf-node"));
         Assert.Equal(5, await page.CountAsync(".wf-edge-path"));
-        // les handles sont mesurés : les edges aboutissent au bord des nodes, pas au coin haut gauche du conteneur
+        // the handles are measured: the edges end at the edge of the nodes, not at the top-left corner of the container
         var d = await page.Locator(".wf-edge-path").First.GetAttributeAsync("d");
         Assert.DoesNotContain("M0,0", d);
         Assert.Empty((await page.QuerySelectorAllAsync(".wf-minimap-node")).Skip(7));
@@ -30,8 +30,8 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         await page.Mouse.DblClickAsync((float)centre.X, (float)centre.Y);
 
-        await page.UntilAsync(async () => await page.Locator(".demo-double").InnerTextAsync() == "double-clic sur 2", "le node a reçu le double-clic");
-        await page.WaitForTimeoutAsync(400); // le zoom du fond serait animé sur 200 ms
+        await page.UntilAsync(async () => await page.Locator(".demo-double").InnerTextAsync() == "double-click on 2", "the node received the double-click");
+        await page.WaitForTimeoutAsync(400); // the zoom of the background would be animated over 200 ms
         Assert.Equal(zoom, (await page.ViewportAsync()).Zoom);
     }
 
@@ -39,7 +39,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     public async Task The_data_attributes_of_the_clicked_element_reach_the_node_event()
     {
         var page = await App.OpenAsync();
-        // une « colonne » avec un enfant : l'attribut est lu sur un parent de l'élément réellement cliqué
+        // a "column" with a child: the attribute is read on a parent of the element actually clicked
         await page.EvaluateAsync("""
             () => {
                 const row = document.createElement('div');
@@ -52,7 +52,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         await page.Mouse.DblClickAsync((float)cell.X, (float)cell.Y);
 
-        await page.UntilAsync(async () => await page.Locator(".demo-double").InnerTextAsync() == "double-clic sur 2 (client_id)", "la colonne est identifiée");
+        await page.UntilAsync(async () => await page.Locator(".demo-double").InnerTextAsync() == "double-click on 2 (client_id)", "the column is identified");
     }
 
     [Fact]
@@ -60,7 +60,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     {
         var page = await App.OpenAsync();
         var zoom = (await page.ViewportAsync()).Zoom;
-        // un point du tracé lui-même (le centre du rectangle d'une courbe peut être à côté)
+        // a point of the path itself (the center of the rectangle of a curve can be off to the side)
         var point = await page.EvaluateAsync<double[]>("""
             () => {
                 const path = document.querySelector('.wf-edge-hit');
@@ -84,15 +84,15 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         await page.Mouse.MoveAsync((float)from.X, (float)from.Y);
         await page.Mouse.DownAsync();
-        await page.Mouse.MoveAsync(-50, -50); // sort d'un seul bond
-        await page.UntilAsync(async () => (await page.NodePosAsync("2")) != before, "le node a suivi");
+        await page.Mouse.MoveAsync(-50, -50); // leaves in a single jump
+        await page.UntilAsync(async () => (await page.NodePosAsync("2")) != before, "the node followed");
         await page.Mouse.UpAsync();
         await page.WaitForTimeoutAsync(300);
         var after = await page.NodePosAsync("2");
 
         await page.Mouse.MoveAsync(640, 400);
         await page.WaitForTimeoutAsync(300);
-        Assert.Equal(after, await page.NodePosAsync("2")); // le geste est bien terminé
+        Assert.Equal(after, await page.NodePosAsync("2")); // the gesture is indeed over
     }
 
     [Fact]
@@ -103,14 +103,14 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         var from = await page.CenterAsync("[data-node-id='2']");
 
         await page.DragAsync(from, (from.X + 120, from.Y + 60));
-        await page.UntilAsync(async () => (await page.NodePosAsync("2")) != before, "le node a bougé");
+        await page.UntilAsync(async () => (await page.NodePosAsync("2")) != before, "the node moved");
         var after = await page.NodePosAsync("2");
         var zoom = (await page.ViewportAsync()).Zoom;
         Assert.Equal(before.X + 120 / zoom, after.X, 0);
         Assert.Equal(before.Y + 60 / zoom, after.Y, 0);
 
         await page.Keyboard.PressAsync("Control+z");
-        await page.UntilAsync(async () => (await page.NodePosAsync("2")) == before, "annuler remet le node en place");
+        await page.UntilAsync(async () => (await page.NodePosAsync("2")) == before, "undo puts the node back in place");
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         await page.DragAsync(await HandleAsync(page, "1", "source"), await HandleAsync(page, "4", "target"), steps: 25);
 
-        await page.UntilAsync(async () => await page.CountAsync(".wf-edge-path") == edges + 1, "un edge de plus");
+        await page.UntilAsync(async () => await page.CountAsync(".wf-edge-path") == edges + 1, "one more edge");
     }
 
     [Fact]
@@ -132,11 +132,11 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         await page.Mouse.MoveAsync(640, 400);
         await page.Mouse.WheelAsync(0, -300);
-        await page.UntilAsync(async () => (await page.ViewportAsync()).Zoom > start.Zoom, "le zoom augmente");
+        await page.UntilAsync(async () => (await page.ViewportAsync()).Zoom > start.Zoom, "the zoom increases");
 
         var zoomed = await page.ViewportAsync();
         await page.DragAsync((100, 500), (160, 540));
-        await page.UntilAsync(async () => (await page.ViewportAsync()).X > zoomed.X + 50, "la vue a défilé");
+        await page.UntilAsync(async () => (await page.ViewportAsync()).X > zoomed.X + 50, "the view scrolled");
         var panned = await page.ViewportAsync();
         Assert.Equal(zoomed.X + 60, panned.X, 0);
         Assert.Equal(zoomed.Y + 40, panned.Y, 0);
@@ -153,7 +153,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         await page.DragAsync((box.X + box.Width * 0.5, box.Y + box.Height / 2), (box.X + box.Width * 0.9, box.Y + box.Height / 2));
 
-        await page.UntilAsync(async () => await slider.InputValueAsync() != value, "le curseur a changé");
+        await page.UntilAsync(async () => await slider.InputValueAsync() != value, "the slider changed");
         Assert.Equal(node, await page.NodePosAsync("s"));
     }
 
@@ -166,11 +166,11 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         var body = await page.CenterAsync("[data-node-id='g'] .body");
         await page.DragAsync(body, (body.X + 80, body.Y + 80));
         await page.WaitForTimeoutAsync(300);
-        Assert.Equal(before, await page.NodePosAsync("g")); // le corps ne déplace pas
+        Assert.Equal(before, await page.NodePosAsync("g")); // the body does not move it
 
         var grip = await page.CenterAsync("[data-node-id='g'] .grip");
         await page.DragAsync(grip, (grip.X + 80, grip.Y + 80));
-        await page.UntilAsync(async () => (await page.NodePosAsync("g")) != before, "la poignée déplace le node");
+        await page.UntilAsync(async () => (await page.NodePosAsync("g")) != before, "the handle moves the node");
     }
 
     [Fact]
@@ -181,34 +181,34 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         var centre = await page.CenterAsync("[data-node-id='r']");
         await page.Mouse.ClickAsync((float)centre.X, (float)centre.Y);
-        await page.UntilAsync(async () => await page.CountAsync("[data-node-id='r'] .wf-resize") == 8, "les poignées apparaissent");
+        await page.UntilAsync(async () => await page.CountAsync("[data-node-id='r'] .wf-resize") == 8, "the handles appear");
 
         var before = (await node.BoundingBoxAsync())!;
         var corner = await page.CenterAsync("[data-node-id='r'] .wf-resize-bottomright");
         await page.DragAsync(corner, (corner.X + 60, corner.Y + 40));
-        await page.UntilAsync(async () => (await node.BoundingBoxAsync())!.Width > before.Width + 20, "le node s'élargit");
+        await page.UntilAsync(async () => (await node.BoundingBoxAsync())!.Width > before.Width + 20, "the node widens");
 
         var rotator = await page.CenterAsync("[data-node-id='r'] .wf-rotator");
         var box = (await node.BoundingBoxAsync())!;
         await page.DragAsync(rotator, (box.X + box.Width + 100, box.Y + box.Height / 2));
-        await page.UntilAsync(async () => (await node.GetAttributeAsync("style"))!.Contains("rotate("), "le node pivote");
+        await page.UntilAsync(async () => (await node.GetAttributeAsync("style"))!.Contains("rotate("), "the node rotates");
     }
 
     [Fact]
     public async Task Keyboard_select_all_arrows_and_delete()
     {
         var page = await App.OpenAsync();
-        await page.Mouse.ClickAsync(60, 700); // fond : donne le focus au graphe
+        await page.Mouse.ClickAsync(60, 700); // background: gives the focus to the graph
 
         await page.Keyboard.PressAsync("Control+a");
-        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-selected") == 7, "tout est sélectionné");
+        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-selected") == 7, "everything is selected");
 
         var before = await page.NodePosAsync("2");
         await page.Keyboard.PressAsync("ArrowRight");
-        await page.UntilAsync(async () => (await page.NodePosAsync("2")).X == before.X + 5, "les flèches déplacent de 5 px");
+        await page.UntilAsync(async () => (await page.NodePosAsync("2")).X == before.X + 5, "the arrows move by 5 px");
 
         await page.Keyboard.PressAsync("Delete");
-        await page.UntilAsync(async () => await page.CountAsync(".wf-node") == 0, "tout est supprimé");
+        await page.UntilAsync(async () => await page.CountAsync(".wf-node") == 0, "everything is deleted");
         Assert.Equal(0, await page.CountAsync(".wf-edge-path"));
     }
 
@@ -223,7 +223,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         await page.DragAsync((Math.Min(a.X, b.X) - 150, a.Y - 80), (Math.Max(a.X, b.X) + 150, a.Y + 80));
         await page.Keyboard.UpAsync("Shift");
 
-        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-selected") >= 2, "le rectangle sélectionne les nodes");
+        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-selected") >= 2, "the rectangle selects the nodes");
         Assert.Contains("wf-selected", await page.Locator("[data-node-id='2']").GetAttributeAsync("class"));
         Assert.DoesNotContain("wf-selected", await page.Locator("[data-node-id='4']").GetAttributeAsync("class"));
     }
@@ -235,10 +235,10 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         var start = await page.ViewportAsync();
         var from = await page.CenterAsync("[data-node-id='3']");
 
-        // le curseur reste immobile près du bord droit : seul le défilement automatique fait bouger la vue
+        // the cursor stays still near the right edge: only the automatic scrolling moves the view
         await page.DragAsync(from, (1272, from.Y), steps: 15, pauseMs: 800);
 
-        Assert.True((await page.ViewportAsync()).X < start.X - 20, "la vue a défilé vers la droite");
+        Assert.True((await page.ViewportAsync()).X < start.X - 20, "the view scrolled to the right");
     }
 
     [Fact]
@@ -266,7 +266,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         await Touch("touchEnd", []);
 
-        await page.UntilAsync(async () => (await page.ViewportAsync()).Zoom > start * 1.1, "le pincement zoome");
+        await page.UntilAsync(async () => (await page.ViewportAsync()).Zoom > start * 1.1, "the pinch zooms");
     }
 
     [Fact]
@@ -275,22 +275,22 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         var page = await App.OpenAsync();
 
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Sombre" }).ClickAsync();
-        await page.UntilAsync(async () => (await page.Locator(".wf-flow").GetAttributeAsync("class"))!.Contains("wf-dark"), "thème sombre");
+        await page.UntilAsync(async () => (await page.Locator(".wf-flow").GetAttributeAsync("class"))!.Contains("wf-dark"), "dark theme");
 
         var start = (await page.ViewportAsync()).Zoom;
-        await page.GetByLabel("Zoom avant").ClickAsync();
-        await page.UntilAsync(async () => (await page.ViewportAsync()).Zoom > start, "zoom avant");
+        await page.GetByLabel("Zoom in").ClickAsync();
+        await page.UntilAsync(async () => (await page.ViewportAsync()).Zoom > start, "zoom in");
 
-        await page.GetByLabel("Verrouiller").ClickAsync();
+        await page.GetByLabel("Lock").ClickAsync();
         var before = await page.NodePosAsync("2");
         var from = await page.CenterAsync("[data-node-id='2']");
         await page.DragAsync(from, (from.X + 100, from.Y + 100));
         await page.WaitForTimeoutAsync(300);
-        Assert.Equal(before, await page.NodePosAsync("2")); // verrouillé
+        Assert.Equal(before, await page.NodePosAsync("2")); // locked
     }
 
-    // Ignoré : après le téléchargement, fermer le contexte arrête le pilote Playwright (voir work-doc/TESTS-E2E-IGNORES.md).
-    [Fact(Skip = "Plante le pilote Playwright 1.49 avec Edge : work-doc/TESTS-E2E-IGNORES.md")]
+    // Skipped: after the download, closing the context stops the Playwright driver (see work-doc/TESTS-E2E-IGNORES.md).
+    [Fact(Skip = "Crashes the Playwright 1.49 driver with Edge: work-doc/TESTS-E2E-IGNORES.md")]
     public async Task The_png_export_downloads_a_real_image()
     {
         var page = await App.OpenAsync();
@@ -300,7 +300,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         Assert.Equal("graphe.png", download.SuggestedFilename);
         var path = await download.PathAsync();
         var bytes = await File.ReadAllBytesAsync(path!);
-        Assert.True(bytes.Length > 8000, "image de " + bytes.Length + " octets"); // le rendu réel, pas un cadre vide
+        Assert.True(bytes.Length > 8000, "image of " + bytes.Length + " bytes"); // the actual render, not an empty frame
         if (Environment.GetEnvironmentVariable("WPFLOW_E2E_OUT") is { Length: > 0 } copy) File.Copy(path!, copy, true);
         Assert.Equal(new byte[] { 0x89, 0x50, 0x4E, 0x47 }, bytes[..4]); // signature PNG
     }
@@ -312,14 +312,14 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         var start = await page.ViewportAsync();
         var box = (await page.Locator(".wf-minimap svg").BoundingBoxAsync())!;
 
-        await page.Mouse.ClickAsync((float)(box.X + 10), (float)(box.Y + 10)); // coin haut gauche de la minimap
+        await page.Mouse.ClickAsync((float)(box.X + 10), (float)(box.Y + 10)); // top-left corner of the minimap
 
-        await page.UntilAsync(async () => (await page.ViewportAsync()).X != start.X, "la vue s'est recentrée");
+        await page.UntilAsync(async () => (await page.ViewportAsync()).X != start.X, "the view re-centered");
     }
 }
 
-/// <summary>Les mêmes gestes avec Blazor Server.</summary>
+/// <summary>The same gestures with Blazor Server.</summary>
 public sealed class ServerBrowserTests(ServerFixture demo) : BrowserTests(demo), IClassFixture<ServerFixture>;
 
-/// <summary>Les mêmes gestes avec Blazor WebAssembly.</summary>
+/// <summary>The same gestures with Blazor WebAssembly.</summary>
 public sealed class WasmBrowserTests(WasmFixture demo) : BrowserTests(demo), IClassFixture<WasmFixture>;

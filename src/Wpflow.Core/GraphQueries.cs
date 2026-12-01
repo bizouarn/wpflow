@@ -1,23 +1,23 @@
 namespace Wpflow.Core;
 
-/// <summary>Requêtes sur le graphe (équivalents de <c>getIncomers</c>, <c>getOutgoers</c>, <c>getConnectedEdges</c>, <c>addEdge</c>).</summary>
+/// <summary>Graph queries (equivalents of <c>getIncomers</c>, <c>getOutgoers</c>, <c>getConnectedEdges</c>, <c>addEdge</c>).</summary>
 public static class GraphQueries
 {
-    /// <summary>Nodes qui ont un edge <b>vers</b> <paramref name="node" /> (ses prédécesseurs).</summary>
+    /// <summary>Nodes that have an edge <b>to</b> <paramref name="node" /> (its predecessors).</summary>
     public static IReadOnlyList<Node> GetIncomers(Node node, IEnumerable<Node> nodes, IEnumerable<Edge> edges)
     {
         var ids = edges.Where(e => e.Target == node.Id).Select(e => e.Source).ToHashSet();
         return nodes.Where(n => ids.Contains(n.Id)).ToList();
     }
 
-    /// <summary>Nodes vers lesquels <paramref name="node" /> a un edge (ses successeurs).</summary>
+    /// <summary>Nodes to which <paramref name="node" /> has an edge (its successors).</summary>
     public static IReadOnlyList<Node> GetOutgoers(Node node, IEnumerable<Node> nodes, IEnumerable<Edge> edges)
     {
         var ids = edges.Where(e => e.Source == node.Id).Select(e => e.Target).ToHashSet();
         return nodes.Where(n => ids.Contains(n.Id)).ToList();
     }
 
-    /// <summary>Edges dont une extrémité est l'un des <paramref name="nodes" />.</summary>
+    /// <summary>Edges with one end on one of the <paramref name="nodes" />.</summary>
     public static IReadOnlyList<Edge> GetConnectedEdges(IEnumerable<Node> nodes, IEnumerable<Edge> edges)
     {
         var ids = nodes.Select(n => n.Id).ToHashSet();
@@ -25,8 +25,8 @@ public static class GraphQueries
     }
 
     /// <summary>
-    ///     Ajoute un edge sans doublon : renvoie la liste inchangée si l'id existe déjà ou si la même connexion existe.
-    ///     Un edge sans id (<c>""</c>) reçoit l'id <c>xy-edge__{source}{handle}-{target}{handle}</c> de React Flow.
+    ///     Adds an edge without duplicates: returns the list unchanged if the id already exists or if the same connection exists.
+    ///     An edge without id (<c>""</c>) receives the React Flow id <c>xy-edge__{source}{handle}-{target}{handle}</c>.
     /// </summary>
     public static IReadOnlyList<Edge> AddEdge(Edge edge, IReadOnlyList<Edge> edges)
     {
@@ -36,37 +36,37 @@ public static class GraphQueries
         return [.. edges, edge];
     }
 
-    /// <summary>Identifiant d'un edge créé par une connexion (même forme que React Flow).</summary>
+    /// <summary>Id of an edge created by a connection (same shape as React Flow).</summary>
     public static string ConnectionId(string source, string? sourceHandle, string target, string? targetHandle) =>
         $"xy-edge__{source}{sourceHandle}-{target}{targetHandle}";
 
-    /// <summary>Node d'identifiant donné (<c>getNode</c>), ou <c>null</c>.</summary>
+    /// <summary>Node with the given id (<c>getNode</c>), or <c>null</c>.</summary>
     public static Node? GetNode(string id, IEnumerable<Node> nodes) => nodes.FirstOrDefault(n => n.Id == id);
 
-    /// <summary>Edge d'identifiant donné (<c>getEdge</c>), ou <c>null</c>.</summary>
+    /// <summary>Edge with the given id (<c>getEdge</c>), or <c>null</c>.</summary>
     public static Edge? GetEdge(string id, IEnumerable<Edge> edges) => edges.FirstOrDefault(e => e.Id == id);
 
     /// <summary>
-    ///     Vrai si le node touche <paramref name="area" /> (<c>isNodeIntersecting</c>) ; avec <paramref name="partially" /> faux,
-    ///     le node doit être entièrement dans la zone. Un node non mesuré n'intersecte rien.
+    ///     True if the node touches <paramref name="area" /> (<c>isNodeIntersecting</c>); with <paramref name="partially" /> false,
+    ///     the node must lie entirely inside the area. A node that is not measured intersects nothing.
     /// </summary>
     public static bool IsNodeIntersecting(Node node, Rect area, bool partially = true) =>
         node.Rect is { } r && (partially ? r.Overlaps(area) : area.Contains(r));
 
-    /// <summary>Nodes qui touchent la zone (<c>getIntersectingNodes</c>) ; les nodes cachés sont ignorés.</summary>
+    /// <summary>Nodes that touch the area (<c>getIntersectingNodes</c>); hidden nodes are ignored.</summary>
     public static IReadOnlyList<Node> GetIntersectingNodes(Rect area, IEnumerable<Node> nodes, bool partially = true) =>
         nodes.Where(n => !n.Hidden && IsNodeIntersecting(n, area, partially)).ToList();
 
-    /// <summary>Nodes qui touchent <paramref name="node" />, lui-même exclu.</summary>
+    /// <summary>Nodes that touch <paramref name="node" />, itself excluded.</summary>
     public static IReadOnlyList<Node> GetIntersectingNodes(Node node, IEnumerable<Node> nodes, bool partially = true) =>
         node.Rect is { } r ? GetIntersectingNodes(r, nodes.Where(n => n.Id != node.Id), partially) : [];
 
-    /// <summary>Connexion portée par un edge (<c>NodeConnection</c>).</summary>
+    /// <summary>Connection carried by an edge (<c>NodeConnection</c>).</summary>
     public sealed record NodeConnection(Connection Connection, string EdgeId);
 
     /// <summary>
-    ///     Connexions d'un node (<c>getNodeConnections</c>) : avec <paramref name="type" /> <c>Source</c>, les edges qui en
-    ///     partent ; <c>Target</c>, ceux qui y arrivent ; <c>null</c> les deux. <paramref name="handleId" /> filtre sur le handle.
+    ///     Connections of a node (<c>getNodeConnections</c>): with <paramref name="type" /> <c>Source</c>, the edges that leave it;
+    ///     <c>Target</c>, those that arrive at it; <c>null</c> both. <paramref name="handleId" /> filters on the handle.
     /// </summary>
     public static IReadOnlyList<NodeConnection> GetNodeConnections(string nodeId, IEnumerable<Edge> edges,
         HandleType? type = null, string? handleId = null) =>
@@ -76,8 +76,8 @@ public static class GraphQueries
             .ToList();
 
     /// <summary>
-    ///     Change les extrémités d'un edge (<c>reconnectEdge</c>). Avec <paramref name="shouldReplaceId" />, l'edge reçoit l'id
-    ///     de la nouvelle connexion ; sinon il garde le sien. Renvoie la liste inchangée si la connexion existe déjà.
+    ///     Changes the ends of an edge (<c>reconnectEdge</c>). With <paramref name="shouldReplaceId" />, the edge receives the id
+    ///     of the new connection; otherwise it keeps its own. Returns the list unchanged if the connection already exists.
     /// </summary>
     public static IReadOnlyList<Edge> ReconnectEdge(Edge oldEdge, Connection connection, IReadOnlyList<Edge> edges,
         bool shouldReplaceId = true)

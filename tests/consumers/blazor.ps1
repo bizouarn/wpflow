@@ -1,13 +1,12 @@
-# Scenarios Blazor, appeles par run.ps1 (variables partagees : $root, $Version, Test-Scenario, Invoke-Dotnet...).
-$accent = [char]0x00E9
-$razor = Get-ReadmeBlock "D${accent}marrage rapide (Blazor)" 'razor'
-$styleLink = (Get-ReadmeBlock "D${accent}marrage rapide (Blazor)" 'html').Trim()
+# Blazor scenarios, called by run.ps1 (shared variables: $root, $Version, Test-Scenario, Invoke-Dotnet...).
+$razor = Get-ReadmeBlock 'Quick start (Blazor)' 'razor'
+$styleLink = (Get-ReadmeBlock 'Quick start (Blazor)' 'html').Trim()
 
 $checkDir = Join-Path $Work 'browsercheck'
 Invoke-Dotnet build (Join-Path $PSScriptRoot 'BrowserCheck') -c Release -o $checkDir --nologo
 $check = Join-Path $checkDir 'BrowserCheck.dll'
 
-# La page du graphe : le code du README, plus de quoi verifier le JSON, l'export et le mode de rendu.
+# The graph page: the README code, plus what is needed to check the JSON, the export and the rendering mode.
 function New-GraphPage([string]$pageDirective, [bool]$withRendererInfo) {
     $view = $razor.Replace('<FlowView ', '<FlowView @ref="_view" ')
     $renderer = if ($withRendererInfo) { '<p id="renderer">@RendererInfo.Name</p>' } else { '' }
@@ -37,7 +36,7 @@ $renderer
 
 function Edit-File([string]$path, [string]$old, [string]$new) {
     $text = Read-Utf8 $path
-    if (-not $text.Contains($old)) { throw "« $old » introuvable dans $path : le modele dotnet new a change." }
+    if (-not $text.Contains($old)) { throw "'$old' not found in $path: the dotnet new template has changed." }
     Write-Utf8 $path ($text.Replace($old, $new))
 }
 
@@ -47,7 +46,7 @@ function Get-FreePort {
     return $port
 }
 
-# Projet neuf « Blazor Web App » vide. $pages : dossier (relatif) qui recoit Graph.razor.
+# New empty "Blazor Web App" project. $pages: folder (relative) that receives Graph.razor.
 function New-WebApp([string]$dir, [string[]]$arguments, [string]$graphDirective) {
     Invoke-Dotnet new blazor -n Consumer -o app -e --no-https @arguments
     Copy-Item (Join-Path $run 'nuget.config') $dir
@@ -66,7 +65,7 @@ function New-WebApp([string]$dir, [string[]]$arguments, [string]$graphDirective)
     return @{ Server = $server; AppRazor = $appRazor.FullName }
 }
 
-# Publie, lance en Production et passe le verificateur sur l'application.
+# Publishes, runs in Production and runs the checker on the application.
 function Test-PublishedServer([string]$dir, [string]$project, [string]$path, [string[]]$checkArguments = @(), [switch]$Navigate) {
     $out = Join-Path $dir 'publish'
     Invoke-Dotnet publish $project -c Release -o $out -warnaserror --nologo
@@ -80,7 +79,7 @@ function Test-PublishedServer([string]$dir, [string]$project, [string]$path, [st
         for ($i = 0; $i -lt 100 -and -not $ready; $i++) {
             try { $null = Invoke-WebRequest $base -UseBasicParsing -TimeoutSec 5; $ready = $true } catch { Start-Sleep -Milliseconds 300 }
         }
-        if (-not $ready) { throw "le serveur ne repond pas sur $base" }
+        if (-not $ready) { throw "the server does not respond on $base" }
         if ($Navigate) { Invoke-BrowserCheck (@('--url', "${base}graph", '--navigate', $base) + $checkArguments) }
         else { Invoke-BrowserCheck (@('--url', "${base}graph") + $checkArguments) }
     }
@@ -92,7 +91,7 @@ function Test-PublishedServer([string]$dir, [string]$project, [string]$path, [st
 
 function Invoke-BrowserCheck([string[]]$arguments) {
     $output = @(& dotnet $check @arguments)
-    if ($LASTEXITCODE -ne 0) { throw "verification navigateur :`n$($output -join "`n")" }
+    if ($LASTEXITCODE -ne 0) { throw "browser check:`n$($output -join "`n")" }
     $renderer = @($output | Where-Object { $_ -match '^INFO' }) -join ', ' -replace 'INFO  ', ''
     return "$(@($output | Where-Object { $_ -cmatch '^OK' }).Count) verifications $renderer"
 }
@@ -103,14 +102,14 @@ Test-Scenario 'blazor-server-prerender' {
     Test-PublishedServer $dir $app.Server '/'
 }
 
-Test-Scenario 'blazor-server-sans-prerender' {
+Test-Scenario 'blazor-server-without-prerender' {
     param($dir)
     $app = New-WebApp $dir @('--interactivity', 'Server', '--all-interactive') ''
     Edit-File $app.AppRazor '<Routes @rendermode="InteractiveServer"' '<Routes @rendermode="new InteractiveServerRenderMode(prerender: false)"'
     Test-PublishedServer $dir $app.Server '/'
 }
 
-Test-Scenario 'blazor-interactivite-par-page' {
+Test-Scenario 'blazor-per-page-interactivity' {
     param($dir)
     $app = New-WebApp $dir @('--interactivity', 'Server') '@rendermode InteractiveServer'
     Test-PublishedServer $dir $app.Server '/' -Navigate
@@ -122,10 +121,10 @@ Test-Scenario 'blazor-auto' {
     Test-PublishedServer $dir $app.Server '/' @('--reload-renderer', 'WebAssembly')
 }
 
-Test-Scenario 'blazor-sous-chemin' {
+Test-Scenario 'blazor-sub-path' {
     param($dir)
     $app = New-WebApp $dir @('--interactivity', 'Server', '--all-interactive') ''
-    # Le modele du SDK .NET 11 ecrit <BasePath />, qui suit UsePathBase ; les precedents ecrivent la balise a la main.
+    # The .NET 11 SDK template writes <BasePath />, which follows UsePathBase; the previous ones write the tag by hand.
     if (-not (Read-Utf8 $app.AppRazor).Contains('<BasePath />')) { Edit-File $app.AppRazor '<base href="/" />' '<base href="/outil/" />' }
     Edit-File (Join-Path $app.Server 'Program.cs') 'var app = builder.Build();' "var app = builder.Build();`napp.UsePathBase(`"/outil`");`napp.UseRouting();"
     Test-PublishedServer $dir $app.Server '/outil/'
@@ -145,10 +144,10 @@ Test-Scenario 'blazor-wasm-publie-elague' {
     Invoke-BrowserCheck @('--url', "http://127.0.0.1:$port/graph", '--serve', (Join-Path $out 'wwwroot'))
 }
 
-# Pas de runtime ASP.NET Core 8 exige ici : une bibliotheque de composants net8.0 prouve la compilation sans avertissement.
+# No ASP.NET Core 8 runtime is required here: a net8.0 component library proves the build without warnings.
 Test-Scenario 'blazor-net8-compilation' {
     param($dir)
-    # Le modele « razorclasslib » du SDK 10 ne propose plus net8.0 : le projet est ecrit ici.
+    # The "razorclasslib" template of the SDK 10 no longer offers net8.0: the project is written here.
     Copy-Item (Join-Path $run 'nuget.config') $dir
     $app = Join-Path $dir 'app'
     New-Item -ItemType Directory -Force $app | Out-Null
@@ -161,5 +160,5 @@ Test-Scenario 'blazor-net8-compilation' {
     Write-Utf8 (Join-Path $app '_Imports.razor') '@using Microsoft.AspNetCore.Components.Web'
     Write-Utf8 (Join-Path $app 'Graph.razor') (New-GraphPage '@page "/graph"' $false)
     Invoke-Dotnet build $app -c Release -warnaserror --nologo
-    return 'compilation seule ; execution .NET 8 non verifiee par ce scenario'
+    return 'build only; .NET 8 execution not checked by this scenario'
 }

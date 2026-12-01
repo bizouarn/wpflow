@@ -5,7 +5,7 @@
         xmlns:demo="clr-namespace:demo"
         Title="WPFlow - Examples" Height="760" Width="1200" FontFamily="Segoe UI">
     <Window.Resources>
-        <!-- Label d'edge personnalisé (équivalent d'EdgeLabelRenderer) -->
+        <!-- Custom edge label (equivalent of EdgeLabelRenderer) -->
         <DataTemplate x:Key="PillLabel">
             <Border x:Name="pill" Background="#1B86D6" CornerRadius="9" Padding="8,2">
                 <TextBlock Text="{Binding Label}" Foreground="White" FontSize="10" FontWeight="SemiBold" />
@@ -17,7 +17,7 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- Node avec NodeToolbar et NodeResizer -->
+        <!-- Node with NodeToolbar and NodeResizer -->
         <DataTemplate x:Key="wpflow-node-tool">
             <Grid>
                 <Border Background="{DynamicResource Flow.NodeBackground}" BorderBrush="{DynamicResource Flow.NodeBorder}"
@@ -58,7 +58,7 @@
             <flow:FlowView x:Name="EdgesFlow" FitViewOnInit="True" FitViewPadding="0.15"
                            EdgeLabelTemplate="{StaticResource PillLabel}">
                 <flow:FlowView.Resources>
-                    <!-- Surcharge locale d'une clé du thème : elle doit rester prioritaire. -->
+                    <!-- Local override of a theme key: it must stay the priority. -->
                     <SolidColorBrush x:Key="Flow.Edge" Color="#1B86D6" />
                 </flow:FlowView.Resources>
                 <flow:FlowPanel PanelPosition="TopLeft">

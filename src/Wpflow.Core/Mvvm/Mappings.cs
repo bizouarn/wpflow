@@ -1,11 +1,11 @@
 namespace Wpflow.Core;
 
 /// <summary>
-///     Correspondance entre les propriétés d'un ViewModel de node et un <see cref="Node" /> (voir <c>FlowView.NodesSource</c>).
-///     Chaque valeur est un <b>nom de propriété</b> du ViewModel ; <c>null</c> = non mappé (la valeur courante du node est
-///     conservée). Les vues exposent leur classe dérivée, <c>NodeMapping</c>.
+///     Mapping between the properties of a node ViewModel and a <see cref="Node" /> (see <c>FlowView.NodesSource</c>).
+///     Each value is a <b>property name</b> of the ViewModel; <c>null</c> = not mapped (the current value of the node is
+///     kept). The views expose their derived class, <c>NodeMapping</c>.
 /// </summary>
-/// <remarks>Les valeurs par défaut suivent la convention <c>Id</c>, <c>X</c>, <c>Y</c> : un ViewModel qui les expose n'a rien à configurer.</remarks>
+/// <remarks>The default values follow the convention <c>Id</c>, <c>X</c>, <c>Y</c>: a ViewModel that exposes them has nothing to configure.</remarks>
 public class NodeMappingBase
 {
     public string IdPath { get; set; } = "Id";
@@ -13,7 +13,7 @@ public class NodeMappingBase
     public string? YPath { get; set; } = "Y";
     public string? TypePath { get; set; }
 
-    /// <summary>Taille explicite du node (<c>FixedWidth</c>) ; écrite par le redimensionnement. <c>NaN</c> ou <c>null</c> = taille automatique.</summary>
+    /// <summary>Explicit size of the node (<c>FixedWidth</c>); written by resizing. <c>NaN</c> or <c>null</c> = automatic size.</summary>
     public string? WidthPath { get; set; }
 
     public string? HeightPath { get; set; }
@@ -25,40 +25,40 @@ public class NodeMappingBase
     public string? ConnectablePath { get; set; }
     public string? DeletablePath { get; set; }
 
-    /// <summary>Propriété fournie à <c>Node.Data</c> (DataContext des templates) ; <c>null</c> = le ViewModel lui-même.</summary>
+    /// <summary>Property supplied to <c>Node.Data</c> (DataContext of the templates); <c>null</c> = the ViewModel itself.</summary>
     public string? DataPath { get; set; }
 
     public string? ExtentParentPath { get; set; }
 
-    /// <summary>Propriété de type <see cref="Rect" /> (nullable).</summary>
+    /// <summary>Property of type <see cref="Rect" /> (nullable).</summary>
     public string? ExtentPath { get; set; }
 
     public string? ExpandParentPath { get; set; }
 
-    /// <summary>Propriété de type <see cref="Position" /> (nullable).</summary>
+    /// <summary>Property of type <see cref="Position" /> (nullable).</summary>
     public string? SourcePositionPath { get; set; }
 
-    /// <summary>Propriété de type <see cref="Position" /> (nullable).</summary>
+    /// <summary>Property of type <see cref="Position" /> (nullable).</summary>
     public string? TargetPositionPath { get; set; }
 
     public string? DragHandlePath { get; set; }
     public string? ZIndexPath { get; set; }
     public string? AriaLabelPath { get; set; }
 
-    /// <summary>Propriété de type <see cref="XYPosition" /> (nullable).</summary>
+    /// <summary>Property of type <see cref="XYPosition" /> (nullable).</summary>
     public string? OriginPath { get; set; }
 
-    /// <summary>Rotation en degrés ; écrite par <c>NodeRotator</c>.</summary>
+    /// <summary>Rotation in degrees; written by <c>NodeRotator</c>.</summary>
     public string? RotationPath { get; set; }
 
     public string? InitialWidthPath { get; set; }
     public string? InitialHeightPath { get; set; }
 
-    /// <summary>Propriété de type <c>IReadOnlyList&lt;HandleInfo&gt;</c>.</summary>
+    /// <summary>Property of type <c>IReadOnlyList&lt;HandleInfo&gt;</c>.</summary>
     public string? HandlesPath { get; set; }
 }
 
-/// <summary>Correspondance entre les propriétés d'un ViewModel d'edge et un <see cref="Edge" /> (voir <c>FlowView.EdgesSource</c>).</summary>
+/// <summary>Mapping between the properties of an edge ViewModel and an <see cref="Edge" /> (see <c>FlowView.EdgesSource</c>).</summary>
 public class EdgeMappingBase
 {
     public string IdPath { get; set; } = "Id";
@@ -75,15 +75,15 @@ public class EdgeMappingBase
     public string? SelectedPath { get; set; }
 
     /// <summary>
-    ///     Propriété fournie à <c>Edge.Data</c> (lue par les fournisseurs de tracé et les modèles d'edge). Contrairement à
-    ///     <see cref="NodeMappingBase.DataPath" />, <c>null</c> ne met <b>pas</b> le ViewModel dans <c>Data</c> : il n'est pas mappé.
+    ///     Property supplied to <c>Edge.Data</c> (read by the path providers and the edge templates). Unlike
+    ///     <see cref="NodeMappingBase.DataPath" />, <c>null</c> does <b>not</b> put the ViewModel in <c>Data</c>: it is not mapped.
     /// </summary>
     public string? DataPath { get; set; }
 
-    /// <summary>Propriété de type <see cref="EdgeMarker" /> pour le marqueur de départ.</summary>
+    /// <summary>Property of type <see cref="EdgeMarker" /> for the start marker.</summary>
     public string? MarkerStartPath { get; set; }
 
-    /// <summary>Propriété de type <see cref="EdgeMarker" /> pour le marqueur d'arrivée.</summary>
+    /// <summary>Property of type <see cref="EdgeMarker" /> for the end marker.</summary>
     public string? MarkerEndPath { get; set; }
 
     public string? MarkerStartKeyPath { get; set; }
@@ -93,18 +93,18 @@ public class EdgeMappingBase
     public string? ZIndexPath { get; set; }
     public string? AriaLabelPath { get; set; }
 
-    /// <summary>Propriété de type <see cref="EdgeStyleOptions" />.</summary>
+    /// <summary>Property of type <see cref="EdgeStyleOptions" />.</summary>
     public string? StylePath { get; set; }
 
-    /// <summary>Propriété de type <see cref="EdgeLabelOptions" />.</summary>
+    /// <summary>Property of type <see cref="EdgeLabelOptions" />.</summary>
     public string? LabelStylePath { get; set; }
 
-    /// <summary>Propriété de type <see cref="EdgePathOptions" />.</summary>
+    /// <summary>Property of type <see cref="EdgePathOptions" />.</summary>
     public string? PathOptionsPath { get; set; }
 
-    /// <summary>Propriété de type <see cref="EdgeMarkerOptions" />.</summary>
+    /// <summary>Property of type <see cref="EdgeMarkerOptions" />.</summary>
     public string? MarkerStartOptionsPath { get; set; }
 
-    /// <summary>Propriété de type <see cref="EdgeMarkerOptions" />.</summary>
+    /// <summary>Property of type <see cref="EdgeMarkerOptions" />.</summary>
     public string? MarkerEndOptionsPath { get; set; }
 }

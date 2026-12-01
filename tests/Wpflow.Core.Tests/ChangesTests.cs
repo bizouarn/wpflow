@@ -93,11 +93,11 @@ public class BatchedChangesTests
         var changes = Enumerable.Range(0, 50)
             .Select(i => (NodeChange)new NodeDimensionsChange($"n{i}", 100 + i, 40))
             .Append(new NodeRemoveChange("n3"))
-            .Append(new NodeSelectChange("n10", true))       // l'index doit rester valide après une suppression
+            .Append(new NodeSelectChange("n10", true))       // the index must stay valid after a removal
             .Append(new NodeAddChange(new Node("new", XYPosition.Zero)))
-            .Append(new NodePositionChange("new", new XYPosition(5, 5)))   // ... et après un ajout
+            .Append(new NodePositionChange("new", new XYPosition(5, 5)))   // ... and after an addition
             .Append(new NodeReplaceChange("n7", new Node("n7b", XYPosition.Zero)))
-            .Append(new NodeSelectChange("n7b", true))        // ... et après un remplacement qui change l'id
+            .Append(new NodeSelectChange("n7b", true))        // ... and after a replacement that changes the id
             .ToList();
 
         var batched = Changes.Apply(changes, nodes);

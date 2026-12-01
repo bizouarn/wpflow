@@ -20,7 +20,7 @@ public abstract class Notifying : INotifyPropertyChanged
     }
 }
 
-/// <summary>Le même schéma en MVVM : le ViewModel sert de <c>Node.Data</c>, avec les mêmes noms que <see cref="Table" />.</summary>
+/// <summary>The same schema in MVVM: the ViewModel serves as <c>Node.Data</c>, with the same names as <see cref="Table" />.</summary>
 public sealed class TableViewModel : Notifying
 {
     private readonly Action<string>? _refused;
@@ -36,7 +36,7 @@ public sealed class TableViewModel : Notifying
         Locked = locked;
         _refused = refused;
         Columns = new ObservableCollection<Column>(columns);
-        // WPF suit la collection par ses bindings ; Blazor a besoin que le ViewModel le signale.
+        // WPF follows the collection through its bindings; Blazor needs the ViewModel to signal it.
         Columns.CollectionChanged += (_, _) => Raise(nameof(Columns));
     }
 
@@ -55,7 +55,7 @@ public sealed class TableViewModel : Notifying
 
     public Table ToTable() => new(Name, Columns.ToList(), Collapsed, Locked, Rows);
 
-    // Une table verrouillée refuse de bouger et le signale : la vue doit alors reprendre la position du ViewModel.
+    // A locked table refuses to move and reports it: the view must then take back the position of the ViewModel.
     private void Move(ref double field, double value, [CallerMemberName] string? name = null)
     {
         if (!Locked)
@@ -64,7 +64,7 @@ public sealed class TableViewModel : Notifying
             return;
         }
 
-        _refused?.Invoke("déplacement de " + Id);
+        _refused?.Invoke("move of " + Id);
         Raise(name);
     }
 }
@@ -93,7 +93,7 @@ public sealed class RelationViewModel(string id, string source, string sourceCol
         }
     }
 
-    // Ce que la vue lit pour dessiner la relation : EdgeMapping.LabelPath, DataPath, MarkerStartPath, MarkerEndPath.
+    // What the view reads to draw the relation: EdgeMapping.LabelPath, DataPath, MarkerStartPath, MarkerEndPath.
     public string Label => Cardinality;
     public Relation Data => new(Cardinality);
     public EdgeMarker MarkerStart => ToEdge().MarkerStart;
@@ -103,7 +103,7 @@ public sealed class RelationViewModel(string id, string source, string sourceCol
         Schemas.RelationEdge(Id, Source, SourceColumn, Target, TargetColumn, Cardinality) with { Selected = IsSelected };
 }
 
-/// <summary>Le schéma tenu par des ViewModels : la vue y écrit, et lit <see cref="Nodes" /> pour les vérifications.</summary>
+/// <summary>The schema held by ViewModels: the view writes to it, and reads <see cref="Nodes" /> for the checks.</summary>
 public sealed class MvvmSchema(Action<IReadOnlyList<NodeChange>> apply) : ISchemaModel
 {
     private readonly List<string> _refused = [];
@@ -111,12 +111,12 @@ public sealed class MvvmSchema(Action<IReadOnlyList<NodeChange>> apply) : ISchem
     public ObservableCollection<TableViewModel> Tables { get; } = [];
     public ObservableCollection<RelationViewModel> Relations { get; } = [];
 
-    /// <summary>Quelque chose a changé dans le schéma : l'application Blazor redessine sa barre d'état.</summary>
+    /// <summary>Something changed in the schema: the Blazor application redraws its status bar.</summary>
     public event Action? Changed;
 
     private bool _observed;
 
-    /// <summary>Surveille les collections et les ViewModels (une fois), pour <see cref="Changed" />.</summary>
+    /// <summary>Watches the collections and the ViewModels (once), for <see cref="Changed" />.</summary>
     public void Observe()
     {
         if (_observed) return;
@@ -133,17 +133,17 @@ public sealed class MvvmSchema(Action<IReadOnlyList<NodeChange>> apply) : ISchem
         Relations.CollectionChanged += (_, e) => Watch(e);
     }
 
-    /// <summary>Pour une application qui refuse en bloc : une table verrouillée ne part pas, ni ses relations.</summary>
+    /// <summary>For an application that refuses in bulk: a locked table does not leave, nor its relations.</summary>
     public bool MayDelete(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges)
     {
         var locked = nodes.FirstOrDefault(n => IsLocked(n.Id));
         if (locked != null) Refuse("suppression de " + locked.Id);
-        else if (edges.Any(e => IsLocked(e.Source) || IsLocked(e.Target))) Refuse("suppression d'une relation verrouillée");
+        else if (edges.Any(e => IsLocked(e.Source) || IsLocked(e.Target))) Refuse("deletion of a locked relation");
         else return true;
         return false;
     }
 
-    // Construits depuis les ViewModels : les vérifications portent sur eux, pas sur ce que la vue croit.
+    // Built from the ViewModels: the checks bear on them, not on what the view believes.
     public IReadOnlyList<Node> Nodes => Tables
         .Select(t => Schemas.TableNode(t.Id, t.X, t.Y, t.ToTable()) with { Selected = t.IsSelected }).ToList();
 
@@ -194,7 +194,7 @@ public sealed class MvvmSchema(Action<IReadOnlyList<NodeChange>> apply) : ISchem
         if (Tables.All(t => t.Id != name)) Tables.Add(Create(name, at, new Table(name, [new Column("id", "int", true)])));
     }
 
-    /// <summary>La commande de suppression remplace celle de la vue : les tables verrouillées restent.</summary>
+    /// <summary>The deletion command replaces that of the view: the locked tables stay.</summary>
     public void DeleteTables(IReadOnlyList<TableViewModel> tables)
     {
         foreach (var table in tables)
@@ -213,7 +213,7 @@ public sealed class MvvmSchema(Action<IReadOnlyList<NodeChange>> apply) : ISchem
     public void DeleteRelations(IReadOnlyList<RelationViewModel> relations)
     {
         foreach (var relation in relations)
-            if (IsLocked(relation.Source) || IsLocked(relation.Target)) Refuse("suppression d'une relation verrouillée");
+            if (IsLocked(relation.Source) || IsLocked(relation.Target)) Refuse("deletion of a locked relation");
             else Relations.Remove(relation);
     }
 

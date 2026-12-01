@@ -3,32 +3,32 @@ using Microsoft.AspNetCore.Components;
 
 namespace Wpflow.Blazor;
 
-// Partie MVVM de FlowView : sources observables (NodesSource/EdgesSource), sélection bindable, contrôleur, historique de
-// l'application. La logique de projection et de réécriture est commune avec WPF (Wpflow.Core, SourceAdapter). Les actions
-// que WPF expose en commandes passent ici par les EventCallback.
+// MVVM part of FlowView: observable sources (NodesSource/EdgesSource), bindable selection, controller, history of
+// the application. The projection and write-back logic is shared with WPF (Wpflow.Core, SourceAdapter). The actions
+// that WPF exposes as commands go through the EventCallbacks here.
 public partial class FlowView
 {
     // ---------- Sources ----------
 
     /// <summary>
-    ///     Collection de ViewModels de nodes (idéalement <see cref="System.Collections.Specialized.INotifyCollectionChanged" />,
-    ///     éléments <see cref="System.ComponentModel.INotifyPropertyChanged" />) projetée selon <see cref="NodeMapping" />.
-    ///     N'utilisez pas <see cref="Nodes" /> en même temps. Modifiez-la sur le contexte de rendu du composant
-    ///     (<c>InvokeAsync</c> depuis une tâche de fond).
+    ///     Collection of node ViewModels (ideally <see cref="System.Collections.Specialized.INotifyCollectionChanged" />,
+    ///     elements <see cref="System.ComponentModel.INotifyPropertyChanged" />) projected according to <see cref="NodeMapping" />.
+    ///     Do not use <see cref="Nodes" /> at the same time. Modify it on the render context of the component
+    ///     (<c>InvokeAsync</c> from a background task).
     /// </summary>
     [Parameter] public IEnumerable? NodesSource { get; set; }
 
     [Parameter] public IEnumerable? EdgesSource { get; set; }
 
-    /// <summary>Correspondance ViewModel → <see cref="Node" /> ; par défaut <c>Id</c>, <c>X</c>, <c>Y</c>.</summary>
+    /// <summary>ViewModel → <see cref="Node" /> mapping; by default <c>Id</c>, <c>X</c>, <c>Y</c>.</summary>
     [Parameter] public NodeMapping? NodeMapping { get; set; }
 
     [Parameter] public EdgeMapping? EdgeMapping { get; set; }
 
-    /// <summary>Crée le ViewModel d'un node ajouté par la vue (collage, <see cref="LoadJson" />).</summary>
+    /// <summary>Creates the ViewModel of a node added by the view (paste, <see cref="LoadJson" />).</summary>
     [Parameter] public Func<Node, object?>? NodeFactory { get; set; }
 
-    /// <summary>Crée le ViewModel d'un edge créé par la vue (connexion à la souris).</summary>
+    /// <summary>Creates the ViewModel of an edge created by the view (mouse connection).</summary>
     [Parameter] public Func<Edge, object?>? EdgeFactory { get; set; }
 
     private NodeSourceAdapter? _nodeSource;
@@ -53,7 +53,7 @@ public partial class FlowView
 
     private void ConfigureNodeSource()
     {
-        // Un mappage écrit dans le balisage serait recréé à chaque rendu : gardez-le dans un champ.
+        // A mapping written in the markup would be recreated at each render: keep it in a field.
         var key = (NodesSource, NodeMapping);
         if (_nodeSourceKey == key) return;
         _nodeSourceKey = key;
@@ -64,7 +64,7 @@ public partial class FlowView
         var adapter = new NodeSourceAdapter(source, NodeMapping ?? Wpflow.Blazor.NodeMapping.Default, () => Nodes, PushNodes,
             () => NodeFactory);
         adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
-        // Les modèles de nodes sont mémorisés : un record recopié (égal, mais nouveau) fait redessiner ce node seul.
+        // Node templates are memoized: a copied record (equal, but new) makes this node alone redraw.
         adapter.Notified += node => PushNodes(Nodes.Select(n => ReferenceEquals(n, node) ? n with { } : n).ToList());
         _nodeSource = adapter;
         ClearHistory();
@@ -106,11 +106,11 @@ public partial class FlowView
 
     private bool _renderQueued;
 
-    // Une rafale de changements (200 ViewModels ajoutés un par un) ne donne qu'un rendu : il attend la fin du travail en cours.
+    // A burst of changes (200 ViewModels added one by one) gives only one render: it waits for the end of the current work.
     private void OnSourcePushed()
     {
         _forceLayer = true;
-        if (_configuringSources || _renderQueued) return; // pendant la lecture des paramètres, le rendu suit de toute façon
+        if (_configuringSources || _renderQueued) return; // while the parameters are read, the render follows anyway
         _renderQueued = true;
         _ = InvokeAsync(async () =>
         {
@@ -122,7 +122,7 @@ public partial class FlowView
         });
     }
 
-    /// <summary>Le ViewModel d'un node de <see cref="NodesSource" /> (sans source : le <see cref="Node" />), ou <c>null</c>.</summary>
+    /// <summary>The ViewModel of a node of <see cref="NodesSource" /> (without a source: the <see cref="Node" />), or <c>null</c>.</summary>
     public object? NodeModel(string id) => _nodeSource != null ? _nodeSource.ModelOf(id) : _nodeIndex.GetValueOrDefault(id);
 
     public object? EdgeModel(string id) => _edgeSource != null ? _edgeSource.ModelOf(id) : Edges.FirstOrDefault(e => e.Id == id);
@@ -131,11 +131,11 @@ public partial class FlowView
 
     private string? EdgeIdOf(object model) => model is Edge e ? e.Id : _edgeSource?.IdOfKnown(model);
 
-    // ---------- Sélection bindable ----------
+    // ---------- Bindable selection ----------
 
     /// <summary>
-    ///     Les éléments sélectionnés (ViewModels, ou <see cref="Node" /> sans source). Lié (<c>@bind-SelectedNodeItems</c>), il
-    ///     suit la sélection ; une nouvelle valeur donnée par l'application sélectionne ces éléments.
+    ///     The selected elements (ViewModels, or <see cref="Node" /> without a source). Bound (<c>@bind-SelectedNodeItems</c>), it
+    ///     follows the selection; a new value given by the application selects these elements.
     /// </summary>
     [Parameter] public IReadOnlyList<object>? SelectedNodeItems { get; set; }
 
@@ -144,13 +144,13 @@ public partial class FlowView
     [Parameter] public IReadOnlyList<object>? SelectedEdgeItems { get; set; }
     [Parameter] public EventCallback<IReadOnlyList<object>> SelectedEdgeItemsChanged { get; set; }
 
-    /// <summary>Le premier node sélectionné (<c>null</c> si aucun) ; une nouvelle valeur le sélectionne seul.</summary>
+    /// <summary>The first selected node (<c>null</c> if none); a new value selects it alone.</summary>
     [Parameter] public object? SelectedNode { get; set; }
 
     [Parameter] public EventCallback<object?> SelectedNodeChanged { get; set; }
 
-    // La dernière valeur REÇUE de l'application : seule une valeur différente est un ordre. Sans liaison, l'application
-    // redonne la même à chaque rendu ; elle ne doit pas défaire la sélection faite à la souris.
+    // The last value RECEIVED from the application: only a different value is an order. Without a binding, the application
+    // gives the same one at each render; it must not undo the selection made with the mouse.
     private List<object> _receivedNodeItems = [], _receivedEdgeItems = [];
     private object? _receivedNode;
     private List<object> _reportedNodeItems = [], _reportedEdgeItems = [];
@@ -213,17 +213,17 @@ public partial class FlowView
         }
     }
 
-    // ---------- Historique de l'application et contrôleur ----------
+    // ---------- Application history and controller ----------
 
-    /// <summary>Remplace l'historique de la vue (voir <see cref="IFlowHistory" />).</summary>
+    /// <summary>Replaces the view's history (see <see cref="IFlowHistory" />).</summary>
     [Parameter] public IFlowHistory? History { get; set; }
 
-    /// <summary>Remet à l'application de quoi piloter la vue, une fois : <c>ControllerChanged="c => vm.Flow = c"</c>.</summary>
+    /// <summary>Hands the application what it needs to drive the view, once: <c>ControllerChanged="c => vm.Flow = c"</c>.</summary>
     [Parameter] public EventCallback<IFlowController> ControllerChanged { get; set; }
 
     private IFlowController? _controller;
 
-    /// <summary>Le contrôleur de cette vue : il ne laisse voir que <see cref="IFlowController" />.</summary>
+    /// <summary>The controller of this view: it only exposes <see cref="IFlowController" />.</summary>
     [Parameter] public IFlowController? Controller { get; set; }
 
     private async Task PublishController()

@@ -1,7 +1,7 @@
 @namespace Wpflow.Blazor
 
-@* Rend son contenu seulement quand la révision change : la couche des nodes et des edges (un pas de pan ne modifie que la
-   transformation du calque), puis dans cette couche chaque edge et chaque label. *@
+@* Renders its content only when the revision changes: the layer of the nodes and edges (a pan step only changes the
+   transform of the layer), then within this layer each edge and each label. *@
 @ChildContent
 
 @code {
@@ -12,7 +12,7 @@
 
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    // Décidé ici et non dans ShouldRender, que Blazor n'appelle pas au premier rendu.
+    // Decided here and not in ShouldRender, which Blazor does not call on the first render.
     protected override void OnParametersSet()
     {
         _changed = _revision != Revision;

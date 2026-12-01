@@ -1,110 +1,110 @@
-# Roadmap : tests complémentaires et usage réel
+# Roadmap: additional tests and real use
 
-Objectif : trouver les défauts **avant** qu'une application qui utilise la bibliothèque ne les trouve. Cette page ne garde que ce qui reste.
+Goal: find the defects **before** an application that uses the library finds them. This page only keeps what remains.
 
-**WPF et Blazor sont concernés à égalité.** Chaque lot a un résultat attendu pour les deux ; un lot n'est fini que lorsque les deux le sont.
+**WPF and Blazor are concerned equally.** Each batch has an expected result for both; a batch is only finished when both are.
 
-`ci.yml` et `release.yml` ne lancent que les tests de base (noyau, WPF, bUnit), en une minute au plus. Le bout en bout Blazor, les auto-tests WPF et la consommation des paquets se lancent à la main avant de poser le tag : rien ne bloque automatiquement la publication sur leur résultat.
+`ci.yml` and `release.yml` only run the basic tests (core, WPF, bUnit), in one minute at most. The Blazor end-to-end tests, the WPF self-tests and the consumption of the packages are run by hand before tagging: nothing automatically blocks the publication on their result.
 
-## Règles
+## Rules
 
-1. Un défaut trouvé en usage réel donne **d'abord un test qui échoue**, au niveau où il se produit (navigateur ou vraie souris), puis la correction.
-2. Un défaut trouvé d'un côté est **cherché de l'autre** avant d'être clos.
-3. Une interaction n'est couverte que par une **entrée réelle** (Playwright, souris et clavier Win32). bUnit et les tests WPF en mémoire vérifient la logique, pas le branchement.
-4. Chaque test dit aussi ce qui **ne doit pas** se produire (pas de zoom au double-clic, pas de clic après un glisser).
-5. Ce qui n'est pas vérifiable automatiquement va dans la liste manuelle (lot 7), avec la date du dernier essai.
+1. A defect found in real use gives **first a failing test**, at the level where it occurs (browser or real mouse), then the fix.
+2. A defect found on one side is **looked for on the other** before being closed.
+3. An interaction is only covered by a **real input** (Playwright, Win32 mouse and keyboard). bUnit and the in-memory WPF tests check the logic, not the wiring.
+4. Each test also says what must **not** happen (no zoom on double-click, no click after a drag).
+5. What cannot be checked automatically goes into the manual list (batch 7), with the date of the last attempt.
 
-## Lots
+## Batches
 
-Les tailles sont relatives (S, M, L).
+Sizes are relative (S, M, L).
 
-### Lot 0 — Barrière avant publication (M)
+### Batch 0: pre-publication gate (M)
 
-- [ ] Exécuter automatiquement les auto-tests WPF à la vraie souris : cela demande un bureau interactif. Ils sont sortis de la CI ; en attendant, exécution locale avant le tag.
+- [ ] Run the WPF self-tests with the real mouse automatically: this requires an interactive desktop. They were taken out of the CI; in the meantime, they are run locally before the tag.
 
-### Lot 1 — Consommer les paquets comme un utilisateur (M)
+### Batch 1: consume the packages like a user (M)
 
-- [ ] Test qui compile les extraits de code, C#, XAML et Razor, du README et de `doc/`. *(seuls les deux « Démarrage rapide » du README le sont, par `tests/consumers/run.ps1`)*
-- [ ] Relancer le script avec les paquets de nuget.org (`-FromNuget -Version …`).
-- [ ] Exécution en **.NET 8**, faute de runtime sur le poste (WPF net8.0 exécuté par roll-forward sur le runtime 10 ; Blazor net8.0 seulement compilé).
-- [ ] Concepteur XAML de Visual Studio (manuel) : la fenêtre s'ouvre sans erreur.
-- [ ] `SaveImage` Blazor (capture dans le navigateur), non vérifié par le script.
+- [ ] Test that compiles the code snippets, C#, XAML and Razor, of the README and of `doc/`. *(only the two "Quick start" sections of the README are, through `tests/consumers/run.ps1`)*
+- [ ] Run the script again with the packages from nuget.org (`-FromNuget -Version …`).
+- [ ] Execution on **.NET 8**, for lack of a runtime on the machine (WPF net8.0 run by roll-forward on the runtime 10; Blazor net8.0 only compiled).
+- [ ] Visual Studio XAML designer (manual): the window opens without error.
+- [ ] Blazor `SaveImage` (capture in the browser), not checked by the script.
 
-### Lot 4 — Conditions d'intégration hostiles (L)
+### Batch 4: hostile integration conditions (L)
 
-En place, à la vraie souris : `HostileRunner.cs` (WPF, auto-test `hostile`), `HostileTests.cs` et `ServerNetworkTests.cs` (Blazor Server et WebAssembly), `DelayProxy.cs` (latence et coupure). Il reste :
+In place, with the real mouse: `HostileRunner.cs` (WPF, `hostile` self-test), `HostileTests.cs` and `ServerNetworkTests.cs` (Blazor Server and WebAssembly), `DelayProxy.cs` (latency and cut). Remaining:
 
-WPF :
+WPF:
 
-- [ ] DPI 100, 150 et 200 %, deux écrans de DPI différents, fenêtre déplacée d'un écran à l'autre (le Bac à sable n'a qu'un écran à une seule échelle).
-- [ ] Bureau à distance (le rendu logiciel est essayé).
-- [ ] Minuteries : arrêtées à la fermeture d'une vue, vérifiées seulement par la libération de celle-ci.
+- [ ] DPI 100, 150 and 200%, two screens with different DPIs, window moved from one screen to the other (the Sandbox has only one screen at a single scale).
+- [ ] Remote desktop (software rendering is tried).
+- [ ] Timers: stopped when a view closes, only checked by the release of that view.
 
-Blazor (ce que les tests ne font qu'imiter) :
+Blazor (what the tests only imitate):
 
-- [ ] Zoom du navigateur : imité par la taille de la page et `deviceScaleFactor`, pas par la commande de zoom.
-- [ ] CSS global : des règles écrites à la manière de Bootstrap et de Tailwind, pas leurs vraies feuilles.
-- [ ] `FlowView` dans un `<dialog>` (sont essayés : onglet masqué, conteneur invisible ou de largeur nulle).
-- [ ] Navigation entre pages : le test monte et démonte le composant 25 fois ; la mémoire JS n'est pas mesurée (les écouteurs, les éléments et les références .NET le sont).
-- [ ] Parent tourné ou incliné (`rotate`, `skew`) : seule la mise à l'échelle est prise en compte.
+- [ ] Browser zoom: imitated by the page size and `deviceScaleFactor`, not by the zoom command.
+- [ ] Global CSS: rules written in the manner of Bootstrap and Tailwind, not their real style sheets.
+- [ ] `FlowView` in a `<dialog>` (tried: hidden tab, invisible container or of zero width).
+- [ ] Navigation between pages: the test mounts and unmounts the component 25 times; the JS memory is not measured (the listeners, the elements and the .NET references are).
+- [ ] Rotated or skewed parent (`rotate`, `skew`): only the scaling is taken into account.
 
-### Lot 5 — Navigateurs, périphériques et tactile (M)
+### Batch 5: browsers, devices and touch (M)
 
-WPF :
+WPF:
 
-- [ ] Tactile injecté (`InjectTouchInput`) : tap, double tap, appui long, glisser, pincement (`ManipulationDelta`).
-- [ ] Stylet, et conflit entre les évènements tactiles et les évènements souris simulés.
-- [ ] Clavier AZERTY et boutons de souris inversés.
+- [ ] Injected touch (`InjectTouchInput`): tap, double tap, long press, drag, pinch (`ManipulationDelta`).
+- [ ] Stylus, and conflict between the touch events and the simulated mouse events.
+- [ ] AZERTY keyboard and swapped mouse buttons.
 
-Blazor :
+Blazor:
 
-- [ ] Edge, Firefox et WebKit avec Playwright (Firefox et WebKit demandent de télécharger les moteurs).
-- [ ] Contexte tactile : tap, double tap, appui long, glisser, pincement ; la page ne défile pas.
-- [ ] Clavier macOS (touche Meta).
+- [ ] Edge, Firefox and WebKit with Playwright (Firefox and WebKit require downloading the engines).
+- [ ] Touch context: tap, double tap, long press, drag, pinch; the page does not scroll.
+- [ ] macOS keyboard (Meta key).
 
-Commun :
+Common:
 
-- [ ] Pavé tactile : molette à petits deltas, Ctrl + molette, défilement horizontal.
+- [ ] Touchpad: wheel with small deltas, Ctrl + wheel, horizontal scrolling.
 
-### Lot 6 — Charge et durée (S)
+### Batch 6: load and duration (S)
 
-- [ ] WPF : reprendre `WPFLOW_PERF=N` avec les nodes à contenu riche de l'application témoin, et enregistrer des chiffres de référence pour détecter une régression.
-- [ ] Blazor, dans un vrai navigateur (500, 1 500 et 5 000 nodes, avec et sans virtualisation) : premier affichage, temps par image au pan et au glisser. Les chiffres actuels viennent de bUnit.
-- [ ] Blazor Server : nombre et taille des messages SignalR par seconde de glisser.
-- [ ] Commun : session longue d'actions aléatoires (graine fixe) pendant 10 minutes avec invariants : aucun edge orphelin, annuler puis rétablir redonne le même graphe, aucune erreur, mémoire stable.
+- [ ] WPF: resume `WPFLOW_PERF=N` with the rich-content nodes of the reference application, and record reference figures to detect a regression.
+- [ ] Blazor, in a real browser (500, 1,500 and 5,000 nodes, with and without virtualization): first display, time per frame when panning and dragging. The current figures come from bUnit.
+- [ ] Blazor Server: number and size of the SignalR messages per second of dragging.
+- [ ] Common: long session of random actions (fixed seed) for 10 minutes with invariants: no orphan edge, undo then redo gives back the same graph, no error, stable memory.
 
-### Lot 7 — Liste manuelle avant chaque version majeure
+### Batch 7: manual list before each major version
 
-| Vérification | Dernier essai |
+| Check | Last attempt |
 |---|---|
-| Stylet réel (WPF et Blazor) | jamais |
-| Narrateur et NVDA (WPF et Blazor) | jamais |
-| WPF sur Windows 10 et en bureau à distance | jamais |
-| Blazor sur iPhone ou iPad (Safari) et téléphone Android | jamais |
-| Auto-tests WPF à la vraie souris, tant qu'ils ne sont pas automatisés (lot 0) | à noter |
-| Essai libre de 30 minutes de chaque application témoin | jamais |
+| Real stylus (WPF and Blazor) | never |
+| Narrator and NVDA (WPF and Blazor) | never |
+| WPF on Windows 10 and in remote desktop | never |
+| Blazor on iPhone or iPad (Safari) and Android phone | never |
+| WPF self-tests with the real mouse, until they are automated (batch 0) | to note |
+| 30-minute free test of each reference application | never |
 
-## Trous restants des lots 2 et 3
+## Remaining gaps of batches 2 and 3
 
-Les applications témoins (`tests/Scenarios.*`, lot 2) et la matrice des évènements et des gestes (`GestureMatrix.cs`, lot 3) sont en place. Il leur manque :
+The reference applications (`tests/Scenarios.*`, batch 2) and the matrix of events and gestures (`GestureMatrix.cs`, batch 3) are in place. They still lack:
 
-Scénarios :
+Scenarios:
 
-- [ ] Blazor : le tracé et le marqueur d'un type d'edge sont contrôlés au chargement, pas leur changement en cours de route.
-- [ ] WPF : la molette sur une `ListBox`, un `ScrollViewer` ou un `DataGrid` sans `FlowView.NoWheel` n'est pas essayée.
-- [ ] WPF : en mode contrôlé, la modification est appliquée de façon synchrone ; le cas différé (ancienne sélection déplacée à la place du node saisi) n'est couvert que par un test du noyau.
-- [ ] Blazor : le clic du milieu (sélection gardée, pas de `OnPaneClick`) a un équivalent WPF non essayé.
+- [ ] Blazor: the path and the marker of an edge type are checked at loading, not their change along the way.
+- [ ] WPF: the wheel over a `ListBox`, a `ScrollViewer` or a `DataGrid` without `FlowView.NoWheel` is not tried.
+- [ ] WPF: in controlled mode, the modification is applied synchronously; the deferred case (old selection moved in place of the grabbed node) is only covered by a core test.
+- [ ] Blazor: the middle click (selection kept, no `OnPaneClick`) has a WPF equivalent that is not tried.
 
-Matrice :
+Matrix:
 
-- [ ] Elle ne tourne qu'en **mode contrôlé** ; en MVVM, les évènements ne sont pas rejoués un à un, et les commandes ne sont pas déclenchées à la souris une à une.
-- [ ] Perte de focus : en WPF, une boîte de dialogue modale (pas un vrai Alt+Tab) ; dans le navigateur, un relâchement qui n'arrive jamais, envoyé par le protocole DevTools. `pointercancel` n'est pas essayé.
-- [ ] Pas de produit complet des combinaisons et des cibles : Échap n'est essayé que pendant un glisser de node et une connexion par clics ; le label d'edge au clic et au double-clic ; la minimap au clic sur un node (pas au glisser) ; la barre d'outils au clic.
-- [ ] Options non couvertes : défilement (`PanOnScroll`), pincement, `SelectionOnDrag`, `PreventScrolling`.
-- [ ] WPF : `edge.right-click` a échoué une fois (menu du fond reçu), sans se reproduire aux deux passages suivants.
+- [ ] It only runs in **controlled mode**; in MVVM, the events are not replayed one by one, and the commands are not triggered with the mouse one by one.
+- [ ] Loss of focus: in WPF, a modal dialog box (not a real Alt+Tab); in the browser, a release that never arrives, sent through the DevTools protocol. `pointercancel` is not tried.
+- [ ] No full product of the combinations and targets: Esc is only tried during a node drag and a click-to-connect; the edge label on click and on double-click; the minimap on a click on a node (not on a drag); the toolbar on click.
+- [ ] Options not covered: scrolling (`PanOnScroll`), pinch, `SelectionOnDrag`, `PreventScrolling`.
+- [ ] WPF: `edge.right-click` failed once (background menu received), without reproducing in the two following passes.
 
-À décider : au glisser sur le fond, WPF efface la sélection dès l'appui, Blazor la garde (comme React Flow). L'écart est déclaré dans la matrice.
+To decide: when dragging on the background, WPF clears the selection as soon as it is pressed, Blazor keeps it (as React Flow does). The gap is declared in the matrix.
 
-## Suivi
+## Follow-up
 
-Ce qui est fini est retiré de cette page ; les défauts trouvés vont dans le `CHANGELOG.md`. Un lot qui ne trouve rien reste utile si ses tests sont relancés avant chaque version.
+What is finished is removed from this page; the defects found go into `CHANGELOG.md`. A batch that finds nothing stays useful if its tests are run again before each version.

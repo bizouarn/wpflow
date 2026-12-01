@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="355 48 660 660">
   <title>wpflow</title>
-  <!-- Trois nodes en escalier, reliés par des edges à angles arrondis. Fond transparent.
-       Palette (celle de la démo) : marine #163C61, bleu #1B96E6, ciel #5FBDF8, menthe #57DFA9. -->
+  <!-- Three nodes in a staircase, linked by edges with rounded corners. Transparent background.
+       Palette (that of the demo): navy #163C61, blue #1B96E6, sky #5FBDF8, mint #57DFA9. -->
 
-  <!-- Edges : un par le haut, un par le bas, entre chaque paire de nodes. -->
+  <!-- Edges: one from the top, one from the bottom, between each pair of nodes. -->
   <g fill="none" stroke-width="14" stroke-linejoin="round">
     <path stroke="#1B96E6" d="M480 420 V359 Q480 339 500 339 H545"/>
     <path stroke="#163C61" d="M592 580 H667 Q687 580 687 560 V528"/>

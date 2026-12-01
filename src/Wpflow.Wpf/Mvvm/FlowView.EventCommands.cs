@@ -3,9 +3,9 @@ using System.Windows.Input;
 
 namespace Wpflow.Wpf;
 
-// Les commandes de notification : une par évènement qui n'avait pas de commande. Leur paramètre est l'argument de
-// l'évènement ; elles ne remplacent aucune action. La vue ne s'abonne à un évènement que tant que la commande est définie :
-// sans commande ni abonné, elle continue de ne rien calculer (survol, arguments de glisser, erreurs).
+// Notification commands: one per event that had no command. Their parameter is the argument of
+// the event; they replace no action. The view subscribes to an event only while the command is set:
+// without a command or subscriber, it still computes nothing (hover, drag arguments, errors).
 public partial class FlowView
 {
     private readonly Dictionary<DependencyProperty, Delegate> _commandHooks = new();

@@ -2,10 +2,10 @@ using Wpflow.Core;
 
 namespace Wpflow.Core.Tests;
 
-/// <summary>Un node tourné emporte ses handles : les edges et les connexions doivent les suivre.</summary>
+/// <summary>A rotated node carries its handles along: the edges and the connections must follow them.</summary>
 public class RotatedHandleTests
 {
-    // Node 200 x 100 en (0, 0) : son centre est (100, 50). Handle de sortie 8 x 8 au milieu du côté droit.
+    // Node 200 x 100 at (0, 0): its center is (100, 50). Output handle 8 x 8 in the middle of the right side.
     private static readonly HandleInfo Right = new(null, HandleType.Source, Position.Right, 196, 46, 8, 8);
 
     private static Node Box(double rotation) => new("a", new XYPosition(0, 0), Width: 200, Height: 100, Rotation: rotation);

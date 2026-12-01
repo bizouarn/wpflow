@@ -5,18 +5,18 @@ using Microsoft.JSInterop;
 namespace Wpflow.Blazor;
 
 /// <summary>
-///     Éditeur de graphe (équivalent de <c>&lt;ReactFlow&gt;</c>). L'état circule par « changes », comme en React Flow :
-///     les interactions produisent des <see cref="NodeChange" />/<see cref="EdgeChange" />, appliqués automatiquement
-///     (<see cref="AutoApplyChanges" />) puis publiés par <see cref="NodesChanged" />/<see cref="EdgesChanged" />
+///     Graph editor (equivalent of <c>&lt;ReactFlow&gt;</c>). The state flows through "changes", as in React Flow:
+///     interactions produce <see cref="NodeChange" />/<see cref="EdgeChange" /> values, applied automatically
+///     (<see cref="AutoApplyChanges" />) then published by <see cref="NodesChanged" />/<see cref="EdgesChanged" />
 ///     (utilisez <c>@bind-Nodes</c> / <c>@bind-Edges</c>).
 /// </summary>
 public partial class FlowView : ComponentBase, IAsyncDisposable
 {
     private readonly string _uid = Guid.NewGuid().ToString("N")[..8];
     private readonly Dictionary<string, IReadOnlyList<HandleInfo>> _handles = new();
-    private Dictionary<string, Node> _absNodes = new(); // nodes avec leur position absolue (coin haut gauche), sans parent
+    private Dictionary<string, Node> _absNodes = new(); // nodes with their absolute position (top-left corner), without parent
     private Dictionary<string, Node> _previousAbsNodes = new();
-    private HashSet<string>? _elevated; // ancêtres d'un node sélectionné (ZIndexMode.Auto)
+    private HashSet<string>? _elevated; // ancestors of a selected node (ZIndexMode.Auto)
     private readonly HashSet<string> _observed = new();
     private Dictionary<string, Node> _nodeIndex = new();
     private Dictionary<string, Node> _previousIndex = new();
@@ -39,16 +39,16 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private double _left, _top, _width, _height;
     private bool _space;
     private int _layerRevision;
-    private bool _forceLayer; // un changement autre que le viewport : la couche des nodes et des edges est refaite
-    private bool _keepsNextRender;// le prochain rendu ne change que le viewport (pan, zoom) : la couche des nodes est conservée
+    private bool _forceLayer; // a change other than the viewport: the layer of the nodes and edges is redone
+    private bool _keepsNextRender;// the next render only changes the viewport (pan, zoom): the layer of the nodes is kept
     private string? _announce;
-    private readonly SelectionTracker _selectionTracker = new(); // au départ rien de sélectionné : rien à annoncer
+    private readonly SelectionTracker _selectionTracker = new(); // initially nothing is selected: nothing to announce
     private (bool, bool, bool, bool, bool, bool)? _jsOptions;
     private readonly HashSet<string> _reportedErrors = new();
 
     [Inject] private IJSRuntime Js { get; set; } = default!;
 
-    // ---------- Données ----------
+    // ---------- Data ----------
 
     [Parameter] public IReadOnlyList<Node> Nodes { get; set; } = Array.Empty<Node>();
     [Parameter] public EventCallback<IReadOnlyList<Node>> NodesChanged { get; set; }
@@ -57,10 +57,10 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     [Parameter] public Viewport Viewport { get; set; } = Viewport.Identity;
     [Parameter] public EventCallback<Viewport> ViewportChanged { get; set; }
 
-    /// <summary>Faux : les changes sont seulement publiés (mode contrôlé), à vous de les appliquer.</summary>
+    /// <summary>False: the changes are only published (controlled mode), it is up to you to apply them.</summary>
     [Parameter] public bool AutoApplyChanges { get; set; } = true;
 
-    /// <summary>Taille du conteneur, en pixels (0 tant qu'il n'est pas mesuré).</summary>
+    /// <summary>Size of the container, in pixels (0 until it is measured).</summary>
     public (double Width, double Height) Size => (_width, _height);
 
     /// <summary>Connexion en cours (<c>useConnection</c>).</summary>
@@ -70,14 +70,14 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     protected override async Task OnParametersSetAsync()
     {
-        // Un rendu du parent qui ne change rien garde la couche : ce qui la change est cherché ci-dessous.
+        // A render of the parent that changes nothing keeps the layer: what changes it is looked up below.
         _keepsNextRender = true;
         ConfigureSources();
         var changedInPlace = !SameElements();
         if (changedInPlace) _forceLayer = true;
         if (changedInPlace || !ReferenceEquals(_indexedNodes, Nodes)) RebuildIndex();
         if (_edgeCache.Count > Edges.Count) PruneEdgeCache();
-        // Ce qui change le contenu de la couche des nodes et des edges (hors viewport) : elle est alors refaite.
+        // What changes the content of the nodes and edges layer (apart from the viewport): it is then redone.
         var signature = HashCode.Combine(HashCode.Combine(Nodes, Edges, NodeTemplate, NodeTemplates, EdgeTemplates, EdgeTypes, EdgeLabelTemplate, MarkerTemplates),
             HashCode.Combine(IsLocked, ZIndexMode, ElevateNodesOnSelect, ElevateEdgesOnSelect, NodeOrigin, DefaultMarkerColor, NodesFocusable, EdgesFocusable),
             HashCode.Combine(DisableKeyboardA11y, NodeAriaLabelProvider, EdgeAriaLabelProvider, EdgesReconnectable, ReconnectRadius, ConnectionLineTemplate, ConnectionLineType),
@@ -89,7 +89,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         _layerSignature = signature;
         await ApplyBoundSelection();
 
-        // La sélection peut venir des paramètres : en mode contrôlé, c'est l'application qui applique les changes.
+        // The selection may come from the parameters: in controlled mode, it is the application that applies the changes.
         if (!ReferenceEquals(_selectionNodes, Nodes) || !ReferenceEquals(_selectionEdges, Edges))
         {
             (_selectionNodes, _selectionEdges) = (Nodes, Edges);
@@ -101,14 +101,14 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private IReadOnlyList<Node>? _selectionNodes;
     private IReadOnlyList<Edge>? _selectionEdges;
 
-    /// <summary>Redessine aussi la couche des nodes et des edges (tout ce qui n'est pas un simple pas de pan).</summary>
+    /// <summary>Also redraws the nodes and edges layer (everything except a simple pan step).</summary>
     private void Refresh()
     {
         _forceLayer = true;
         StateHasChanged();
     }
 
-    /// <summary>Change avec la liste des nodes (contenu, positions, tailles) : la minimap redessine alors ses rectangles.</summary>
+    /// <summary>Changes with the list of nodes (content, positions, sizes): the minimap then redraws its rectangles.</summary>
     internal int NodesVersion { get; private set; }
 
     private void RebuildIndex()
@@ -143,8 +143,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             _abs = NodeConstraints.Absolute(Nodes, origin);
             foreach (var n in Nodes)
             {
-                // Sans parent ni décalage, le node est sa propre version absolue ; inchangé à la même place, la copie précédente
-                // est gardée. Seuls les nodes qui ont bougé en allouent une nouvelle.
+                // Without a parent or an offset, the node is its own absolute version; unchanged at the same place, the previous copy
+                // is kept. Only the nodes that moved allocate a new one.
                 var position = _abs[n.Id];
                 _absNodes[n.Id] = n.ParentId == null && n.Position == position ? n
                     : _previousAbsNodes.GetValueOrDefault(n.Id) is { } was && was.Position == position
@@ -181,12 +181,12 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     private static readonly Dictionary<string, int> NoDepth = new();
 
-    /// <summary>Levé après chaque rendu : les panneaux (minimap) se rafraîchissent car Blazor saute les composants sans paramètre.</summary>
+    /// <summary>Raised after each render: the panels (minimap) refresh because Blazor skips the components without parameters.</summary>
     private event Action? Rendered;
 
     /// <summary>
-    ///     Appelle <paramref name="rendered" /> après chaque rendu de la vue, jusqu'à ce que le résultat soit libéré
-    ///     (<c>Dispose</c> du composant).
+    ///     Calls <paramref name="rendered" /> after each render of the view, until the result is disposed
+    ///     (<c>Dispose</c> of the component).
     /// </summary>
     internal IDisposable Follow(Action rendered)
     {
@@ -227,8 +227,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 });
         }
 
-        // Les nodes apparus ou disparus du DOM : (dé)branche l'observation de leur taille.
-        // Copie : chaque await cède la main, un rendu peut modifier _renderedIds pendant l'énumération.
+        // Nodes that appeared or disappeared from the DOM: (un)hooks the observation of their size.
+        // Copy: each await yields control, a render may modify _renderedIds during the enumeration.
         foreach (var id in _renderedIds.ToList())
             if (_observed.Add(id))
                 await _module.InvokeVoidAsync("observeNode", _root, id);
@@ -263,11 +263,11 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         _self?.Dispose();
     }
 
-    // ---------- Callbacks du pont JS ----------
+    // ---------- JS bridge callbacks ----------
 
     private double _scaleX = 1, _scaleY = 1;
 
-    /// <summary>Échelle imposée par les parents (<c>transform: scale()</c>), signalée par le pont JS avant la position.</summary>
+    /// <summary>Scale imposed by the parents (<c>transform: scale()</c>), reported by the JS bridge before the position.</summary>
     [JSInvokable]
     public Task OnRootScale(double scaleX, double scaleY) => InvokeAsync(() =>
     {
@@ -300,8 +300,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     [JSInvokable]
     public Task OnMeasured(List<MeasuredNode> measured) => InvokeAsync(async () =>
     {
-        // Une série découpée en plusieurs messages (des dizaines pour un grand graphe) n'est appliquée qu'au dernier : un
-        // changement et un rendu par message parcourraient tout le graphe à chaque fois.
+        // A series split into several messages (dozens for a large graph) is applied only with the last one: a
+        // change and a render per message would traverse the whole graph each time.
         if (measured.Any(m => m.More))
         {
             _pendingMeasures.AddRange(measured);
@@ -317,7 +317,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         var changes = new List<NodeChange>();
         foreach (var m in measured)
         {
-            // Un node à très nombreux handles arrive en plusieurs messages : on les réunit avant de les appliquer.
+            // A node with very many handles arrives in several messages: they are joined before being applied.
             if (m.Partial)
             {
                 if (!_partialHandles.TryGetValue(m.Id, out var pending)) _partialHandles[m.Id] = pending = [];
@@ -411,19 +411,19 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         await FitView(FitViewOptions);
     }
 
-    // ---------- Coordonnées ----------
+    // ---------- Coordinates ----------
 
-    // Pixels de mise en page, relatifs au conteneur : les coordonnées de la page sont ramenées à l'échelle des parents.
+    // Layout pixels, relative to the container: the page coordinates are brought back to the scale of the parents.
     private XYPosition Rel(double clientX, double clientY) => new((clientX - _left) / _scaleX, (clientY - _top) / _scaleY);
 
-    /// <summary>Un déplacement ou une longueur de la page, en pixels de mise en page de la vue.</summary>
+    /// <summary>A movement or a length of the page, in layout pixels of the view.</summary>
     internal XYPosition Unscale(double dx, double dy) => new(dx / _scaleX, dy / _scaleY);
 
     public XYPosition ScreenToFlow(XYPosition container) => ViewportMath.ScreenToFlow(Viewport, container);
 
     public XYPosition FlowToScreen(XYPosition flow) => ViewportMath.FlowToScreen(Viewport, flow);
 
-    /// <summary>Convertit des coordonnées de la page (<c>clientX</c>/<c>clientY</c>) en coordonnées flow.</summary>
+    /// <summary>Converts page coordinates (<c>clientX</c>/<c>clientY</c>) into flow coordinates.</summary>
     public XYPosition ClientToFlow(double clientX, double clientY) => ScreenToFlow(Rel(clientX, clientY));
 
     internal double ContainerWidth => _width;
@@ -454,12 +454,12 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     }.Where(s => s != null));
 
     /// <summary>
-    ///     Virtualisation active dès que la taille de la vue est connue. Avec <see cref="FitViewOnInit" />, elle attend le
-    ///     cadrage initial, qui a besoin que tous les nodes soient rendus pour être mesurés.
+    ///     Virtualization is active as soon as the size of the view is known. With <see cref="FitViewOnInit" />, it waits for the
+    ///     initial fitting, which needs all the nodes to be rendered in order to be measured.
     /// </summary>
     private bool Virtualizes => OnlyRenderVisibleElements && _width > 0 && (_didFit || !FitViewOnInit);
 
-    /// <summary>Calcule les nodes à rendre (virtualisation) ; appelé une fois par rendu.</summary>
+    /// <summary>Computes the nodes to render (virtualization); called once per render.</summary>
     private List<Node> PrepareRender()
     {
         _renderNodes.Clear();
@@ -475,14 +475,14 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         return _renderNodes;
     }
 
-    // Les huit combinaisons, composées une fois : rien à allouer par node et par rendu.
+    // The eight combinations, composed once: nothing to allocate per node and per render.
     private static readonly string[] NodeClassNames = Enumerable.Range(0, 8).Select(i =>
         "wf-node" + ((i & 1) != 0 ? " wf-selected" : "") + ((i & 2) != 0 ? " wf-dragging" : "") + ((i & 4) != 0 ? " wf-has-handle" : "")).ToArray();
 
     internal string NodeClasses(Node n) =>
         NodeClassNames[(n.Selected ? 1 : 0) | (n.Dragging ? 2 : 0) | (n.DragHandle != null ? 4 : 0)];
 
-    // Le style ne dépend que du node, de sa position absolue et de son empilement : il n'est recomposé que s'ils changent.
+    // The style only depends on the node, its absolute position and its stacking: it is only recomposed when they change.
     private readonly Dictionary<string, (Node Node, XYPosition Position, int ZIndex, string Style)> _styles = new();
 
     internal string NodeStyle(Node n)
@@ -513,8 +513,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         NodeTemplates != null && NodeTemplates.TryGetValue(n.Type, out var t) ? t : NodeTemplate;
 
     /// <summary>
-    ///     Ce dont dépend le dessin d'un edge : l'edge (référence), ses extrémités, ses deux nodes (un modèle d'edge peut les
-    ///     lire) et les types. Les autres réglages de la vue sont dans <see cref="EdgeSettings" />.
+    ///     What the drawing of an edge depends on: the edge (reference), its ends, its two nodes (an edge template can
+    ///     read them) and the types. The other settings of the view are in <see cref="EdgeSettings" />.
     /// </summary>
     private readonly record struct EdgeKey(Edge Edge, EdgeEnds Ends, Node SourceNode, Node TargetNode, object? Types, object? Templates,
         string? MarkerColor)
@@ -529,7 +529,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     private readonly Dictionary<string, (EdgeKey Key, EdgeView View)> _edgeCache = new();
 
-    // Les réglages que lit le balisage d'un edge ou de son label : quand l'un change, tous sont redessinés.
+    // The settings read by the markup of an edge or its label: when one changes, all of them are redrawn.
     private object EdgeSettings() => (
         (EdgesFocusable, DisableKeyboardA11y, EdgeAriaLabelProvider, EdgeLabelTemplate, EdgeHitWidth),
         (OnEdgeContextMenu.HasDelegate, OnEdgeMouseEnter.HasDelegate, OnEdgeMouseLeave.HasDelegate, OnEdgeMouseMove.HasDelegate, PaneHoverWanted),
@@ -538,15 +538,15 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private object? _edgeSettings;
     private int _edgeStamp;
 
-    /// <param name="Stamp">Neuf à chaque fois que l'edge doit être redessiné (voir <c>FlowLayer</c>).</param>
+    /// <param name="Stamp">New each time the edge must be redrawn (see <c>FlowLayer</c>).</param>
     private sealed record EdgeView(Edge Edge, EdgeRenderContext Context, string? MarkerStart, string? MarkerEnd,
         RenderFragment<EdgeRenderContext>? Template, string Style, string LabelStyle, int Stamp)
     {
-        /// <summary>Nom accessible quand ni l'edge ni la vue n'en donnent.</summary>
-        public string DefaultLabel { get; } = $"Edge de {Edge.Source} vers {Edge.Target}";
+        /// <summary>Accessible name when neither the edge nor the view provides one.</summary>
+        public string DefaultLabel { get; } = $"Edge from {Edge.Source} to {Edge.Target}";
     }
 
-    // Créés une fois : sans cela, la résolution des extrémités allouerait ses délégués à chaque edge et à chaque rendu.
+    // Created once: otherwise resolving the ends would allocate its delegates for each edge and each render.
     private Func<string, Node?>? _rawLookup, _absoluteLookup;
     private Func<string, IReadOnlyList<HandleInfo>?>? _handleLookup;
 
@@ -577,7 +577,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         {
             if (e.Hidden) continue;
 
-            // Résolution partagée avec la vue WPF : handles mesurés, handles annoncés, sinon milieu du côté.
+            // Resolution shared with the WPF view: measured handles, announced handles, otherwise middle of the side.
             if (EdgeEndpoints.Resolve(e, _absoluteLookup, _handleLookup, Position.Bottom, Position.Top) is not { } ends)
             {
                 if (EdgeEndpoints.MissingNode(e, _rawLookup) is { } missing)
@@ -586,12 +586,12 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 continue;
             }
 
-            // Un node jamais mesuré a une taille supposée, comme en WPF : sinon les edges des nodes absents resteraient tous.
+            // A node never measured has an assumed size, as in WPF: otherwise the edges of absent nodes would all stay.
             if (zones is { } z && EdgePresence(e, z) != VirtualizationRule.Presence.Shown)
                 continue;
 
-            // Un edge dont la clé n'a pas changé garde son tracé et n'est pas redessiné (déplacer un node ne refait que les
-            // edges de ce node).
+            // An edge whose key has not changed keeps its path and is not redrawn (moving a node only redoes the
+            // edges of that node).
             var key = new EdgeKey(e, ends, _absNodes[e.Source], _absNodes[e.Target], EdgeTypes, EdgeTemplates, DefaultMarkerColor);
             if (_edgeCache.TryGetValue(e.Id, out var cached) && cached.Key.Equals(key))
             {
@@ -623,7 +623,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     // ---------- Marqueurs ----------
 
-    /// <summary>Le dessin de la flèche (viewBox de 20) est plus grand que celui de WPF : 12,5 × 1,6 = 20.</summary>
+    /// <summary>The drawing of the arrow (viewBox of 20) is larger than the WPF one: 12.5 × 1.6 = 20.</summary>
     private const double MarkerViewScale = 1.6;
 
     private sealed record MarkerSpec(string Id, EdgeMarker Kind, string? Key, string Color, double Width, double Height,
@@ -735,7 +735,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         return _nodesBounds;
     }
 
-    /// <summary>Zone affichée par la minimap et zone visible (coordonnées flow).</summary>
+    /// <summary>Area shown by the minimap and visible area (flow coordinates).</summary>
     internal (Rect View, Rect Visible) MiniMapView(double width, double height)
     {
         var visible = ViewportMath.GetVisibleRect(Viewport, _width, _height);
@@ -743,7 +743,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         return (new Rect(l.X, l.Y, l.Width, l.Height), visible);
     }
 
-    /// <summary>Rectangles des nodes pour la minimap (coordonnées flow).</summary>
+    /// <summary>Rectangles of the nodes for the minimap (flow coordinates).</summary>
     internal List<(Node Node, Rect Rect)> MiniMapNodes()
     {
         var nodes = new List<(Node, Rect)>(Nodes.Count);
@@ -757,7 +757,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         return nodes;
     }
 
-    /// <summary>Rectangle englobant les nodes sélectionnés, en pixels écran (pour <see cref="SelectionToolbar" />).</summary>
+    /// <summary>Bounding rectangle of the selected nodes, in screen pixels (for <see cref="SelectionToolbar" />).</summary>
     internal Rect? SelectionScreenBounds(IReadOnlyList<string>? ids = null)
     {
         Rect? bounds = null;
@@ -773,10 +773,10 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         return bounds;
     }
 
-    /// <summary>Vrai quand un fil est dessiné (glisser, reconnexion ou connexion par clics).</summary>
+    /// <summary>True when a wire is drawn (drag, reconnection or click-to-connect).</summary>
     internal bool ShowsConnection => _from != null && (_mode is Mode.Connect or Mode.Reconnect && _moved || _clickMode);
 
-    /// <summary>Classe CSS du handle selon le fil en cours (pour le style).</summary>
+    /// <summary>CSS class of the handle according to the wire in progress (for the style).</summary>
     internal string? HandleState(string nodeId, HandleInfo? handle)
     {
         if (!ShowsConnection || _from is not { } f || handle == null) return null;
@@ -784,7 +784,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         return _candidate is { } c && c.NodeId == nodeId && c.Handle.Id == handle.Id && c.Handle.Type == handle.Type ? (_candidateValid ? "wf-valid" : "wf-invalid") : null;
     }
 
-    /// <summary>Handle mesuré correspondant à (<paramref name="nodeId" />, <paramref name="handleId" />, <paramref name="type" />).</summary>
+    /// <summary>Measured handle matching (<paramref name="nodeId" />, <paramref name="handleId" />, <paramref name="type" />).</summary>
     internal HandleInfo? FindHandle(string nodeId, string? handleId, HandleType type)
     {
         var list = _handles.TryGetValue(nodeId, out var h) ? h : null;
@@ -793,7 +793,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                ?? (string.IsNullOrEmpty(handleId) ? list?.FirstOrDefault(x => x.Type == type) : null);
     }
 
-    /// <summary>Coin haut gauche d'un élément (pixels page), mesuré par le navigateur.</summary>
+    /// <summary>Top-left corner of an element (page pixels), measured by the browser.</summary>
     internal async Task<XYPosition> ElementOrigin(ElementReference element)
     {
         if (_module == null) return XYPosition.Zero;
@@ -801,7 +801,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         return r is { Length: >= 2 } ? new XYPosition(r[0], r[1]) : XYPosition.Zero;
     }
 
-    /// <summary>Bascule le verrou (cadenas des contrôles).</summary>
+    /// <summary>Toggles the lock (padlock of the controls).</summary>
     public async Task SetLocked(bool locked)
     {
         IsLocked = locked;
@@ -814,7 +814,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     internal void RegisterHandle((string NodeId, string? HandleId, HandleType Type) key, HandleExtras extras)
     {
         _handleExtras[(key.NodeId, key.HandleId ?? "", key.Type)] = extras;
-        // Les réglages du composant complètent la mesure déjà faite (le handle peut changer sans changer de taille).
+        // The settings of the component complete the measurement already made (the handle can change without changing size).
         if (_handles.TryGetValue(key.NodeId, out var list))
             _handles[key.NodeId] = list.Select(h => h.Type == key.Type && (h.Id ?? "") == (key.HandleId ?? "") ? WithExtras(h, extras) : h).ToList();
     }

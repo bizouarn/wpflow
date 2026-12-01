@@ -5,8 +5,8 @@ using Wpflow.Core;
 namespace Wpflow.Core.Tests;
 
 /// <summary>
-///     Compare les chemins d'edges à la sortie réelle de <c>@xyflow/system</c> (fichier <c>xyflow-reference.json</c>, produit
-///     par un script Node : <c>getBezierPath</c>, <c>getSmoothStepPath</c>…, 7 écarts × 2 origines × 16 combinaisons de côtés = 224 cas).
+///     Compares the edge paths with the real output of <c>@xyflow/system</c> (file <c>xyflow-reference.json</c>, produced
+///     by a Node script: <c>getBezierPath</c>, <c>getSmoothStepPath</c>…, 7 gaps × 2 origins × 16 combinations of sides = 224 cases).
 /// </summary>
 public class XyflowReferenceTests
 {

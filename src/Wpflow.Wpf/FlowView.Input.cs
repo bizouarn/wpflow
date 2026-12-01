@@ -5,21 +5,21 @@ using Wpflow.Core;
 
 namespace Wpflow.Wpf;
 
-// Souris et clavier : tous les gestes passent ici (modes Pan / DragNodes / Connect / Select).
+// Mouse and keyboard: all the gestures go through here (Pan / DragNodes / Connect / Select modes).
 public partial class FlowView
 {
     private bool _panMoved, _connectMoved, _selectionStarted;
-    private double _pressDistance; // le plus loin que la souris soit allée du point pressé : au-delà du seuil, plus de clic
+    private double _pressDistance; // the farthest the mouse went from the pressed point: beyond the threshold, no more click
     private (Edge Edge, HandleRef Fixed)? _pendingReconnect;
     private DependencyObject? _pressedSource;
-    private string? _pendingSelect; // node pressé sans être sélectionné (SelectNodesOnDrag faux) : sélectionné au clic
-    private HandleRef? _clickConnect; // première extrémité d'une connexion « par deux clics »
+    private string? _pendingSelect; // node pressed without being selected (SelectNodesOnDrag false): selected on click
+    private HandleRef? _clickConnect; // first end of a "two clicks" connection
     private (FlowElementKind Kind, string? Id)? _hover;
     private DispatcherTimer? _wheelTimer;
 
     private static bool Has(ModifierKeys key) => key != ModifierKeys.None && Keyboard.Modifiers.HasFlag(key);
 
-    /// <summary>Vrai si le point cliqué est sur la zone de saisie déclarée (<see cref="NodeHost.DragHandleProperty" />) du node.</summary>
+    /// <summary>True if the clicked point is on the declared drag handle area (<see cref="NodeHost.DragHandleProperty" />) of the node.</summary>
     private static bool IsOnDragHandle(DependencyObject? source, NodeHost host)
     {
         var key = host.Node?.DragHandle;
@@ -45,7 +45,7 @@ public partial class FlowView
         _pressedNode = host?.Node?.Id;
         _pressedEdge = host == null && handle == null ? edgeId : null;
         _pressedPane = host == null && handle == null && edgeId == null;
-        _pressedSource = e.OriginalSource as DependencyObject; // au relâchement, la capture a remplacé la source par la vue
+        _pressedSource = e.OriginalSource as DependencyObject; // on release, the capture has replaced the source by the view
         _pendingSelect = null;
         _pendingReconnect = null;
         _pressDistance = 0;
@@ -55,7 +55,7 @@ public partial class FlowView
             if (host?.Node != null) RaiseElementEvent(FlowElementKind.Node, host.Node.Id, _mouseStartFlow, true, _pressedSource);
             else if (edgeId != null) RaiseElementEvent(FlowElementKind.Edge, edgeId, _mouseStartFlow, true, _pressedSource);
 
-            // Un gestionnaire a ouvert une boîte de dialogue : elle a reçu le relâchement, aucun geste ne commence.
+            // A handler opened a dialog: it received the release, no gesture starts.
             if (e.LeftButton == MouseButtonState.Released && (host?.Node != null || edgeId != null))
             {
                 EndMode();
@@ -72,7 +72,7 @@ public partial class FlowView
             }
         }
 
-        // Connexion par deux clics : le second clic, sur un handle, la termine ; ailleurs, il l'annule.
+        // Two-click connection: the second click, on a handle, ends it; elsewhere, it cancels it.
         if (_clickConnect is { } armed)
         {
             _clickConnect = null;
@@ -85,13 +85,13 @@ public partial class FlowView
                 armed.Info.Type, target?.NodeId, target?.Info.Id, connection));
             if (handle != null)
             {
-                _pressedNode = null; // ce clic a terminé la connexion : ce n'est pas aussi un clic sur le node
+                _pressedNode = null; // this click ended the connection: it is not also a click on the node
                 e.Handled = true;
                 return;
             }
         }
 
-        // Touche d'activation maintenue : le glisser déplace la vue, même au-dessus d'un node.
+        // Activation key held: dragging moves the view, even above a node.
         if (Keyboard.IsKeyDown(PanActivationKey))
         {
             _mode = Mode.Pan;
@@ -111,21 +111,21 @@ public partial class FlowView
         }
         else if (handle != null && host?.Node != null)
         {
-            // Handle qui n'accepte pas de départ de connexion (vue verrouillée, node ou handle non connectable) : tirer
-            // dessus ne déplace ni le node ni la vue, comme les classes nodrag et nopan des handles de React Flow.
+            // Handle that does not accept a connection start (locked view, node or handle not connectable): dragging
+            // on it moves neither the node nor the view, like the nodrag and nopan classes of React Flow's handles.
         }
         else if (host?.Node != null)
         {
             var node = host.Node;
             if (IsLocked || !node.Selectable || !IsOnDragHandle(e.OriginalSource as DependencyObject, host))
             {
-                // Hors de la zone de saisie, le node reste en place mais se sélectionne ; le glisser déplace la vue.
+                // Outside the drag handle area, the node stays in place but gets selected; dragging moves the view.
                 if (!IsLocked && node.Selectable && !node.Selected) Select([node.Id], [], additive);
                 _mode = CanPanWith(FlowMouseButtons.Left) ? Mode.Pan : Mode.None;
             }
             else if (node.Selected && additive)
             {
-                // Ctrl/Maj + clic sur un node déjà sélectionné : on le désélectionne, sans drag.
+                // Ctrl/Shift + click on an already selected node: it is deselected, without drag.
                 ApplyNodeChanges([new NodeSelectChange(node.Id, false)]);
             }
             else
@@ -162,7 +162,7 @@ public partial class FlowView
         if (_mode == Mode.Connect) SetConnecting(true);
         if (_mode != Mode.None) CaptureMouse();
         StartAutoPanIfEnabled();
-        // Un gestionnaire (sélection, début de connexion…) a ouvert une boîte de dialogue : le relâchement est perdu.
+        // A handler (selection, start of a connection…) opened a dialog: the release is lost.
         if (_mode != Mode.None && e.LeftButton == MouseButtonState.Released) AbortGesture();
         e.Handled = true;
     }
@@ -220,7 +220,7 @@ public partial class FlowView
                     if (distance < PaneDragThreshold) break;
                     _panMoved = true;
                     ViewportMoveStarted?.Invoke(this, new ViewportMoveEventArgs(Viewport));
-                    if (_mode != Mode.Pan) break; // un gestionnaire a interrompu le geste
+                    if (_mode != Mode.Pan) break; // a handler interrupted the gesture
                 }
 
                 Viewport = ViewportMath.PanBy(_viewportStart, pos.X - _mouseStart.X, pos.Y - _mouseStart.Y);
@@ -310,7 +310,7 @@ public partial class FlowView
         return new NodeDragEventArgs(ids, ElementsOfNodes(ids), ScreenToFlow(pos));
     }
 
-    /// <summary>Déplace les nodes pour la position de souris donnée ; le delta se mesure en coordonnées flow, donc reste juste quand la vue défile.</summary>
+    /// <summary>Moves the nodes for the given mouse position; the delta is measured in flow coordinates, so it stays correct when the view scrolls.</summary>
     private void UpdateDrag(Point pos)
     {
         var zoom = Viewport.Zoom;
@@ -322,12 +322,12 @@ public partial class FlowView
         {
             _dragMoved = true;
             PushHistory();
-            _pendingSelect = null; // SelectNodesOnDrag faux : un node glissé reste non sélectionné
+            _pendingSelect = null; // SelectNodesOnDrag false: a dragged node stays unselected
 
             ApplyNodeChanges(_dragStart.Keys.Select(id => (NodeChange)new NodeInteractionChange(id, Dragging: true)).ToList());
             if (NodeDragStarted != null) NodeDragStarted(this, DragArgs(pos)!);
             if (_dragStart.Count > 1 && SelectionDragStarted != null) SelectionDragStarted(this, DragArgs(pos)!);
-            if (_mode != Mode.DragNodes) return; // un gestionnaire a interrompu le geste
+            if (_mode != Mode.DragNodes) return; // a handler interrupted the gesture
         }
 
         ApplyNodeChanges(_dragStart.Select(kv =>
@@ -342,7 +342,7 @@ public partial class FlowView
         if (_dragStart.Count > 1 && SelectionDragging != null) SelectionDragging(this, DragArgs(pos)!);
     }
 
-    /// <summary>Agrandit les parents que les enfants déplacés dépassent (<see cref="ParentExpansion" />).</summary>
+    /// <summary>Enlarges the parents that the moved children overflow (<see cref="ParentExpansion" />).</summary>
     internal void ExpandParents()
     {
         if (!_hasTree) return;
@@ -355,9 +355,9 @@ public partial class FlowView
         {
             if (ParentExpansion.Compute(parentId, moved, RawNode, Nodes, NodeOrigin) is not { } expansion) continue;
             if (expansion.Shift != XYPosition.Zero)
-                foreach (var id in _dragStart.Keys.ToList()) // sans geste en cours, _dragStart est vide
+                foreach (var id in _dragStart.Keys.ToList()) // without a gesture in progress, _dragStart is empty
                     if (RawNode(id)?.ParentId == parentId)
-                        _dragStart[id] -= expansion.Shift; // le déplacement en cours se mesure dans le nouveau repère
+                        _dragStart[id] -= expansion.Shift; // the movement in progress is measured in the new frame
 
             ApplyNodeChanges(expansion.Changes);
         }
@@ -367,8 +367,8 @@ public partial class FlowView
     {
         base.OnMouseLeftButtonUp(e);
         var pos = e.GetPosition(this);
-        // Un seuil de glisser plus grand que la tolérance laisse le clic jusqu'à lui ; la plus grande distance parcourue
-        // compte, pas celle du relâchement : un glisser revenu à son départ n'est pas un clic.
+        // A drag threshold larger than the tolerance keeps the click up to it; the largest distance travelled
+        // counts, not the one at release: a drag that came back to its start is not a click.
         var moved = !ViewLogic.IsClick(Math.Max(_pressDistance, Math.Abs(pos.X - _mouseStart.X) + Math.Abs(pos.Y - _mouseStart.Y)),
             _mode switch
             {
@@ -385,8 +385,8 @@ public partial class FlowView
         var wasPan = _mode == Mode.Pan && _panMoved;
         var flow = ScreenToFlow(pos);
 
-        // Le geste est terminé : si un gestionnaire retire maintenant la capture (boîte de dialogue), il n'y a rien à
-        // interrompre, et la suite ne doit pas être notifiée deux fois.
+        // The gesture is over: if a handler now releases the capture (dialog), there is nothing to
+        // interrupt, and the rest must not be notified twice.
         _mode = Mode.None;
 
         HandleRef? armed = null;
@@ -403,7 +403,7 @@ public partial class FlowView
         }
         finally
         {
-            // Même si un gestionnaire de l'application lève une exception : la capture est rendue, la vue reste utilisable.
+            // Even if an application handler throws an exception: the capture is released, the view stays usable.
             EndMode();
         }
 
@@ -418,7 +418,7 @@ public partial class FlowView
         if (wasPan) ViewportMoveEnded?.Invoke(this, new ViewportMoveEventArgs(Viewport));
         if (box is { } area) SelectionEnded?.Invoke(this, new SelectionBoxEventArgs(area));
 
-        // Commandes du ViewModel, une fois l'état de la vue revenu au repos.
+        // ViewModel commands, once the state of the view is back at rest.
         if (dragged != null) FinishDrag(dragged);
 
         if (wasConnect || moved) return;
@@ -454,13 +454,13 @@ public partial class FlowView
     protected override void OnLostMouseCapture(MouseEventArgs e)
     {
         base.OnLostMouseCapture(e);
-        // L'évènement remonte aussi des enfants ; tant que la vue garde la capture, son geste continue.
+        // The event also bubbles up from the children; as long as the view keeps the capture, its gesture continues.
         if (!IsMouseCaptured) AbortGesture();
     }
 
     /// <summary>
-    ///     La capture est perdue en plein geste (boîte de dialogue, autre application) : le relâchement n'arrivera pas.
-    ///     Tout ce qui a commencé se termine, comme à un relâchement dans le vide : ni connexion, ni clic.
+    ///     The capture is lost in the middle of a gesture (dialog, other application): the release will not arrive.
+    ///     Everything that started ends, as with a release in the void: neither connection nor click.
     /// </summary>
     private void AbortGesture()
     {
@@ -474,7 +474,7 @@ public partial class FlowView
         var reconnecting = _reconnecting;
         var box = mode == Mode.Select && _selectionStarted ? SelectionArea(pos) : (Core.Rect?)null;
         _rightPan = false;
-        EndMode(); // l'état revient au repos AVANT les notifications
+        EndMode(); // the state returns to rest BEFORE the notifications
 
         if (panned) ViewportMoveEnded?.Invoke(this, new ViewportMoveEventArgs(Viewport));
         if (box is { } area) SelectionEnded?.Invoke(this, new SelectionBoxEventArgs(area));
@@ -533,7 +533,7 @@ public partial class FlowView
         e.Handled = wheel.Handled;
     }
 
-    // Une rafale de crans de molette forme un seul mouvement : début au premier, fin 150 ms après le dernier.
+    // A burst of wheel notches forms a single movement: start at the first one, end 150 ms after the last one.
     private void MarkWheelMove()
     {
         if (_wheelTimer == null)
@@ -608,12 +608,12 @@ public partial class FlowView
         }
     }
 
-    // Tab / Maj+Tab : sélection de l'élément suivant / précédent (accessibilité clavier).
+    // Tab / Shift+Tab: selects the next / previous element (keyboard accessibility).
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
         if (e.Key != Key.Tab || IsLocked || DisableKeyboardA11y) return;
-        // Si le focus est dans un node (TextBox…), on laisse la navigation standard.
+        // If the focus is in a node (TextBox…), we leave the standard navigation.
         if (e.OriginalSource is DependencyObject src && FindAncestor<NodeHost>(src) != null) return;
 
         var items = new List<(bool IsNode, string Id, bool Selected)>();
@@ -632,7 +632,7 @@ public partial class FlowView
         e.Handled = true;
     }
 
-    /// <summary>Flèches : déplace les nodes sélectionnés de 5 px (20 avec Maj), comme React Flow.</summary>
+    /// <summary>Arrows: moves the selected nodes by 5 px (20 with Shift), as in React Flow.</summary>
     private void MoveSelectionByKeyboard(Key key, bool shift)
     {
         if (IsLocked) return;
@@ -653,10 +653,10 @@ public partial class FlowView
             EnsureVisible(r);
     }
 
-    // Clic droit : menu contextuel du node, de l'edge, de la sélection ou du fond (voir FlowView.Interaction.cs).
+    // Right click: context menu of the node, the edge, the selection or the background (see FlowView.Interaction.cs).
     private bool IsSelectionMenu(string nodeId) => Nodes.Count(n => n.Selected) > 1 && Nodes.Any(n => n.Id == nodeId && n.Selected);
 
-    // Appelé par OnMouseRightButtonUp.
+    // Called by OnMouseRightButtonUp.
     private void RaiseSelectionContextMenu(XYPosition position, DependencyObject? source)
     {
         var args = PressArgs(FlowElementKind.Node, null, position, source);

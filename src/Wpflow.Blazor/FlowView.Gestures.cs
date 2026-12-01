@@ -4,7 +4,7 @@ using Microsoft.JSInterop;
 
 namespace Wpflow.Blazor;
 
-/// <summary>Gestes de pointeur : pan, glisser, connexion, reconnexion, redimensionnement, rotation, rectangle de sélection.</summary>
+/// <summary>Pointer gestures: pan, drag, connection, reconnection, resize, rotation, selection rectangle.</summary>
 public partial class FlowView
 {
     private enum Mode
@@ -20,21 +20,21 @@ public partial class FlowView
     }
 
     private Mode _mode;
-    private XYPosition _startPointer; // pixels, relatif au conteneur
+    private XYPosition _startPointer; // pixels, relative to the container
     private XYPosition _pointer;
     private XYPosition _startFlow;
     private Viewport _startViewport;
     private double _threshold = 1;
     private bool _moved;
-    private double _pressDistance; // le plus loin que le pointeur soit allé du point pressé : au-delà du seuil, plus de clic
-    private bool _noClick; // l'appui a déjà servi (second clic d'une connexion)
-    private string? _pendingSelect; // node pressé sans être sélectionné (SelectNodesOnDrag faux) : sélectionné au clic
-    private bool _rightDragged; // le bouton droit a déplacé la vue : le menu contextuel qui suit est ignoré
+    private double _pressDistance; // the farthest the pointer went from the pressed point: beyond the threshold, no more click
+    private bool _noClick; // the press has already been used (second click of a connection)
+    private string? _pendingSelect; // node pressed without being selected (SelectNodesOnDrag false): selected on click
+    private bool _rightDragged; // the right button moved the view: the context menu that follows is ignored
     private string? _pressedNode;
     private string? _pressedEdge;
     private bool _pressedMulti;
     private long _pressedButton;
-    private bool _secondPress; // second appui d'un double-clic, signalé par le pont JS
+    private bool _secondPress; // second press of a double-click, reported by the JS bridge
     private Dictionary<string, XYPosition> _dragStart = new();
     private (string NodeId, HandleInfo Handle)? _from;
     private (string NodeId, HandleInfo Handle)? _candidate;
@@ -48,10 +48,10 @@ public partial class FlowView
     private (string NodeId, XYPosition Center, double Snap)? _rotate;
     private (Edge Edge, HandleType Moving)? _reconnect;
 
-    // Drapeaux de l'appui en cours, posés par le pont JS (élément `nodrag`, `nopan`, contrôle HTML).
+    // Flags of the current press, set by the JS bridge (`nodrag` element, `nopan`, HTML control).
     private bool _pressNoDrag, _pressNoPan, _pressUntracked, _pressOutsideHandle;
 
-    // L'appui courant est sur un contrôle, un panneau ou une barre d'outils : son double-clic ne concerne pas le graphe.
+    // The current press is on a control, a panel or a toolbar: its double-click does not concern the graph.
     private bool _lastPressUntracked;
 
     private bool CanDrag => NodesDraggable && !IsLocked;
@@ -79,7 +79,7 @@ public partial class FlowView
         return Task.CompletedTask;
     }
 
-    // Attributs data-* de l'élément pressé : « pending » vient du pont JS, juste avant l'évènement Blazor de l'appui.
+    // data-* attributes of the pressed element: "pending" comes from the JS bridge, just before the Blazor press event.
     private (string NodeId, Dictionary<string, string> Data)? _pendingData, _pressData;
 
     [JSInvokable]
@@ -133,7 +133,7 @@ public partial class FlowView
         return flags;
     }
 
-    // ---------- Appuis (évènements Blazor) ----------
+    // ---------- Presses (Blazor events) ----------
 
     private async Task OnPanePointerDown(PointerEventArgs e)
     {
@@ -154,7 +154,7 @@ public partial class FlowView
         else if (!flags.NoPan && (PanOnDrag && PanOnDragButtons.Contains(button) || panKey && button == 0))
         {
             _mode = Mode.Pan;
-            _keepsNextRender = true; // saisir le fond ne change rien au dessin
+            _keepsNextRender = true; // grabbing the background changes nothing in the drawing
         }
     }
 
@@ -171,11 +171,11 @@ public partial class FlowView
             return;
         }
 
-        // Un contrôle HTML du node garde l'appui, comme en WPF : ni sélection ni clic.
+        // An HTML control of the node keeps the press, as in WPF: no selection and no click.
         if (button != 0 || flags.Untracked) return;
         _pressedNode = n.Id;
 
-        // Verrouillé, non sélectionnable ou hors de la zone de saisie : le node reste en place, le glisser déplace la vue.
+        // Locked, not selectable or outside the drag handle area: the node stays in place, dragging moves the view.
         if (IsLocked || !n.Selectable || flags.OutsideHandle)
         {
             if (!IsLocked && n.Selectable && !n.Selected) await SelectElements([n.Id], [], _pressedMulti);
@@ -188,7 +188,7 @@ public partial class FlowView
             return;
         }
 
-        if (n.Selected && _pressedMulti) // désélectionné : pas de glissement
+        if (n.Selected && _pressedMulti) // deselected: no dragging
         {
             await ApplyNodeChanges([new NodeSelectChange(n.Id, false)]);
             return;
@@ -202,7 +202,7 @@ public partial class FlowView
 
         if (flags.NoDrag || !CanDrag || !n.Draggable) return;
         _dragStart = DragSelection.CollectStart(Nodes, CanDrag, CanSelect, SelectNodesOnDrag, n.Id, _pressedMulti);
-        // Mode contrôlé : la sélection demandée n'est pas encore appliquée, seul le node saisi suit le pointeur.
+        // Controlled mode: the requested selection is not applied yet, only the grabbed node follows the pointer.
         if (_dragStart.Count == 0) _dragStart[n.Id] = n.Position;
         _mode = Mode.DragNodes;
         _threshold = NodeDragThreshold;
@@ -218,7 +218,7 @@ public partial class FlowView
 
         if (CanSelect && edge.Selectable) await SelectElements([], [edge.Id], _pressedMulti);
 
-        // Un appui près d'une extrémité, suivi d'un glisser, la déplace (reconnexion) ; sans glisser, c'est un clic.
+        // A press near an end, followed by a drag, moves it (reconnection); without a drag, it is a click.
         if (EdgesReconnectable && !IsLocked && edge.Reconnectable && _edgeContexts.TryGetValue(edge.Id, out var ctx))
         {
             var g = ctx.Geometry;
@@ -239,7 +239,7 @@ public partial class FlowView
         }
     }
 
-    /// <summary>Sélectionne ces éléments ; <paramref name="additive" /> les ajoute à la sélection.</summary>
+    /// <summary>Selects these elements; <paramref name="additive" /> adds them to the selection.</summary>
     private async Task SelectElements(IEnumerable<string> nodeIds, IEnumerable<string> edgeIds, bool additive)
     {
         var (nodeChanges, edgeChanges) = SelectionOps.Select(Nodes, Edges, nodeIds, edgeIds, additive, ElementsSelectable);
@@ -254,7 +254,7 @@ public partial class FlowView
         BeginGesture(e);
         if ((int)e.Button != 0) return;
 
-        // Deuxième clic de la connexion par clics : le handle cliqué est la cible, et ce n'est pas un autre clic.
+        // Second click of the click-to-connect: the clicked handle is the target, and it is not another click.
         if (wasClick && previous is { } from && CanConnect && handle.Connectable)
         {
             _noClick = true;
@@ -265,7 +265,7 @@ public partial class FlowView
             return;
         }
 
-        // Un handle d'où aucune connexion ne peut partir : le tirer ne déplace rien ; un clic reste un clic sur le node.
+        // A handle from which no connection can start: dragging it moves nothing; a click remains a click on the node.
         if (!CanConnect || !handle.Connectable || !handle.ConnectableStart ||
             Extras(nodeId, handle.Id, handle.Type) is { ConnectableStart: false } or { Connectable: false } ||
             _nodeIndex.TryGetValue(nodeId, out var n) && !n.Connectable)
@@ -306,7 +306,7 @@ public partial class FlowView
         PushHistory();
     }
 
-    // ---------- Suivi du pointeur (appelé par le pont JS) ----------
+    // ---------- Pointer tracking (called by the JS bridge) ----------
 
     [JSInvokable]
     public Task OnPointerMove(double clientX, double clientY, bool shift, bool ctrl) => InvokeAsync(async () =>
@@ -344,7 +344,7 @@ public partial class FlowView
             case Mode.Reconnect:
                 if (first && _mode == Mode.Reconnect && _reconnect is { } started && _from is { } anchor)
                 {
-                    // La reconnexion commence au premier mouvement, avec les mêmes évènements qu'en WPF.
+                    // The reconnection starts at the first movement, with the same events as in WPF.
                     _connectArgs = new ConnectStartEventArgs(anchor.NodeId, anchor.Handle.Id, anchor.Handle.Type) { IsReconnection = true };
                     if (AutoPanOnConnect) StartAutoPan();
                     await OnConnectStart.InvokeAsync(_connectArgs);
@@ -353,14 +353,14 @@ public partial class FlowView
 
                 _cursorFlow = flow;
                 _candidate = FindCandidate(flow);
-                _keepsNextRender = true; // le fil est hors de la couche
+                _keepsNextRender = true; // the wire is outside the layer
                 StateHasChanged();
                 break;
             case Mode.Box:
                 if (first) await OnSelectionStart.InvokeAsync();
                 _boxEnd = _pointer;
                 UpdateBoxSelection();
-                _keepsNextRender = true; // le rectangle est hors de la couche ; une sélection changée se signale par ses changes
+                _keepsNextRender = true; // the rectangle is outside the layer; a changed selection is reported by its changes
                 StateHasChanged();
                 break;
             case Mode.Resize:
@@ -373,8 +373,8 @@ public partial class FlowView
     }
 
     /// <summary>
-    ///     Le pont JS n'a pas eu de réponse à un relâchement (connexion coupée) : le geste resté en cours est abandonné.
-    ///     Sans effet si le relâchement est bien arrivé.
+    ///     The JS bridge got no answer to a release (connection cut): the gesture still in progress is abandoned.
+    ///     Has no effect if the release did arrive.
     /// </summary>
     [JSInvokable]
     public Task OnGestureLost() => _mode == Mode.None
@@ -389,8 +389,8 @@ public partial class FlowView
         _mode = Mode.None;
         StopAutoPan();
         var pointer = MakePointer(_pointer, shift);
-        // La plus grande distance parcourue compte : un glisser revenu à son départ n'est pas un clic ; un seuil de
-        // glisser plus grand que la tolérance laisse le clic jusqu'à lui.
+        // The largest distance travelled counts: a drag that came back to its start is not a click; a drag threshold
+        // larger than the tolerance keeps the click up to it.
         var distance = Math.Max(_pressDistance, Math.Abs(_pointer.X - _startPointer.X) + Math.Abs(_pointer.Y - _startPointer.Y));
         var clicked = ViewLogic.IsClick(distance, mode switch
         {
@@ -410,7 +410,7 @@ public partial class FlowView
             case Mode.Connect:
                 if (cancelled)
                 {
-                    _candidate = null; // abandon : le geste se termine sans connexion
+                    _candidate = null; // abandoned: the gesture ends without a connection
                     await FinishConnect();
                 }
                 else if (!clicked || !ConnectOnClick) await FinishConnect();
@@ -432,7 +432,7 @@ public partial class FlowView
                 break;
         }
 
-        // Seul le bouton gauche clique : un clic droit ou milieu ne désélectionne pas et ne lève pas OnPaneClick.
+        // Only the left button clicks: a right or middle click does not deselect and does not raise OnPaneClick.
         if (clicked && !cancelled && !_noClick && _pressedButton == 0 && mode is not (Mode.Resize or Mode.Rotate or Mode.Connect))
             await HandleClick(mode, pointer, shift);
 
@@ -448,7 +448,7 @@ public partial class FlowView
         _rotate = null;
         _reconnect = null;
         _moved = false;
-        // La fin d'un pan ne change rien au dessin ; ce qu'un clic modifie (sélection) est signalé par les changes.
+        // The end of a pan changes nothing in the drawing; what a click changes (selection) is reported by the changes.
         if (mode == Mode.Pan && !_clickMode) _keepsNextRender = true;
         else _forceLayer = true;
         StateHasChanged();
@@ -458,7 +458,7 @@ public partial class FlowView
     {
         if (_pressedNode != null && _nodeIndex.TryGetValue(_pressedNode, out var n))
         {
-            // La sélection est faite à l'appui ; un clic dans une sélection multiple la garde, comme en WPF.
+            // The selection is made on press; a click within a multiple selection keeps it, as in WPF.
             if (_pendingSelect == n.Id && CanSelect) await SelectOnly(n.Id, null);
 
             var args = NodeArgs(_nodeIndex[n.Id], pointer);
@@ -484,13 +484,13 @@ public partial class FlowView
     {
         if (first)
         {
-            _pendingSelect = null; // SelectNodesOnDrag faux : un node glissé reste non sélectionné
+            _pendingSelect = null; // SelectNodesOnDrag false: a dragged node stays unselected
             PushHistory();
             var start = DraggedNodes();
             var args = new NodeDragEventArgs(_nodeIndex[_pressedNode ?? start[0].Id], start, MakePointer(_pointer));
             await OnNodeDragStart.InvokeAsync(args);
             if (start.Count > 1) await OnSelectionDragStart.InvokeAsync(args);
-            // Un node glissé sans sélection préalable (SelectNodesOnDrag faux) reste non sélectionné.
+            // A node dragged without a prior selection (SelectNodesOnDrag false) stays unselected.
         }
 
         var changes = new List<NodeChange>();
@@ -511,7 +511,7 @@ public partial class FlowView
         if (moved.Count > 1) await OnSelectionDrag.InvokeAsync(drag);
     }
 
-    /// <summary>Agrandit les parents que les enfants déplacés dépassent (<see cref="ParentExpansion" />).</summary>
+    /// <summary>Enlarges the parents that the moved children overflow (<see cref="ParentExpansion" />).</summary>
     private async Task ExpandParents()
     {
         if (_depth.Count == 0) return;
@@ -521,15 +521,15 @@ public partial class FlowView
         {
             if (ParentExpansion.Compute(parentId, moved, _rawLookup, Nodes, NodeOrigin) is not { } expansion) continue;
             if (expansion.Shift != XYPosition.Zero)
-                foreach (var id in _dragStart.Keys.ToList()) // un geste fini entre-temps a vidé _dragStart
+                foreach (var id in _dragStart.Keys.ToList()) // a gesture that ended in the meantime emptied _dragStart
                     if (_nodeIndex.GetValueOrDefault(id)?.ParentId == parentId)
-                        _dragStart[id] -= expansion.Shift; // le déplacement en cours se mesure dans le nouveau repère
+                        _dragStart[id] -= expansion.Shift; // the movement in progress is measured in the new frame
 
             await ApplyNodeChanges(expansion.Changes);
         }
     }
 
-    /// <summary>Applique <c>Node.Extent</c>, <c>ExtentParent</c> et <see cref="NodeExtent" /> à une position stockée.</summary>
+    /// <summary>Applies <c>Node.Extent</c>, <c>ExtentParent</c> and <see cref="NodeExtent" /> to a stored position.</summary>
     private XYPosition ConstrainPosition(Node n, XYPosition pos) =>
         NodeConstraints.Constrain(n, pos, n.ParentId != null ? _absNodes.GetValueOrDefault(n.ParentId) : null, NodeExtent, NodeOrigin);
 
@@ -541,7 +541,7 @@ public partial class FlowView
         var args = new NodeDragEventArgs(_nodeIndex[_pressedNode ?? nodes[0].Id], final, pointer);
         await OnNodeDragStop.InvokeAsync(args);
         if (final.Count > 1) await OnSelectionDragStop.InvokeAsync(args);
-        // Sans sélection au départ (SelectNodesOnDrag faux), le node glissé n'est pas sélectionné : rien à faire.
+        // Without a selection at the start (SelectNodesOnDrag false), the dragged node is not selected: nothing to do.
     }
 
     // ---------- Redimensionner, pivoter ----------
@@ -587,7 +587,7 @@ public partial class FlowView
         return target;
     }
 
-    /// <summary>La connexion de <paramref name="from" /> vers <paramref name="to" />, ou <c>null</c> si elle est refusée (doublon, validateurs).</summary>
+    /// <summary>The connection from <paramref name="from" /> to <paramref name="to" />, or <c>null</c> if it is refused (duplicate, validators).</summary>
     private Connection? TryBuild((string NodeId, HandleInfo Handle) from, (string NodeId, HandleInfo Handle) to) =>
         ConnectionSearch.Validate(new HandleRef(from.NodeId, from.Handle), new HandleRef(to.NodeId, to.Handle), Edges, _reconnect?.Edge.Id,
             IsValidConnection, out var c)
@@ -613,13 +613,13 @@ public partial class FlowView
         _clickMode = false;
         _from = null;
         _candidate = null;
-        _forceLayer = true; // le fil disparaît
+        _forceLayer = true; // the wire disappears
         if (connection != null)
         {
             await OnConnect.InvokeAsync(connection);
             if (from is { } cf) await (Extras(cf.NodeId, cf.Handle.Id, cf.Handle.Type)?.Connected.InvokeAsync(connection) ?? Task.CompletedTask);
             if (candidate is { } ct) await (Extras(ct.NodeId, ct.Handle.Id, ct.Handle.Type)?.Connected.InvokeAsync(connection) ?? Task.CompletedTask);
-            // En mode contrôlé, OnConnect suffit : demander en plus l'ajout créerait un second edge (comme en WPF).
+            // In controlled mode, OnConnect is enough: requesting the addition as well would create a second edge (as in WPF).
             if (AutoApplyChanges && AutoConnect)
             {
                 PushHistory();
@@ -656,7 +656,7 @@ public partial class FlowView
         Refresh();
     }
 
-    /// <summary>Mouvement sans bouton enfoncé : fait suivre le fil de la connexion par clics.</summary>
+    /// <summary>Movement without a button pressed: makes the click-to-connect wire follow.</summary>
     private Task OnHoverMove(PointerEventArgs e)
     {
         _pointer = Rel(e.ClientX, e.ClientY);
@@ -666,7 +666,7 @@ public partial class FlowView
             _candidate = FindCandidate(_cursorFlow);
         }
 
-        // Un élément survolé a pu disparaître sans « pointerleave ».
+        // A hovered element may have disappeared without a "pointerleave".
         if (_hoverElement is ['n', ':', .. var gone] && !_nodeIndex.ContainsKey(gone)) _hoverElement = null;
         return _hoverElement == null ? OnPaneMouseMove.InvokeAsync(new PaneEventArgs(MakePointer(e))) : Task.CompletedTask;
     }
@@ -684,7 +684,7 @@ public partial class FlowView
         if (_candidate is { } to && TryBuild(from, to) is { } built)
         {
             connection = built;
-            // L'edge tel qu'il est maintenant : l'appui l'a sélectionné depuis que le geste l'a retenu.
+            // The edge as it is now: the press selected it since the gesture retained it.
             var current = Edges.FirstOrDefault(x => x.Id == r.Edge.Id) ?? r.Edge;
             var list = GraphQueries.ReconnectEdge(current, connection, Edges, shouldReplaceId: false);
             if (!ReferenceEquals(list, Edges))
@@ -705,7 +705,7 @@ public partial class FlowView
         _connectArgs = null;
     }
 
-    /// <summary>Chemin du fil de connexion en cours (coordonnées flow), ou <c>null</c> s'il n'y en a pas.</summary>
+    /// <summary>Path of the connection wire in progress (flow coordinates), or <c>null</c> if there is none.</summary>
     private string? ConnectionPath()
     {
         if (!ShowsConnection || _from is not { } from) return null;
@@ -730,11 +730,11 @@ public partial class FlowView
             _candidate?.NodeId, _candidate?.Handle.Id, _candidate != null && _candidateValid, _cursorFlow, inProgress ? ConnectionPath() : null);
     }
 
-    // ---------- Rectangle de sélection ----------
+    // ---------- Selection rectangle ----------
 
     private string BoxStyle()
     {
-        var origin = FlowToScreen(_startFlow); // le point de départ suit le fond quand la vue défile
+        var origin = FlowToScreen(_startFlow); // the start point follows the background when the view scrolls
         var x = Math.Min(origin.X, _boxEnd.X);
         var y = Math.Min(origin.Y, _boxEnd.Y);
         return $"left:{F(x)}px;top:{F(y)}px;width:{F(Math.Abs(_boxEnd.X - origin.X))}px;height:{F(Math.Abs(_boxEnd.Y - origin.Y))}px;";
@@ -752,7 +752,7 @@ public partial class FlowView
 
     private HashSet<string> _boxBase = new();
 
-    // ---------- Défilement automatique près des bords ----------
+    // ---------- Automatic scrolling near the edges ----------
 
     private Timer? _autoPanTimer;
 

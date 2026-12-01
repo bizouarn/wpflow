@@ -14,13 +14,13 @@ public enum ColorMode
 
 public sealed class FlowDropEventArgs(XYPosition position, IDataObject data) : EventArgs
 {
-    /// <summary>Position du dépôt en coordonnées flow.</summary>
+    /// <summary>Drop position in flow coordinates.</summary>
     public XYPosition Position { get; } = position;
 
     public IDataObject Data { get; } = data;
 }
 
-/// <summary>Peer UI Automation de la surface : un conteneur nommé dont les enfants sont les nodes.</summary>
+/// <summary>UI Automation peer of the surface: a named container whose children are the nodes.</summary>
 public sealed class FlowViewAutomationPeer(FlowView owner) : FrameworkElementAutomationPeer(owner)
 {
     protected override string GetClassNameCore() => nameof(FlowView);
@@ -33,7 +33,7 @@ public sealed class FlowViewAutomationPeer(FlowView owner) : FrameworkElementAut
     }
 }
 
-/// <summary>Peer d'un node : expose son nom et son état de sélection (pattern SelectionItem).</summary>
+/// <summary>Peer of a node: exposes its name and its selection state (SelectionItem pattern).</summary>
 public sealed class NodeHostAutomationPeer(NodeHost owner) : FrameworkElementAutomationPeer(owner), ISelectionItemProvider
 {
     private NodeHost Host => (NodeHost)Owner;

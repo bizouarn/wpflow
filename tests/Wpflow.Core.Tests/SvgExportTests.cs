@@ -25,6 +25,6 @@ public class SvgExportTests
         var svg = SvgExport.Build([A, new Node("hidden", new XYPosition(900, 900), Width: 10, Height: 10, Hidden: true)], [], padding: 10);
 
         Assert.Contains("viewBox=\"-10 -10 120 60\"", svg);
-        Assert.Equal(2, XDocument.Parse(svg).Descendants().Count(e => e.Name.LocalName == "rect")); // le fond et « a »
+        Assert.Equal(2, XDocument.Parse(svg).Descendants().Count(e => e.Name.LocalName == "rect")); // the background and "a"
     }
 }

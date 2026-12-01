@@ -1,12 +1,12 @@
-# Scenarios WPF, appeles par run.ps1 (variables partagees : $root, $Version, Test-Scenario, Invoke-Dotnet...).
+# WPF scenarios, called by run.ps1 (shared variables: $root, $Version, Test-Scenario, Invoke-Dotnet...).
 $templates = Join-Path $PSScriptRoot 'wpf'
 
-$quickstart = "D$([char]0x00E9)marrage rapide" # accent ecrit ainsi : PowerShell 5.1 lit mal l'UTF-8 sans BOM
+$quickstart = 'Quick start'
 $windowTag = Get-ReadmeBlock $quickstart 'xml'
 $readmeCode = Get-ReadmeBlock $quickstart 'csharp'
 $flowNamespace = [regex]::Match($windowTag, 'xmlns:flow="[^"]+"').Value
 $flowElement = [regex]::Match($windowTag, '(?s)<flow:FlowView\b.*</flow:FlowView>').Value
-if (-not $flowNamespace -or -not $flowElement) { throw 'XAML du demarrage rapide non reconnu.' }
+if (-not $flowNamespace -or -not $flowElement) { throw 'Quick start XAML not recognized.' }
 $usings = ([regex]::Matches($readmeCode, '(?m)^using [^\r\n]+;') | ForEach-Object { $_.Value }) -join "`n"
 $statements = [regex]::Replace($readmeCode, '(?m)^using [^\r\n]+;\r?$', '')
 
@@ -44,7 +44,7 @@ $body
 "@
 }
 
-# Projet neuf + paquet(s) ; renvoie le dossier du projet.
+# New project + package(s); returns the folder of the project.
 function New-WpfApp([string]$dir, [string]$tfm, [string[]]$packages = @()) {
     Invoke-Dotnet new wpf -n Consumer -o Consumer -f $tfm
     Copy-Item (Join-Path $run 'nuget.config') (Join-Path $dir 'nuget.config')
@@ -70,8 +70,8 @@ function Invoke-Probe([string]$exe, [string]$dir) {
     finally { Remove-Item Env:WPFLOW_PROBE }
     if (-not (Test-Path $report)) { throw "aucun rapport (code de sortie $($process.ExitCode))" }
     $lines = @(Get-Content $report -Encoding UTF8)
-    $bad = @($lines | Where-Object { $_ -cmatch '^(ECHEC|ERROR)' })
-    if ($process.ExitCode -ne 0 -or $bad.Count -gt 0) { throw "code $($process.ExitCode)`n$($lines -join "`n")" }
+    $bad = @($lines | Where-Object { $_ -cmatch '^(FAIL|ERROR)' })
+    if ($process.ExitCode -ne 0 -or $bad.Count -gt 0) { throw "exit code $($process.ExitCode)`n$($lines -join "`n")" }
     $runtime = ($lines | Where-Object { $_ -match '^INFO  runtime' }) -replace '^INFO  ', ''
     return "$(@($lines | Where-Object { $_ -cmatch '^OK' }).Count) verifications, $runtime"
 }
@@ -79,14 +79,14 @@ function Invoke-Probe([string]$exe, [string]$dir) {
 function Build-AndProbe([string]$project, [string]$tfm, [string]$dir) {
     Invoke-Dotnet build $project -c Release -warnaserror --nologo
     $previous = $env:DOTNET_ROLL_FORWARD
-    # Sans runtime .NET 8 sur le poste, l'application net8.0 tourne sur le runtime suivant (la sonde ecrit lequel).
+    # Without a .NET 8 runtime on the machine, the net8.0 application runs on the next runtime (the probe writes which one).
     if (-not $env:DOTNET_ROLL_FORWARD) { $env:DOTNET_ROLL_FORWARD = 'Minor' }
     if (-not (& dotnet --list-runtimes | Select-String '^Microsoft\.WindowsDesktop\.App 8\.')) { $env:DOTNET_ROLL_FORWARD = 'Major' }
     try { Invoke-Probe (Join-Path $project "bin\Release\$tfm-windows\Consumer.exe") $dir }
     finally { $env:DOTNET_ROLL_FORWARD = $previous }
 }
 
-# 1. Le demarrage rapide du README, tel quel, en .NET 8 et .NET 10.
+# 1. The README quick start, as is, on .NET 8 and .NET 10.
 foreach ($tfm in 'net8.0', 'net10.0') {
     Test-Scenario "wpf-quickstart-$tfm" {
         param($dir)
@@ -97,7 +97,7 @@ foreach ($tfm in 'net8.0', 'net10.0') {
     }
 }
 
-# 2. Personnalisation par ressources, definies dans la fenetre puis dans App.xaml.
+# 2. Customization by resources, defined in the window then in App.xaml.
 $customResources = Read-Utf8 (Join-Path $templates 'custom\Resources.xaml.txt')
 foreach ($where in 'window', 'app') {
     Test-Scenario "wpf-custom-$where" {
@@ -118,7 +118,7 @@ foreach ($where in 'window', 'app') {
     }
 }
 
-# 3. MVVM avec les deux bibliotheques les plus repandues.
+# 3. MVVM with the two most widespread libraries.
 foreach ($mvvm in @(@{ Name = 'toolkit'; Package = 'CommunityToolkit.Mvvm@8.4.0' }, @{ Name = 'reactiveui'; Package = 'ReactiveUI@20.1.63' })) {
     Test-Scenario "wpf-mvvm-$($mvvm.Name)" {
         param($dir)
@@ -132,7 +132,7 @@ foreach ($mvvm in @(@{ Name = 'toolkit'; Package = 'CommunityToolkit.Mvvm@8.4.0'
     }
 }
 
-# 4. FlowView dans un UserControl d'une bibliotheque tierce, ressources comprises.
+# 4. FlowView in a UserControl of a third-party library, resources included.
 Test-Scenario 'wpf-library-usercontrol' {
     param($dir)
     $project = New-WpfApp $dir 'net10.0'
@@ -143,12 +143,12 @@ Test-Scenario 'wpf-library-usercontrol' {
     Copy-Item (Join-Path $templates 'library\GraphControl.xaml'), (Join-Path $templates 'library\GraphControl.xaml.cs') $library
     Invoke-Dotnet add $project reference $library
     Write-Utf8 (Join-Path $project 'MainWindow.xaml') (New-Window '    <graphs:GraphControl x:Name="Graph" />' 'xmlns:graphs="clr-namespace:Graphs;assembly=Graphs"')
-    $check = '(view, check) => check("template de la bibliotheque resolu", Probe.Find<System.Windows.Controls.TextBlock>(view).Count(t => Equals(t.Tag, "library-card")) == 2)'
+    $check = '(view, check) => check("library template resolved", Probe.Find<System.Windows.Controls.TextBlock>(view).Count(t => Equals(t.Tag, "library-card")) == 2)'
     Write-Utf8 (Join-Path $project 'MainWindow.xaml.cs') (New-WindowCode '' '' 'Graph.Flow' $check)
     Build-AndProbe $project 'net10.0' $dir
 }
 
-# Le demarrage rapide en .NET Framework 4.7.2. « dotnet new wpf » ne connait pas cette cible : on la change ensuite.
+# The quick start on .NET Framework 4.7.2. "dotnet new wpf" does not know this target: we change it afterwards.
 Test-Scenario 'wpf-quickstart-net472' {
     param($dir)
     $project = New-WpfApp $dir 'net10.0'
@@ -160,7 +160,7 @@ Test-Scenario 'wpf-quickstart-net472' {
     Invoke-Probe (Join-Path $project 'bin\Release\net472\Consumer.exe') $dir
 }
 
-# 5. Publication autonome en un seul fichier.
+# 5. Self-contained publication in a single file.
 Test-Scenario 'wpf-singlefile' {
     param($dir)
     $project = New-WpfApp $dir 'net10.0'
@@ -168,6 +168,6 @@ Test-Scenario 'wpf-singlefile' {
     Write-Utf8 (Join-Path $project 'MainWindow.xaml.cs') (New-WindowCode $usings $statements)
     $out = Join-Path $dir 'publish'
     Invoke-Dotnet publish $project -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o $out --nologo
-    if (@(Get-ChildItem $out -Filter '*.dll' | Where-Object Name -like 'Wpflow*').Count -gt 0) { throw 'les assemblies Wpflow ne sont pas integres au fichier unique' }
+    if (@(Get-ChildItem $out -Filter '*.dll' | Where-Object Name -like 'Wpflow*').Count -gt 0) { throw 'the Wpflow assemblies are not embedded in the single file' }
     Invoke-Probe (Join-Path $out 'Consumer.exe') $dir
 }

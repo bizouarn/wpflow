@@ -3,35 +3,35 @@ using Wpflow.Core;
 namespace Scenarios;
 
 /// <summary>
-///     Un geste et la suite exacte des évènements qu'il doit lever, la même en WPF et en Blazor : cette table est le tableau
-///     de parité. Une suite vide dit que rien ne doit se produire.
+///     A gesture and the exact sequence of events it must raise, the same in WPF and Blazor: this table is the parity
+///     table. An empty sequence says that nothing must happen.
 /// </summary>
 public sealed record Gesture(string Name, params string[] Expected)
 {
     /// <summary>
-    ///     Réglages posés avant le geste : « Réglage=valeur » sur la vue, ou « node:id:Propriété=valeur » et
-    ///     « edge:id:Propriété=valeur » sur un élément du schéma.
+    ///     Settings applied before the gesture: "Setting=value" on the view, or "node:id:Property=value" and
+    ///     "edge:id:Property=value" on an element of the schema.
     /// </summary>
     public string[] Options { get; init; } = [];
 
-    /// <summary>Évènements de fond (<see cref="EventCatalog.Background" />) contrôlés aussi par ce geste.</summary>
+    /// <summary>Background events (<see cref="EventCatalog.Background" />) also checked by this gesture.</summary>
     public string[] Also { get; init; } = [];
 
-    /// <summary>Si renseigné, seuls ces évènements sont contrôlés.</summary>
+    /// <summary>If set, only these events are checked.</summary>
     public string[] Only { get; init; } = [];
 
-    /// <summary>Un écart voulu entre les deux vues : la suite attendue en Blazor, avec sa raison dans <see cref="Why" />.</summary>
+    /// <summary>An intended difference between the two views: the sequence expected in Blazor, with its reason in <see cref="Why" />.</summary>
     public string[]? Blazor { get; init; }
 
     public string? Why { get; init; }
 
     public IReadOnlyList<string> ExpectedFor(bool blazor) => blazor && Blazor != null ? Blazor : Expected;
 
-    /// <summary>Le journal, réduit à ce que ce geste contrôle ; les évènements en rafale sont regroupés.</summary>
+    /// <summary>The log, reduced to what this gesture checks; burst events are grouped.</summary>
     public IReadOnlyList<string> Reduce(IReadOnlyList<string> journal)
     {
         var result = new List<string>();
-        var run = new HashSet<string>(); // les évènements continus déjà notés dans la rafale en cours
+        var run = new HashSet<string>(); // the continuous events already noted in the current burst
         foreach (var entry in journal)
         {
             var space = entry.IndexOf(' ');
@@ -49,7 +49,7 @@ public sealed record Gesture(string Name, params string[] Expected)
     }
 }
 
-/// <summary>La matrice des évènements et des gestes (ROADMAP-TESTS, lot 3).</summary>
+/// <summary>The matrix of events and gestures (ROADMAP-TESTS, batch 3).</summary>
 public static class GestureMatrix
 {
     private const string Orders = "SelectionChange orders|";
@@ -88,7 +88,7 @@ public static class GestureMatrix
         G("node.drag-escape", Orders, "NodeDragStart orders", "NodeDrag orders", Cleared, "NodeDrag orders", "NodeDragStop orders"),
         G("node.drag-interrupted", Drag),
 
-        // ---------- sélection ----------
+        // ---------- selection ----------
         G("selection.click-one", "NodeClick orders"),
         G("selection.drag", "NodeDragStart lines,orders", "SelectionDragStart lines,orders", "NodeDrag lines,orders",
             "SelectionDrag lines,orders", "NodeDragStop lines,orders", "SelectionDragStop lines,orders"),
@@ -101,7 +101,7 @@ public static class GestureMatrix
         new("pane.double-click", "PaneClick", "MoveStart", "Move", "PaneClick", "Move", "MoveEnd")
         {
             Blazor = ["PaneClick", "PaneClick", "MoveStart", "Move", "MoveEnd"],
-            Why = "WPF zoome au second appui ; le navigateur n'envoie son « dblclick » qu'après le second clic."
+            Why = "WPF zooms on the second press; the browser only sends its \"dblclick\" after the second click."
         },
         G("pane.right-click", "PaneContextMenu"),
         G("pane.middle-click"),
@@ -111,7 +111,7 @@ public static class GestureMatrix
         new("pane.drag-with-selection", Cleared, "MoveStart", "Move", "MoveEnd")
         {
             Blazor = Pan,
-            Why = "WPF efface la sélection dès l'appui sur le fond ; Blazor la garde pendant un glisser, comme React Flow."
+            Why = "WPF clears the selection as soon as the background is pressed; Blazor keeps it during a drag, as React Flow does."
         },
         G("pane.middle-drag", Pan),
         With("pane.right-drag", "PanOnDragButtons=Right", Pan),
@@ -119,7 +119,7 @@ public static class GestureMatrix
         G("pane.drag-interrupted", Pan),
         G("pane.wheel", "PaneScroll", "MoveStart", "Move", "MoveEnd"),
 
-        // ---------- edge et label ----------
+        // ---------- edge and label ----------
         G("edge.click", Lines, "EdgeClick r-lines"),
         G("edge.click-near-end", Lines, "EdgeClick r-lines"),
         G("edge.double-click", Lines, "EdgeClick r-lines", "EdgeDoubleClick r-lines", "EdgeClick r-lines"),
@@ -130,7 +130,7 @@ public static class GestureMatrix
         G("label.click"),
         G("label.double-click"),
 
-        // ---------- handle et connexion ----------
+        // ---------- handle and connection ----------
         G("handle.click", Armed),
         G("handle.click-connect", [.. Armed, "Connect " + Link, "ClickConnectEnd customers.id " + Link]),
         G("handle.click-connect-cancel", [.. Armed, "ClickConnectEnd customers.id -", "PaneClick"]),
@@ -144,7 +144,7 @@ public static class GestureMatrix
             "ConnectEnd box.out box.out>grip.in"),
 
         // ---------- reconnexion ----------
-        // Les deux extrémités à portée (edge court, ou ici une portée énorme) : l'appui près de l'arrivée déplace la cible.
+        // Both ends within reach (short edge, or here a huge reach): the press near the arrival moves the target.
         With("reconnect.nearest-end", "ReconnectRadius=1000", Lines, "ConnectStart orders.id", "ReconnectStart r-lines",
             "Reconnect r-lines " + Relinked, "ReconnectEnd r-lines " + Relinked, "ConnectEnd orders.id " + Relinked),
         G("reconnect.to-handle", Lines, "ConnectStart orders.id", "ReconnectStart r-lines", "Reconnect r-lines " + Relinked,
@@ -154,7 +154,7 @@ public static class GestureMatrix
         G("reconnect.interrupted", Lines, "ConnectStart orders.id", "ReconnectStart r-lines", "ReconnectEnd r-lines -",
             "ConnectEnd orders.id -"),
 
-        // ---------- clavier et dépôt ----------
+        // ---------- keyboard and drop ----------
         G("delete.key", "BeforeDelete " + Removed, Cleared, "Delete " + Removed),
         G("drop.palette", "Drop"),
 
@@ -164,7 +164,7 @@ public static class GestureMatrix
         G("controls.fit", "Move", "FitView"),
         G("controls.lock", "InteractiveChange false"),
         G("minimap.node-click", "MiniMapNodeClick orders", "Move"),
-        G("minimap.wheel", "Move"), // et le zoom d'un cran de la surface (zoomStep à 10)
+        G("minimap.wheel", "Move"), // and the zoom of one notch of the surface (zoomStep at 10)
         G("resizer.drag", "ResizeStart box", "Resize box", "ResizeEnd box"),
         G("resize-control.drag", "ControlResizeStart grip", "ControlResize grip", "ControlResizeEnd grip"),
         G("toolbar.click"),
@@ -179,14 +179,14 @@ public static class GestureMatrix
         new("hover.pane", "PaneMouseEnter", "PaneMouseMove", "PaneMouseLeave")
             { Only = ["PaneMouseEnter", "PaneMouseMove", "PaneMouseLeave"] },
 
-        // ---------- cycle de vie et notifications de fond ----------
+        // ---------- lifecycle and background notifications ----------
         new("lifecycle.load", "Init", "NodesReady") { Only = ["Init", "NodesReady"] },
         new("lifecycle.error", "Error") { Only = ["Error"] },
         new("background.node-drag", "NodesChange") { Only = ["NodesChange"] },
         new("background.edge-click", "EdgesChange") { Only = ["EdgesChange"] },
         new("background.state", "StateChange") { Only = ["StateChange"] },
 
-        // ---------- réglages qui coupent une interaction ----------
+        // ---------- settings that cut off an interaction ----------
         With("locked.node.click", "IsLocked=true", "NodeClick orders"),
         With("locked.node.drag", "IsLocked=true", Pan),
         With("locked.edge.click", "IsLocked=true", "EdgeClick r-lines"),
@@ -213,8 +213,8 @@ public static class GestureMatrix
     public static Gesture Named(string name) => All.First(g => g.Name == name);
 
     /// <summary>
-    ///     Le schéma de la matrice : la boutique, un node redimensionnable avec barre d'outils (<c>box</c>) et un node à
-    ///     poignée de redimensionnement libre (<c>grip</c>).
+    ///     The schema of the matrix: the shop, a resizable node with a toolbar (<c>box</c>) and a node with a
+    ///     free resize handle (<c>grip</c>).
     /// </summary>
     public static Schema Schema()
     {
@@ -228,7 +228,7 @@ public static class GestureMatrix
         ], shop.Edges);
     }
 
-    /// <summary>Le schéma, les réglages d'éléments du geste appliqués.</summary>
+    /// <summary>The schema, with the element settings of the gesture applied.</summary>
     public static Schema SchemaFor(IReadOnlyList<string> options)
     {
         var schema = Schema();
@@ -266,7 +266,7 @@ public static class GestureMatrix
         return new Schema(nodes, edges);
     }
 
-    /// <summary>Les réglages de la vue d'un geste (nom, valeur), ceux des éléments exclus.</summary>
+    /// <summary>The view settings of a gesture (name, value), those of the excluded elements.</summary>
     public static IEnumerable<(string Name, string Value)> ViewOptions(IEnumerable<string> options) =>
         options.Where(o => !o.StartsWith("node:") && !o.StartsWith("edge:"))
             .Select(o => o.Split('=', 2))

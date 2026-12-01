@@ -1,6 +1,6 @@
 @namespace Wpflow.Blazor
 
-@* Un node : ne se rend que si ce qui l'affecte a changé (déplacer un node ne refait pas les autres). *@
+@* A node: only renders if what affects it has changed (moving a node does not redo the others). *@
 <div class="@Classes" data-node-id="@Node.Id" data-drag-handle="@Node.DragHandle" style="@Style"
      role="group" aria-label="@Label" aria-selected="@(Node.Selected ? "true" : "false")"
      tabindex="@(Focusable ? 0 : (int?)null)" @onfocus="() => Flow.NodeFocused(Node)"

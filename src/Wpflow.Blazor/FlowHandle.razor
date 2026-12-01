@@ -11,10 +11,10 @@
     private (string NodeId, string? HandleId, HandleType Type)? _key;
     private string? _lastState;
 
-    // L'état (origine, cible valide ou refusée) change pendant qu'un fil est tiré, sans que le node soit refait.
+    // The state (origin, valid or refused target) changes while a wire is dragged, without the node being redone.
     private string? State => _lastState = CurrentState();
 
-    // Sans fil en cours, inutile de chercher le handle mesuré (fait par chaque handle après chaque rendu, pan compris).
+    // Without a wire in progress, no need to look for the measured handle (done by each handle after each render, pan included).
     private string? CurrentState() => Flow is { ShowsConnection: true } flow ? flow.HandleState(Node?.Id ?? "", Info) : null;
 
     private IDisposable? _following;
@@ -29,29 +29,29 @@
     [CascadingParameter] private FlowView? Flow { get; set; }
     [CascadingParameter(Name = "WfNode")] private Node? Node { get; set; }
 
-    /// <summary><c>Source</c> (départ) ou <c>Target</c> (arrivée).</summary>
+    /// <summary><c>Source</c> (start) or <c>Target</c> (end).</summary>
     [Parameter] public HandleType Type { get; set; } = HandleType.Source;
 
-    /// <summary>Côté du node.</summary>
+    /// <summary>Side of the node.</summary>
     [Parameter] public Position Position { get; set; } = Position.Top;
 
     /// <summary>Identifiant (<c>Edge.SourceHandle</c> / <c>TargetHandle</c>).</summary>
     [Parameter] public string? HandleId { get; set; }
 
-    /// <summary>Décalage le long du côté, en pixels depuis le haut (gauche/droite) ou la gauche (haut/bas) ; <c>null</c> = centré.</summary>
+    /// <summary>Offset along the side, in pixels from the top (left/right) or the left (top/bottom); <c>null</c> = centered.</summary>
     [Parameter] public double? Offset { get; set; }
 
     [Parameter] public bool IsConnectable { get; set; } = true;
     [Parameter] public bool IsConnectableStart { get; set; } = true;
     [Parameter] public bool IsConnectableEnd { get; set; } = true;
 
-    /// <summary>Validateur propre au handle, en plus de celui de la vue.</summary>
+    /// <summary>Validator specific to the handle, in addition to the view's one.</summary>
     [Parameter] public Func<Connection, bool>? IsValidConnection { get; set; }
 
-    /// <summary>Une connexion vient d'aboutir à ce handle ou d'en partir.</summary>
+    /// <summary>A connection has just ended at this handle or started from it.</summary>
     [Parameter] public EventCallback<Connection> OnConnected { get; set; }
 
-    /// <summary>Contenu du handle (icône, libellé…).</summary>
+    /// <summary>Content of the handle (icon, label…).</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     private string PositionName => Position.ToString().ToLowerInvariant();
@@ -80,7 +80,7 @@
     {
         if (Flow == null || Node == null) return;
         var info = Info ?? new HandleInfo(HandleId, Type, Position, 0, 0, 8, 8);
-        // La vue est prévenue même si rien ne peut partir de ce handle : le relâchement reste un clic sur le node.
+        // The view is notified even if nothing can start from this handle: the release remains a click on the node.
         await Flow.StartConnect(Node.Id, IsConnectable ? info : info with { Connectable = false }, e);
     }
 }

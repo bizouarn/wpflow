@@ -20,7 +20,7 @@ public sealed class ServerScenarioTests(ScenarioServerFixture app) : ScenarioTes
 
 public sealed class WasmScenarioTests(ScenarioWasmFixture app) : ScenarioTests(app), IClassFixture<ScenarioWasmFixture>;
 
-// Les mêmes scénarios, l'application tenant son schéma dans des ViewModels (NodesSource / EdgesSource).
+// The same scenarios, the application holding its schema in ViewModels (NodesSource / EdgesSource).
 public sealed class ServerMvvmScenarioTests(ScenarioServerFixture app) : ScenarioTests(app), IClassFixture<ScenarioServerFixture>
 {
     protected override string Query => "?mvvm=1";
@@ -31,7 +31,7 @@ public sealed class WasmMvvmScenarioTests(ScenarioWasmFixture app) : ScenarioTes
     protected override string Query => "?mvvm=1";
 }
 
-/// <summary>L'éditeur de schéma témoin, piloté par de vraies entrées (ROADMAP-TESTS, lot 2).</summary>
+/// <summary>The reference schema editor, driven by real inputs (ROADMAP-TESTS, batch 2).</summary>
 public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
 {
     protected virtual string Query => "";
@@ -40,7 +40,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
     {
         var page = await App.OpenAsync(query: Query);
         var errors = page.CollectErrors();
-        await page.WaitForTimeoutAsync(900); // second cadrage, après le chargement asynchrone
+        await page.WaitForTimeoutAsync(900); // second fitting, after the asynchronous loading
         return (page, errors);
     }
 
@@ -53,7 +53,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
     private static Task ExpectTextAsync(IPage page, string id, string expected) =>
         page.UntilAsync(async () => (await TextAsync(page, id)).Trim() == expected, $"#{id} vaut « {expected} »");
 
-    /// <summary>Les deux bouts de chaque tracé d'edge, en coordonnées écran.</summary>
+    /// <summary>The two ends of each edge path, in screen coordinates.</summary>
     private static async Task<double[][]> EndsAsync(IPage page) => await page.EvaluateAsync<double[][]>("""
         () => [...document.querySelectorAll('.wf-edge-path')].map(path => {
             const m = path.getScreenCTM();
@@ -63,7 +63,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         })
         """);
 
-    /// <summary>Un edge part du handle de la colonne source et arrive à celui de la colonne cible.</summary>
+    /// <summary>An edge leaves from the handle of the source column and arrives at that of the target column.</summary>
     private static async Task AssertAttachedAsync(IPage page, string from, string fromColumn, string to, string toColumn)
     {
         var detail = "";
@@ -86,7 +86,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
                 ...[...document.querySelectorAll('.wf-node')].map(n => `${n.dataset.nodeId} ${n.getAttribute('style')} ${n.offsetWidth}×${n.offsetHeight}`),
                 ...[...document.querySelectorAll('.wf-edge-path')].map(p => p.getAttribute('d'))].join(' / ')
             """);
-        Assert.Fail($"Aucun edge n'est accroché à {from}.{fromColumn} → {to}.{toColumn} : {detail}");
+        Assert.Fail($"No edge is attached to {from}.{fromColumn} → {to}.{toColumn}: {detail}");
     }
 
     private static async Task ClickAsync(IPage page, string selector, MouseButton button = MouseButton.Left)
@@ -112,15 +112,15 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         var (page, errors) = await OpenAsync();
 
         await ClickAsync(page, Column("orders", "note") + " span");
-        await ExpectTextAsync(page, "log", "clic orders.note");
+        await ExpectTextAsync(page, "log", "click orders.note");
         await ClickAsync(page, Column("orders", "customer_id") + " span", MouseButton.Right);
-        await ExpectTextAsync(page, "menu", "colonne orders.customer_id");
+        await ExpectTextAsync(page, "menu", "column orders.customer_id");
         await ClickAsync(page, "[data-node-id='orders'] .title", MouseButton.Right);
         await ExpectTextAsync(page, "menu", "table orders");
         var zoom = (await page.ViewportAsync()).Zoom;
         var p = await page.CenterAsync(Column("customers", "email") + " em");
         await page.Mouse.DblClickAsync((float)p.X, (float)p.Y);
-        await page.UntilAsync(async () => (await TextAsync(page, "events")).Contains("double-clic customers.email"), "double-clic reçu");
+        await page.UntilAsync(async () => (await TextAsync(page, "events")).Contains("double-click customers.email"), "double-click received");
         await page.WaitForTimeoutAsync(400);
         Assert.Equal(zoom, (await page.ViewportAsync()).Zoom);
         Assert.Empty(errors);
@@ -164,7 +164,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.WaitForTimeoutAsync(300);
 
         Assert.Equal("abd", await input.InputValueAsync());
-        await page.Keyboard.PressAsync("Control+z"); // annulation du champ, pas du graphe
+        await page.Keyboard.PressAsync("Control+z"); // undo of the field, not of the graph
         await page.WaitForTimeoutAsync(300);
         await ExpectTextAsync(page, "count", "4 tables, 2 relations");
         Assert.Equal(position, await page.NodePosAsync("customers"));
@@ -193,11 +193,11 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
             }
             """);
         await page.Mouse.ClickAsync((float)point[0], (float)point[1], new() { Button = MouseButton.Right });
-        await page.UntilAsync(async () => (await TextAsync(page, "menu")).StartsWith("relation "), "menu d'une relation");
+        await page.UntilAsync(async () => (await TextAsync(page, "menu")).StartsWith("relation "), "menu of a relation");
 
         var graph = await page.Locator(".graph").BoundingBoxAsync();
         await page.Mouse.ClickAsync(graph!.X + graph.Width - 40, graph.Y + 20, new() { Button = MouseButton.Right });
-        await ExpectTextAsync(page, "menu", "fond");
+        await ExpectTextAsync(page, "menu", "background");
 
         await ClickAsync(page, "[data-node-id='orders'] .title");
         await page.Keyboard.DownAsync("Control");
@@ -205,7 +205,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.Keyboard.UpAsync("Control");
         await page.WaitForTimeoutAsync(300);
         await ClickAsync(page, "[data-node-id='lines'] .title", MouseButton.Right);
-        await ExpectTextAsync(page, "selection-menu", "sélection de 2");
+        await ExpectTextAsync(page, "selection-menu", "selection of 2");
         Assert.Empty(errors);
     }
 
@@ -214,25 +214,25 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
     {
         var (page, errors) = await OpenAsync();
         await ClickAsync(page, "[data-node-id='orders'] .title");
-        await ExpectTextAsync(page, "log", "clic orders");
+        await ExpectTextAsync(page, "log", "click orders");
 
         await ClickAsync(page, "[data-node-id='orders'] .title", MouseButton.Right);
         await ExpectTextAsync(page, "menu", "table orders");
         await page.WaitForTimeoutAsync(500);
         Assert.Equal(1, await page.CountAsync("[data-node-id='orders'][aria-selected='true']"));
-        await ExpectTextAsync(page, "log", "clic orders");
+        await ExpectTextAsync(page, "log", "click orders");
 
-        // Sur le fond non plus : le menu s'ouvre, sans clic ni désélection.
+        // Not on the background either: the menu opens, without click or deselection.
         var graph = await page.Locator(".graph").BoundingBoxAsync();
         await page.Mouse.ClickAsync(graph!.X + graph.Width - 40, graph.Y + 20, new() { Button = MouseButton.Right });
-        await ExpectTextAsync(page, "menu", "fond");
+        await ExpectTextAsync(page, "menu", "background");
         await page.WaitForTimeoutAsync(500);
         Assert.Equal(1, await page.CountAsync("[data-node-id='orders'][aria-selected='true']"));
-        await ExpectTextAsync(page, "log", "clic orders");
+        await ExpectTextAsync(page, "log", "click orders");
         Assert.Empty(errors);
     }
 
-    /// <summary>La même suite d'évènements qu'en WPF (scénario « ordre des évènements » de Scenarios.Wpf).</summary>
+    /// <summary>The same sequence of events as in WPF (the "order of events" scenario of Scenarios.Wpf).</summary>
     [Fact]
     public async Task A_double_click_raises_click_double_click_click()
     {
@@ -242,13 +242,13 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         var p = await page.CenterAsync(Column("customers", "email") + " em");
         await page.Mouse.DblClickAsync((float)p.X, (float)p.Y);
         await page.WaitForTimeoutAsync(900);
-        await ExpectTextAsync(page, "events", "clic customers.email > double-clic customers.email > clic customers.email");
+        await ExpectTextAsync(page, "events", "click customers.email > double-click customers.email > click customers.email");
 
-        // Un clic simple ensuite n'est pas retardé ni doublé.
+        // A simple click afterwards is neither delayed nor doubled.
         await page.ClickAsync("#clear-events");
         await ClickAsync(page, Column("orders", "note") + " span");
         await page.WaitForTimeoutAsync(900);
-        await ExpectTextAsync(page, "events", "clic orders.note");
+        await ExpectTextAsync(page, "events", "click orders.note");
         Assert.Empty(errors);
     }
 
@@ -265,11 +265,11 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
 
         await ClickAsync(page, "[data-node-id='lines'] .title", MouseButton.Right);
 
-        await ExpectTextAsync(page, "events", "sélection de 2 > table lines");
+        await ExpectTextAsync(page, "events", "selection of 2 > table lines");
         Assert.Empty(errors);
     }
 
-    /// <summary>Un seul type d'edge : le tracé et les marqueurs suivent <c>Edge.Data</c>.</summary>
+    /// <summary>A single edge type: the path and the markers follow <c>Edge.Data</c>.</summary>
     [Fact]
     public async Task One_edge_type_draws_each_cardinality_differently()
     {
@@ -282,9 +282,9 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
             })
             """);
 
-        var many = Assert.Single(edges, e => e[2] != "");   // 1-n : flèche à l'arrivée
+        var many = Assert.Single(edges, e => e[2] != "");   // 1-n: arrow at the arrival
         var one = Assert.Single(edges, e => e[2] == "");    // 1-1 : aucune
-        Assert.Contains("C", many[1]);                      // bézier
+        Assert.Contains("C", many[1]);                      // bezier
         Assert.DoesNotContain("C", one[1]);                 // angles droits adoucis
         Assert.Empty(errors);
     }
@@ -294,7 +294,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
     {
         var (page, errors) = await OpenAsync();
 
-        // text vers int : refusé ; int vers int : accepté.
+        // text to int: refused; int to int: accepted.
         await page.DragAsync(await page.CenterAsync(Handle("customers", "name", "source")), await page.CenterAsync(Handle("lines", "id", "target")));
         await page.WaitForTimeoutAsync(500);
         await ExpectTextAsync(page, "count", "4 tables, 2 relations");
@@ -316,7 +316,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.DragAsync(from, (from.X + 90, from.Y + 40));
         await page.WaitForTimeoutAsync(400);
         Assert.Equal(locked, await page.NodePosAsync("audit"));
-        await page.UntilAsync(async () => (await TextAsync(page, "refused")).Contains("déplacement de audit"), "refus noté");
+        await page.UntilAsync(async () => (await TextAsync(page, "refused")).Contains("move of audit"), "refusal noted");
 
         await ClickAsync(page, "[data-node-id='audit'] .title");
         await page.Keyboard.PressAsync("Delete");
@@ -325,7 +325,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
 
         from = await page.CenterAsync("[data-node-id='orders'] .title");
         await page.DragAsync(from, (from.X + 60, from.Y + 30));
-        await page.UntilAsync(async () => (await page.NodePosAsync("orders")) != free, "un node libre se déplace");
+        await page.UntilAsync(async () => (await page.NodePosAsync("orders")) != free, "a free node moves");
         Assert.Empty(errors);
     }
 
@@ -334,7 +334,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
     {
         var (page, errors) = await OpenAsync();
         var from = await page.CenterAsync("[data-node-id='orders'] .title");
-        await page.DragAsync(from, (from.X + 60, from.Y + 30)); // une entrée dans l'historique, un node sélectionné
+        await page.DragAsync(from, (from.X + 60, from.Y + 30)); // one history entry, a selected node
         await page.WaitForTimeoutAsync(400);
 
         await page.ClickAsync("#load-library");
@@ -345,7 +345,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         Assert.InRange(box!.X, 0, 1280 - box.Width);
         Assert.Equal(0, await page.CountAsync(".wf-node[aria-selected='true']"));
 
-        // Annuler ne doit pas ramener l'ancien schéma.
+        // Undo must not bring back the old schema.
         await page.ClickAsync("#undo");
         await page.WaitForTimeoutAsync(500);
         await ExpectTextAsync(page, "count", "2 tables, 1 relations");
@@ -368,7 +368,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.ClickAsync("#fit");
         await AssertAttachedAsync(page, "customers", "id", "orders", "customer_id");
         await ClickAsync(page, Column("orders", "note") + " span");
-        await ExpectTextAsync(page, "log", "clic orders.note");
+        await ExpectTextAsync(page, "log", "click orders.note");
         Assert.Empty(errors);
     }
 
@@ -395,7 +395,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         Assert.Empty(errors);
     }
 
-    /// <summary>La mesure d'une seule table dépasse un message SignalR : le circuit ne doit pas tomber.</summary>
+    /// <summary>The measurement of a single table exceeds a SignalR message: the circuit must not drop.</summary>
     [Fact]
     public async Task A_table_with_many_columns_does_not_drop_the_circuit()
     {
@@ -417,15 +417,15 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         var viewport = await page.ViewportAsync();
 
         await ClickAsync(page, ".w-button");
-        await page.UntilAsync(async () => await page.Locator(".w-button").InnerTextAsync() == "clics 1", "bouton");
+        await page.UntilAsync(async () => await page.Locator(".w-button").InnerTextAsync() == "clicks 1", "bouton");
         await page.SelectOptionAsync(".w-select", "b");
         await ClickAsync(page, ".w-check");
-        await page.UntilAsync(async () => await page.Locator(".w-state").InnerTextAsync() == "b True", "liste et case à cocher");
+        await page.UntilAsync(async () => await page.Locator(".w-state").InnerTextAsync() == "b True", "list and checkbox");
 
         var scroll = await page.CenterAsync(".w-scroll");
         await page.Mouse.MoveAsync((float)scroll.X, (float)scroll.Y);
         await page.Mouse.WheelAsync(0, 120);
-        await page.UntilAsync(async () => await page.Locator(".w-scroll").EvaluateAsync<int>("e => e.scrollTop") > 0, "la zone défile");
+        await page.UntilAsync(async () => await page.Locator(".w-scroll").EvaluateAsync<int>("e => e.scrollTop") > 0, "the area scrolls");
         Assert.Equal(viewport, await page.ViewportAsync());
 
         var text = await page.Locator(".w-text").BoundingBoxAsync();
@@ -434,7 +434,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         Assert.Equal(position, await page.NodePosAsync("audit"));
 
         await ClickAsync(page, ".w-link");
-        await page.UntilAsync(() => Task.FromResult(page.Url.EndsWith("#ancre")), "le lien navigue");
+        await page.UntilAsync(() => Task.FromResult(page.Url.EndsWith("#ancre")), "the link navigates");
         Assert.Empty(errors);
     }
 }

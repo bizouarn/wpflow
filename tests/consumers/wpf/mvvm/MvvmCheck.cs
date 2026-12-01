@@ -19,8 +19,8 @@ internal static class MvvmCheck
         view.UpdateNode("a", n => n with { Position = new XYPosition(7, 9) });
         check("vue -> ViewModel", vm.Nodes[0].X == 7 && vm.Nodes[0].Y == 9);
         var command = view.ConnectCommand;
-        check("ConnectCommand lié", command != null && ReferenceEquals(command, vm.ConnectCommand));
+        check("ConnectCommand bound", command != null && ReferenceEquals(command, vm.ConnectCommand));
         command?.Execute(new Connection("b", "a", null, null));
-        check("un lien ajouté par le ViewModel arrive dans la vue", view.Edges.Count == 2);
+        check("a link added by the ViewModel reaches the view", view.Edges.Count == 2);
     }
 }

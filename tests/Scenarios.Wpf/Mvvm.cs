@@ -1,6 +1,6 @@
 namespace Scenarios.Wpf;
 
-/// <summary>Une commande minimale, comme celles d'une boîte à outils MVVM.</summary>
+/// <summary>A minimal command, like those of an MVVM toolkit.</summary>
 internal sealed class Command<T>(Action<T> execute, Func<T, bool>? canExecute = null) : System.Windows.Input.ICommand
 {
     public event EventHandler? CanExecuteChanged

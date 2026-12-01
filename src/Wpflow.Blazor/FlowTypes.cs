@@ -3,19 +3,19 @@ using Microsoft.AspNetCore.Components.Web;
 
 namespace Wpflow.Blazor;
 
-/// <summary>Un motif de fond ; à superposer avec <see cref="FlowView.AdditionalBackgrounds" />.</summary>
+/// <summary>A background pattern; to layer with <see cref="FlowView.AdditionalBackgrounds" />.</summary>
 public sealed record BackgroundLayer(BackgroundVariant Variant = BackgroundVariant.Dots, double Gap = 20, string? Color = null,
     double? Size = null, double LineWidth = 1, XYPosition? Offset = null);
 
-/// <summary>Position du pointeur au moment d'un évènement : écran (relatif au conteneur), flow et modificateurs.</summary>
+/// <summary>Pointer position at the time of an event: screen (relative to the container), flow and modifiers.</summary>
 public sealed record FlowPointer(XYPosition Screen, XYPosition Flow, bool Shift, bool Ctrl, bool Alt, bool Meta);
 
 public sealed record NodeEventArgs(Node Node, FlowPointer Pointer)
 {
     /// <summary>
-    ///     Les attributs <c>data-*</c> de l'élément pressé dans le node et de ses parents (le plus proche l'emporte), sans le
-    ///     préfixe : <c>data-column="id"</c> donne <c>TargetData["column"]</c>. Renseigné pour le clic, le double-clic et le
-    ///     menu contextuel ; vide au survol.
+    ///     The <c>data-*</c> attributes of the element pressed in the node and its parents (the closest one wins), without the
+    ///     prefix: <c>data-column="id"</c> gives <c>TargetData["column"]</c>. Filled in for the click, the double-click and the
+    ///     context menu; empty on hover.
     /// </summary>
     public IReadOnlyDictionary<string, string> TargetData { get; init; } = NoData;
 
@@ -33,7 +33,7 @@ public sealed record SelectionChangeArgs(IReadOnlyList<Node> Nodes, IReadOnlyLis
 
 public sealed record ConnectStartEventArgs(string NodeId, string? HandleId, HandleType HandleType)
 {
-    /// <summary>Vrai quand on rattrape l'extrémité d'un edge existant (reconnexion) plutôt qu'un nouveau fil.</summary>
+    /// <summary>True when the end of an existing edge is caught (reconnection) rather than a new wire.</summary>
     public bool IsReconnection { get; init; }
 }
 
@@ -43,21 +43,21 @@ public sealed record ReconnectEventArgs(Edge OldEdge, Connection NewConnection);
 
 public sealed record ReconnectEndEventArgs(Edge Edge, HandleType HandleType, Connection? Connection);
 
-/// <summary>Éléments sur le point d'être supprimés (<c>onBeforeDelete</c>).</summary>
+/// <summary>Elements about to be deleted (<c>onBeforeDelete</c>).</summary>
 public sealed record DeleteRequest(IReadOnlyList<Node> Nodes, IReadOnlyList<Edge> Edges);
 
 public sealed record FlowDropEventArgs(XYPosition Position, DragEventArgs Drag);
 
 public sealed record FlowError(string Code, string Message);
 
-/// <summary>Contexte passé aux modèles d'edges et de labels : l'edge, son tracé et ses extrémités (coordonnées flow).</summary>
+/// <summary>Context passed to the edge and label templates: the edge, its path and its ends (flow coordinates).</summary>
 public sealed record EdgeRenderContext(Edge Edge, EdgePath Path, EdgeGeometry Geometry, bool Selected);
 
-/// <summary>État de la connexion en cours (<c>useConnection</c>) ; <c>Path</c> est le tracé SVG du fil (coordonnées flow), pour un <c>ConnectionLineTemplate</c>.</summary>
+/// <summary>State of the connection in progress (<c>useConnection</c>); <c>Path</c> is the SVG path of the wire (flow coordinates), for a <c>ConnectionLineTemplate</c>.</summary>
 public sealed record ConnectionState(bool InProgress, string? FromNodeId, string? FromHandleId, HandleType? FromType,
     string? ToNodeId, string? ToHandleId, bool IsValid, XYPosition Position, string? Path = null);
 
-/// <summary>Réglages d'un redimensionnement ; renseignés par <c>NodeResizer</c> / <c>NodeResizeControl</c>.</summary>
+/// <summary>Settings of a resize; filled in by <c>NodeResizer</c> / <c>NodeResizeControl</c>.</summary>
 public sealed class ResizeOptions
 {
     public double MinWidth { get; init; } = 60;
@@ -70,7 +70,7 @@ public sealed class ResizeOptions
     public Action<ResizeInfo>? Resizing { get; init; }
     public Action<ResizeInfo>? Ended { get; init; }
 
-    /// <summary>Les réglages des deux composants de redimensionnement, dont les évènements sont relayés à leurs paramètres.</summary>
+    /// <summary>The settings of both resize components, whose events are relayed to their parameters.</summary>
     internal static ResizeOptions Of(double minWidth, double minHeight, double maxWidth, double maxHeight, bool keepAspectRatio,
         Func<ResizeDirection, Rect, bool>? shouldResize, EventCallback<ResizeInfo> started, EventCallback<ResizeInfo> resizing,
         EventCallback<ResizeInfo> ended) => new()
@@ -84,7 +84,7 @@ public sealed class ResizeOptions
 }
 
 
-/// <summary>Handle mesuré par le pont JS (relatif au coin du node, en unités flow).</summary>
+/// <summary>Handle measured by the JS bridge (relative to the corner of the node, in flow units).</summary>
 public sealed class MeasuredHandle
 {
     public string? Id { get; set; }
@@ -106,13 +106,13 @@ public sealed class MeasuredNode
     public double Height { get; set; }
     public List<MeasuredHandle> Handles { get; set; } = [];
 
-    /// <summary>Les handles ne sont qu'une partie : la suite arrive dans les messages suivants.</summary>
+    /// <summary>The handles are only a part: the rest arrives in the following messages.</summary>
     public bool Partial { get; set; }
 
-    /// <summary>D'autres messages de la même série de mesures suivent : la vue les applique toutes au dernier.</summary>
+    /// <summary>Other messages of the same series of measures follow: the view applies them all with the last one.</summary>
     public bool More { get; set; }
 }
 
-/// <summary>Réglages propres à un <c>FlowHandle</c> (validateur et évènement), enregistrés auprès de la vue.</summary>
+/// <summary>Settings specific to a <c>FlowHandle</c> (validator and event), registered with the view.</summary>
 public sealed record HandleExtras(Func<Connection, bool>? IsValidConnection, Microsoft.AspNetCore.Components.EventCallback<Connection> Connected,
     bool ConnectableStart = true, bool ConnectableEnd = true, bool Connectable = true);

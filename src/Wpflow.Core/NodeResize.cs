@@ -1,6 +1,6 @@
 namespace Wpflow.Core;
 
-/// <summary>Poignée de redimensionnement d'un node.</summary>
+/// <summary>Resize handle of a node.</summary>
 public enum ResizeDirection
 {
     Top,
@@ -13,14 +13,14 @@ public enum ResizeDirection
     BottomRight
 }
 
-/// <summary>Calcul du redimensionnement d'un node (port de la logique de <c>XYResizer</c>).</summary>
+/// <summary>Computes the resize of a node (port of the <c>XYResizer</c> logic).</summary>
 public static class NodeResize
 {
     /// <summary>
-    ///     Nouveau rectangle après déplacement de la poignée de <paramref name="dx" />, <paramref name="dy" />
-    ///     (coordonnées flow, relatives au rectangle de départ). Le bord opposé reste fixe, y compris quand une taille
-    ///     minimale/maximale est atteinte. Avec <paramref name="keepAspectRatio" />, le rapport largeur/hauteur de départ
-    ///     est conservé (le facteur d'échelle suit la dimension qui a le plus changé, puis est borné par les min/max).
+    ///     New rectangle after moving the handle by <paramref name="dx" />, <paramref name="dy" />
+    ///     (flow coordinates, relative to the starting rectangle). The opposite edge stays fixed, including when a
+    ///     minimum/maximum size is reached. With <paramref name="keepAspectRatio" />, the starting width/height ratio
+    ///     is kept (the scale factor follows the dimension that changed the most, then is bounded by the min/max).
     /// </summary>
     public static Rect Resize(ResizeDirection direction, Rect start, double dx, double dy,
         double minWidth = 10, double minHeight = 10,
@@ -50,7 +50,7 @@ public static class NodeResize
 
         if (!keepAspectRatio || start.Width <= 0 || start.Height <= 0) return new Rect(x, y, w, h);
 
-        // Une seule échelle pour les deux dimensions.
+        // A single scale for both dimensions.
         var scaleX = (right || left) ? (start.Width + (right ? dx : -dx)) / start.Width : 1;
         var scaleY = (bottom || top) ? (start.Height + (bottom ? dy : -dy)) / start.Height : 1;
         var scale = Math.Abs(scaleX - 1) >= Math.Abs(scaleY - 1) ? scaleX : scaleY;

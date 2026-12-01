@@ -1,6 +1,6 @@
 @namespace Wpflow.Blazor
 
-@* Barre d'outils d'un edge : visible quand l'edge est sélectionné. À placer dans EdgeLabelTemplate ; elle se pose au point du label. *@
+@* Toolbar of an edge: visible when the edge is selected. To place in EdgeLabelTemplate; it is placed at the label point. *@
 @if (IsToolbarVisible ?? Edge?.Selected ?? false)
 {
     <div class="wf-toolbar wf-toolbar-@(ToolbarPosition.ToString().ToLowerInvariant()) wf-toolbar-center nodrag nopan @Class"

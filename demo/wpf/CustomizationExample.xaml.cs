@@ -3,7 +3,7 @@ using Wpflow.Core;
 
 namespace demo;
 
-/// <summary>Personnalisation depuis l'extérieur de la bibliothèque : templates, styles et ressources uniquement.</summary>
+/// <summary>Customization from outside the library: templates, styles and resources only.</summary>
 public partial class CustomizationExample : UserControl
 {
     public CustomizationExample()

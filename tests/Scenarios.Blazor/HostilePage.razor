@@ -1,10 +1,10 @@
-@* Conditions d'intégration hostiles (ROADMAP-TESTS, lot 4) : deux vues sur la même page (?hostile=two), vue montée et
-   démontée à répétition (?hostile=mount), application dont les gestionnaires lèvent une exception (?hostile=throw). *@
+@* Hostile integration conditions (ROADMAP-TESTS, batch 4): two views on the same page (?hostile=two), view mounted and
+   unmounted repeatedly (?hostile=mount), application whose handlers raise an exception (?hostile=throw). *@
 
 <div class="bar">
     <button id="toggle" @onclick="() => _shown = !_shown">afficher / retirer</button>
     <button id="count-alive" @onclick="CountAlive">vues vivantes</button>
-    <button id="arm" @onclick="() => _armed = !_armed">@(_armed ? "exceptions armées" : "armer les exceptions")</button>
+    <button id="arm" @onclick="() => _armed = !_armed">@(_armed ? "exceptions armed" : "arm the exceptions")</button>
     <button id="banner" @onclick="() => _banner = !_banner">bandeau</button>
 </div>
 <div class="status">
@@ -17,7 +17,7 @@
 
 @if (_banner)
 {
-    <div id="inserted" style="height:120px">bandeau inséré au-dessus du graphe</div>
+    <div id="inserted" style="height:120px">banner inserted above the graph</div>
 }
 
 <div class="graph hostile-graphs" style="display:flex;gap:8px">
@@ -26,10 +26,10 @@
         if (!_shown) break;
         <div id="@side.Name" style="flex:1;height:100%;position:relative">
             <FlowView @key="side" @ref="side.Flow" @bind-Nodes="side.Nodes" @bind-Edges="side.Edges" FitViewOnInit="true" MaxZoom="1"
-                      OnNodeClick='a => { _log = $"{side.Name} clic {a.Node.Id}"; Throw("clic"); }'
+                      OnNodeClick='a => { _log = $"{side.Name} click {a.Node.Id}"; Throw("click"); }'
                       OnPaneClick='a => _log = $"{side.Name} fond"'
-                      OnNodeDragStart='_ => Throw("début")'
-                      OnNodeDragStop='a => { _log = $"{side.Name} glissé {a.Node.Id}"; Throw("fin"); }'
+                      OnNodeDragStart='_ => Throw("start")'
+                      OnNodeDragStop='a => { _log = $"{side.Name} dragged {a.Node.Id}"; Throw("end"); }'
                       OnConnectEnd='_ => Throw("connexion")'
                       OnDrop='a => _drop = FormattableString.Invariant($"{a.Position.X:0};{a.Position.Y:0}")'>
                 <FlowControls />
@@ -58,7 +58,7 @@
         public IReadOnlyList<Edge> Edges = new[] { new Edge("e", "a", "b") { MarkerEnd = EdgeMarker.ArrowClosed } };
     }
 
-    // Les vues montées au fil de la page : une vue retirée doit pouvoir être libérée par le ramasse-miettes.
+    // Views mounted along the page: a removed view must be able to be released by the garbage collector.
     private static readonly List<WeakReference<FlowView>> Mounted = new();
 
     private readonly List<Side> _sides = new();
@@ -78,7 +78,7 @@
         if (Mode != "mount") return;
         foreach (var side in _sides)
         {
-            if (!_shown) side.Flow = null; // l'application ne garde pas la vue retirée
+            if (!_shown) side.Flow = null; // the application does not keep the removed view
             else if (side.Flow is { } flow && !Mounted.Any(w => w.TryGetTarget(out var f) && f == flow)) Mounted.Add(new WeakReference<FlowView>(flow));
         }
     }

@@ -4,30 +4,30 @@ using Wpflow.Core;
 
 namespace Wpflow.Wpf;
 
-/// <summary>Les nodes et les edges qu'une suppression a retirés (<c>onDelete</c>).</summary>
+/// <summary>The nodes and edges removed by a deletion (<c>onDelete</c>).</summary>
 public sealed class DeletedEventArgs(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges) : EventArgs
 {
     public IReadOnlyList<Node> Nodes { get; } = nodes;
     public IReadOnlyList<Edge> Edges { get; } = edges;
 }
 
-/// <summary>La sélection après son changement (<c>onSelectionChange</c>).</summary>
+/// <summary>The selection after it changed (<c>onSelectionChange</c>).</summary>
 public sealed class FlowSelectionEventArgs(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges) : EventArgs
 {
     public IReadOnlyList<Node> Nodes { get; } = nodes;
     public IReadOnlyList<Edge> Edges { get; } = edges;
 }
 
-// Évènements et réglages que la vue Blazor avait seule.
+// Events and settings that the Blazor view had on its own.
 public partial class FlowView
 {
-    /// <summary>Une suppression demandée à la vue (Suppr, <see cref="DeleteElements" />) vient d'avoir lieu.</summary>
+    /// <summary>A deletion requested from the view (Delete key, <see cref="DeleteElements" />) has just taken place.</summary>
     public event EventHandler<DeletedEventArgs>? Deleted;
 
-    /// <summary>La sélection (nodes ou edges) a changé.</summary>
+    /// <summary>The selection (nodes or edges) changed.</summary>
     public event EventHandler<FlowSelectionEventArgs>? SelectionChanged;
 
-    /// <summary>Levé une fois, quand tous les nodes ont été mesurés (voir <see cref="NodesInitialized" />).</summary>
+    /// <summary>Raised once, when all the nodes have been measured (see <see cref="NodesInitialized" />).</summary>
     public event EventHandler? NodesReady;
 
     public static readonly DependencyProperty DeletedCommandProperty = Notification<DeletedEventArgs>(nameof(DeletedCommand),
@@ -61,8 +61,8 @@ public partial class FlowView
         nameof(AutoConnect), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
     /// <summary>
-    ///     Faux : une connexion à la souris lève <see cref="ConnectRequested" /> sans créer d'edge ; c'est à l'application de
-    ///     le faire. Le reste reste appliqué par la vue, contrairement à <see cref="AutoApplyChanges" />.
+    ///     False: a mouse connection raises <see cref="ConnectRequested" /> without creating an edge; it is up to the application to
+    ///     do it. The rest is still applied by the view, unlike <see cref="AutoApplyChanges" />.
     /// </summary>
     public bool AutoConnect
     {
@@ -76,7 +76,7 @@ public partial class FlowView
             if (!(bool)e.NewValue) ((FlowView)d).ClearHistory();
         }));
 
-    /// <summary>Conserve un historique annuler/rétablir. Sans effet sur <see cref="History" />, celui du ViewModel.</summary>
+    /// <summary>Keeps an undo/redo history. Has no effect on <see cref="History" />, which is the ViewModel's.</summary>
     public bool HistoryEnabled
     {
         get => (bool)GetValue(HistoryEnabledProperty);
@@ -87,7 +87,7 @@ public partial class FlowView
         nameof(HistoryLimit), typeof(int), typeof(FlowView),
         new PropertyMetadata(100, (d, e) => ((FlowView)d)._history.Limit = (int)e.NewValue));
 
-    /// <summary>Nombre d'états gardés par l'historique de la vue.</summary>
+    /// <summary>Number of states kept by the view's history.</summary>
     public int HistoryLimit
     {
         get => (int)GetValue(HistoryLimitProperty);

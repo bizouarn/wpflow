@@ -7,7 +7,7 @@ public sealed class ServerHostileTests(ScenarioServerFixture app) : HostileTests
 
 public sealed class WasmHostileTests(ScenarioWasmFixture app) : HostileTests(app), IClassFixture<ScenarioWasmFixture>;
 
-/// <summary>Conditions d'intégration hostiles (ROADMAP-TESTS, lot 4), avec de vraies entrées.</summary>
+/// <summary>Hostile integration conditions (ROADMAP-TESTS, batch 4), with real inputs.</summary>
 public abstract class HostileTests(DemoFixture app) : PagesTest(app)
 {
     private const string Left = "#left";
@@ -25,7 +25,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         return (page, errors);
     }
 
-    /// <summary>Un script qui pose une feuille de style avant le premier rendu.</summary>
+    /// <summary>A script that sets a style sheet before the first render.</summary>
     private static string Inject(string css) => $$"""
         document.addEventListener('DOMContentLoaded', () => {
             const style = document.createElement('style');
@@ -44,7 +44,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     private static Task ExpectTextAsync(IPage page, string id, string expected) =>
         page.UntilAsync(async () => (await TextAsync(page, id)).Trim() == expected, $"#{id} vaut « {expected} »");
 
-    /// <summary>La vue telle qu'elle est à l'écran : viewport, coin du conteneur et échelle imposée par un parent.</summary>
+    /// <summary>The view as it is on screen: viewport, corner of the container and scale imposed by a parent.</summary>
     private sealed record Frame(double X, double Y, double Zoom, double Left, double Top, double Scale, double Width, double Height)
     {
         public (double X, double Y) ToClient(double flowX, double flowY) => (Left + (flowX * Zoom + X) * Scale, Top + (flowY * Zoom + Y) * Scale);
@@ -81,7 +81,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         Assert.True(Math.Abs(expected.X - actual.X) <= tolerance && Math.Abs(expected.Y - actual.Y) <= tolerance,
             string.Create(CultureInfo.InvariantCulture, $"{what} : attendu ({expected.X:0.#}, {expected.Y:0.#}), obtenu ({actual.X:0.#}, {actual.Y:0.#})"));
 
-    /// <summary>Chaque edge de la vue part de la poignée source de « a » et arrive à la poignée cible de « b ».</summary>
+    /// <summary>Each edge of the view leaves from the source handle of "a" and arrives at the target handle of "b".</summary>
     private static async Task AssertEdgeAttachedAsync(IPage page, string view = Left)
     {
         var detail = "";
@@ -98,7 +98,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
                 """, view);
             var source = await page.CenterAsync(Handle("a", "source", view));
             var target = await page.CenterAsync(Handle("b", "target", view));
-            // Le tracé touche le bord de la poignée (8 px de côté, au zoom de la vue), pas son centre.
+            // The path touches the edge of the handle (8 px wide, at the zoom of the view), not its center.
             var frame = await FrameAsync(page, view);
             var reach = 4 * frame.Zoom * frame.Scale + 3;
             if (Math.Abs(end[0] - source.X) < reach && Math.Abs(end[1] - source.Y) < reach &&
@@ -108,17 +108,17 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
             await page.WaitForTimeoutAsync(100);
         }
 
-        Assert.Fail("L'edge n'est pas accroché à ses handles : " + detail);
+        Assert.Fail("The edge is not attached to its handles: " + detail);
     }
 
-    /// <summary>Un point du fond de la vue, loin des nodes, des contrôles et de la minimap.</summary>
+    /// <summary>A point of the background of the view, far from the nodes, the controls and the minimap.</summary>
     private static async Task<(double X, double Y)> PanePointAsync(IPage page, string view = Left)
     {
         var box = await page.Locator($"{view} .wf-flow").BoundingBoxAsync();
         return (box!.X + box.Width * 0.12, box.Y + box.Height * 0.15);
     }
 
-    /// <summary>Ce qui se trouve sous les deux bouts d'un fil, et le viewport : pour comprendre une connexion manquée.</summary>
+    /// <summary>What is under the two ends of a wire, and the viewport: to understand a missed connection.</summary>
     private static async Task<string> StateAsync(IPage page, string view, (double X, double Y) from, (double X, double Y) to) =>
         await page.EvaluateAsync<string>("""
             ([view, points]) => {
@@ -134,37 +134,37 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
             }
             """, new object[] { view, new[] { new[] { from.X, from.Y }, new[] { to.X, to.Y } } });
 
-    /// <summary>Tous les gestes d'une vue visent juste : dépôt, clic, glisser, pan, molette, connexion.</summary>
+    /// <summary>All the gestures of a view hit their target: drop, click, drag, pan, wheel, connection.</summary>
     private static async Task AssertGesturesAimRightAsync(IPage page, string view = Left)
     {
         var side = view.TrimStart('#');
 
-        // Le dépôt d'abord : rien n'a encore appuyé sur la vue depuis le changement de mise en page.
+        // The drop first: nothing has yet pressed on the view since the layout change.
         var frame = await FrameAsync(page, view);
         var drop = await PanePointAsync(page, view);
         await page.DragAndDropAsync("#palette-item", view + " .wf-flow", new PageDragAndDropOptions
         {
             TargetPosition = new TargetPosition { X = (float)(frame.Width * 0.12 * frame.Scale), Y = (float)(frame.Height * 0.15 * frame.Scale) }
         });
-        await page.UntilAsync(async () => (await TextAsync(page, "drops")).Contains(';'), "dépôt reçu");
+        await page.UntilAsync(async () => (await TextAsync(page, "drops")).Contains(';'), "drop received");
         frame = await FrameAsync(page, view);
         drop = await PanePointAsync(page, view);
         var parts = (await TextAsync(page, "drops")).Split(';').Select(p => double.Parse(p, CultureInfo.InvariantCulture)).ToArray();
-        Near(frame.ToFlow(drop.X, drop.Y), (parts[0], parts[1]), 3, "position du dépôt");
+        Near(frame.ToFlow(drop.X, drop.Y), (parts[0], parts[1]), 3, "drop position");
 
         var b = await page.CenterAsync(Node("b", view));
         await page.Mouse.ClickAsync((float)b.X, (float)b.Y);
-        await ExpectTextAsync(page, "log", side + " clic b");
-        await page.WaitForTimeoutAsync(600); // le clic suivant ne doit pas faire un double-clic
+        await ExpectTextAsync(page, "log", side + " click b");
+        await page.WaitForTimeoutAsync(600); // the next click must not make a double-click
 
         frame = await FrameAsync(page, view);
         var before = await PosAsync(page, "b", view);
         b = await page.CenterAsync(Node("b", view));
         await page.DragAsync(b, (b.X + 80, b.Y + 40));
-        await ExpectTextAsync(page, "log", side + " glissé b");
+        await ExpectTextAsync(page, "log", side + " dragged b");
         await page.WaitForTimeoutAsync(300);
         var per = frame.Zoom * frame.Scale;
-        Near((before.X + 80 / per, before.Y + 40 / per), await PosAsync(page, "b", view), 2, "glisser d'un node");
+        Near((before.X + 80 / per, before.Y + 40 / per), await PosAsync(page, "b", view), 2, "dragging a node");
         await AssertEdgeAttachedAsync(page, view);
 
         var pane = await PanePointAsync(page, view);
@@ -177,9 +177,9 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         var under = panned.ToFlow(anchor.X, anchor.Y);
         await page.Mouse.MoveAsync((float)anchor.X, (float)anchor.Y);
         await page.Mouse.WheelAsync(0, 120);
-        await page.UntilAsync(async () => (await FrameAsync(page, view)).Zoom < panned.Zoom - 0.01, "la molette zoome");
+        await page.UntilAsync(async () => (await FrameAsync(page, view)).Zoom < panned.Zoom - 0.01, "the wheel zooms");
         await page.WaitForTimeoutAsync(300);
-        Near(under, (await FrameAsync(page, view)).ToFlow(anchor.X, anchor.Y), 2, "le point sous la souris reste en place");
+        Near(under, (await FrameAsync(page, view)).ToFlow(anchor.X, anchor.Y), 2, "the point under the mouse stays in place");
 
         var count = await page.CountAsync(view + " .wf-edge");
         var source = await page.CenterAsync(Handle("a", "source", view));
@@ -191,31 +191,31 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         if (edges != count + 1)
         {
             var now = await StateAsync(page, view, source, target);
-            Assert.Fail($"Pas de connexion de a à c ({edges} edges) ; avant le geste : {seen} ; après : {now}");
+            Assert.Fail($"No connection from a to c ({edges} edges); before the gesture: {seen}; after: {now}");
         }
     }
 
-    /// <summary>La page change après la mesure et le cadrage, sans que la taille du graphe change.</summary>
+    /// <summary>The page changes after the measurement and the fitting, without the size of the graph changing.</summary>
     [Theory]
-    [InlineData("page défilée", """
+    [InlineData("page scrolled", """
         () => { document.querySelector('.graph').style.marginTop = '900px'; document.body.style.height = '2400px';
                 scrollTo(0, 900); }
         """)]
-    [InlineData("conteneur défilant", """
+    [InlineData("scrolling container", """
         () => { const g = document.querySelector('.graph'); g.style.height = '600px'; g.style.overflow = 'auto';
                 for (const side of g.children) side.style.cssText = 'flex:1;height:600px;position:relative;margin-top:300px';
                 g.scrollTop = 300; }
         """)]
-    [InlineData("contenu inséré au-dessus", """
+    [InlineData("content inserted above", """
         () => { const bar = document.createElement('div'); bar.style.height = '130px';
                 document.querySelector('.graph').before(bar); }
         """)]
-    [InlineData("conteneur déplacé de côté", """() => { document.querySelector('.graph').style.marginLeft = '37px'; }""")]
-    [InlineData("parent réduit (scale 0,6)", """
+    [InlineData("container moved sideways", """() => { document.querySelector('.graph').style.marginLeft = '37px'; }""")]
+    [InlineData("parent scaled down (scale 0.6)", """
         () => { const g = document.querySelector('.graph'); g.style.transformOrigin = '0 0'; g.style.transform = 'scale(0.6)'; }
         """)]
     [InlineData("parent agrandi (scale 1,3)", """
-        () => { const g = document.querySelector('.graph'); g.style.height = '560px'; // pas plus étroit : « c » resterait au bord, où la vue défile seule
+        () => { const g = document.querySelector('.graph'); g.style.height = '560px'; // not narrower: "c" would stay at the edge, where the view scrolls by itself
                 g.style.transformOrigin = '0 0'; g.style.transform = 'scale(1.3)'; }
         """)]
     public async Task Gestures_aim_right_after_the_page_changes(string condition, string script)
@@ -230,7 +230,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         Assert.Empty(errors);
     }
 
-    /// <summary>Un parent à l'échelle dès le chargement : la mesure et le cadrage tiennent compte de la taille réelle du graphe.</summary>
+    /// <summary>A parent scaled from the start: the measurement and the fitting take the real size of the graph into account.</summary>
     [Fact]
     public async Task A_scaled_parent_at_load_does_not_skew_measure_and_fit()
     {
@@ -243,14 +243,14 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         foreach (var id in new[] { "a", "b", "c" }) nodes.Add((await page.Locator(Node(id)).BoundingBoxAsync())!);
         var (left, top) = frame.ToFlow(nodes.Min(n => n.X), nodes.Min(n => n.Y));
         var (right, bottom) = frame.ToFlow(nodes.Max(n => n.X + n.Width), nodes.Max(n => n.Y + n.Height));
-        // Le contenu cadré est au centre du graphe (taille de mise en page, avant l'échelle du parent).
-        Near((frame.Width / 2, frame.Height / 2), (frame.X + (left + right) / 2 * frame.Zoom, frame.Y + (top + bottom) / 2 * frame.Zoom), 4, "contenu centré");
+        // The fitted content is at the center of the graph (layout size, before the scale of the parent).
+        Near((frame.Width / 2, frame.Height / 2), (frame.X + (left + right) / 2 * frame.Zoom, frame.Y + (top + bottom) / 2 * frame.Zoom), 4, "content centered");
 
         await AssertGesturesAimRightAsync(page);
         Assert.Empty(errors);
     }
 
-    /// <summary>Le zoom du navigateur change la taille de la page en pixels CSS et la densité de l'écran.</summary>
+    /// <summary>The browser zoom changes the size of the page in CSS pixels and the density of the screen.</summary>
     [Theory]
     [InlineData(0.67f)]
     [InlineData(1.5f)]
@@ -271,7 +271,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     }
 
     [Theory]
-    [InlineData("onglet masqué", ".graph { display: none; }")]
+    [InlineData("hidden tab", ".graph { display: none; }")]
     [InlineData("conteneur invisible", ".graph { visibility: hidden; }")]
     [InlineData("conteneur de largeur nulle", ".graph > div { flex: none !important; width: 0; overflow: hidden; }")]
     public async Task A_view_shown_after_loading_hidden_is_measured_and_framed(string condition, string css)
@@ -282,7 +282,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
 
         await page.EvaluateAsync("() => document.getElementById('hostile').remove()");
 
-        await page.UntilAsync(async () => await page.CountAsync(".wf-edge-path") == 2, "les edges sont tracés");
+        await page.UntilAsync(async () => await page.CountAsync(".wf-edge-path") == 2, "the edges are drawn");
         await page.WaitForTimeoutAsync(600);
         await AssertEdgeAttachedAsync(page);
         var root = (await page.Locator(Left + " .wf-flow").BoundingBoxAsync())!;
@@ -290,7 +290,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         {
             var box = (await page.Locator(Node(id)).BoundingBoxAsync())!;
             Assert.True(box.X >= root.X && box.Y >= root.Y && box.X + box.Width <= root.X + root.Width && box.Y + box.Height <= root.Y + root.Height,
-                $"Le node {id} n'est pas cadré dans la vue : ({box.X:0},{box.Y:0}) {box.Width:0}×{box.Height:0}, zoom {(await FrameAsync(page)).Zoom}");
+                $"The node {id} is not fitted in the view: ({box.X:0},{box.Y:0}) {box.Width:0}×{box.Height:0}, zoom {(await FrameAsync(page)).Zoom}");
         }
 
         await AssertGesturesAimRightAsync(page);
@@ -319,7 +319,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     {
         var (page, errors) = await OpenAsync();
 
-        // Marqueurs SVG et motifs de fond : des identifiants distincts, sinon une vue emprunte ceux de l'autre.
+        // SVG markers and background patterns: distinct identifiers, otherwise a view borrows those of the other.
         var ids = await page.EvaluateAsync<string[]>("() => [...document.querySelectorAll('.graph [id] marker, .graph marker, .graph pattern')].map(e => e.id)");
         Assert.Equal(ids.Distinct().Count(), ids.Length);
 
@@ -331,7 +331,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         Assert.Equal(1, await page.CountAsync("#right .wf-edge"));
         Assert.Equal(0, await page.CountAsync("#right .wf-node[aria-selected='true']"));
 
-        // Sélection et clavier : la touche ne concerne que la vue qui a le focus.
+        // Selection and keyboard: the key only concerns the view that has the focus.
         var c = await page.CenterAsync(Node("c"));
         await page.Mouse.ClickAsync((float)c.X, (float)c.Y);
         await page.WaitForTimeoutAsync(600);
@@ -340,15 +340,15 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         await page.WaitForTimeoutAsync(300);
         Assert.Equal(1, await page.CountAsync("#left .wf-node[aria-selected='true']"));
         await page.Keyboard.PressAsync("Delete");
-        await page.UntilAsync(async () => await page.CountAsync("#right .wf-node") == 2, "le node de droite est supprimé");
+        await page.UntilAsync(async () => await page.CountAsync("#right .wf-node") == 2, "the node on the right is deleted");
         Assert.Equal(3, await page.CountAsync("#left .wf-node"));
         await page.Keyboard.PressAsync("Control+z");
         await page.WaitForTimeoutAsync(1000);
 
-        await page.UntilAsync(async () => await page.CountAsync("#right .wf-node") == 3, "annulation à droite");
+        await page.UntilAsync(async () => await page.CountAsync("#right .wf-node") == 3, "undo on the right");
         Assert.Equal(3, await page.CountAsync("#left .wf-node"));
 
-        // Presse-papier : ce que la vue de droite copie ne se colle pas dans celle de gauche.
+        // Clipboard: what the right view copies is not pasted into the left one.
         await page.Mouse.ClickAsync((float)other.X, (float)other.Y);
         await page.WaitForTimeoutAsync(300);
         await page.Keyboard.PressAsync("Control+c");
@@ -360,7 +360,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         Assert.Equal(3, await page.CountAsync("#left .wf-node"));
         Assert.Equal(3, await page.CountAsync("#right .wf-node"));
 
-        // Un fil tiré d'une vue ne se branche pas dans l'autre.
+        // A wire drawn in one view does not connect into the other.
         var leftEdges = await page.CountAsync("#left .wf-edge");
         await page.DragAsync(await page.CenterAsync(Handle("a", "source")), await page.CenterAsync(Handle("c", "target", "#right")));
         await page.WaitForTimeoutAsync(500);
@@ -370,7 +370,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         Assert.Empty(errors);
     }
 
-    /// <summary>Les styles globaux d'un cadriciel CSS (Bootstrap, Tailwind, bibliothèques d'icônes) ne cassent pas le graphe.</summary>
+    /// <summary>The global styles of a CSS framework (Bootstrap, Tailwind, icon libraries) do not break the graph.</summary>
     [Fact]
     public async Task Aggressive_global_css_does_not_break_the_graph()
     {
@@ -403,7 +403,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         var root = (await page.Locator(Left + " .wf-flow").BoundingBoxAsync())!;
         Assert.Equal((root.Width, root.Height), (background.Width, background.Height));
 
-        // L'edge est visible (ni masqué ni rogné) et se laisse cliquer, et son tracé n'est pas rempli.
+        // The edge is visible (neither hidden nor clipped) and can be clicked, and its path is not filled.
         var state = await page.EvaluateAsync<string[]>("""
             () => {
                 const path = document.querySelector('#left .wf-edge-hit');
@@ -441,7 +441,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
             .GetProperty("value").GetDouble();
     }
 
-    /// <summary>Cinquante montages et démontages : écouteurs JS, éléments du DOM et références .NET sont libérés.</summary>
+    /// <summary>Fifty mounts and unmounts: JS listeners, DOM elements and .NET references are released.</summary>
     [Fact]
     public async Task Fifty_mounts_release_listeners_and_views()
     {
@@ -453,10 +453,10 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         {
             await page.ClickAsync("#toggle");
             await page.UntilAsync(async () => await page.CountAsync(".wf-edge-path") == (shown ? 1 : 0),
-                shown ? "la vue est montée et mesurée" : "la vue est retirée");
+                shown ? "the view is mounted and measured" : "the view is removed");
         }
 
-        // Un premier aller-retour : ce qui n'est créé qu'une fois (module JS) ne compte pas.
+        // A first round trip: what is created only once (JS module) does not count.
         await ToggleAsync(false);
         await ToggleAsync(true);
         await ToggleAsync(false);
@@ -467,7 +467,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         for (var i = 0; i < 25; i++)
         {
             await ToggleAsync(true);
-            // Un geste en cours de route laisse des états (minuteries, capture) à libérer aussi.
+            // A gesture in progress leaves states (timers, capture) to release as well.
             var b = await page.CenterAsync(Node("b"));
             await page.DragAsync(b, (b.X + 30, b.Y + 20), steps: 4);
             await ToggleAsync(false);
@@ -479,26 +479,26 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         Assert.InRange(await MetricAsync(cdp, "JSEventListeners"), 0, jsListeners + 5);
         Assert.InRange(await MetricAsync(cdp, "Nodes"), 0, nodes + 200);
 
-        // Les vues retirées sont libérées ; Blazor peut garder la toute dernière (arbre de rendu précédent).
+        // The removed views are released; Blazor may keep the very last one (previous render tree).
         await page.ClickAsync("#count-alive");
         await page.UntilAsync(async () => (await TextAsync(page, "alive")).Contains('/'), "comptage", 15000);
         var counts = (await TextAsync(page, "alive")).Split('/').Select(int.Parse).ToArray();
-        Assert.True(counts[1] >= 27, "vues montées : " + counts[1]);
+        Assert.True(counts[1] >= 27, "mounted views: " + counts[1]);
         Assert.InRange(counts[0], 0, 1);
         Assert.Empty(errors);
     }
 
-    /// <summary>Une exception de l'application pendant un geste : le geste se termine et la vue reste utilisable.</summary>
+    /// <summary>An application exception during a gesture: the gesture ends and the view stays usable.</summary>
     [Theory]
-    [InlineData("début", "drag")]
-    [InlineData("fin", "drag")]
-    [InlineData("clic", "click")]
+    [InlineData("start", "drag")]
+    [InlineData("end", "drag")]
+    [InlineData("click", "click")]
     [InlineData("connexion", "connect")]
     public async Task A_throwing_handler_leaves_the_view_usable(string where, string gesture)
     {
         var (page, errors) = await OpenAsync("throw");
         await page.ClickAsync("#arm");
-        await ExpectTextAsync(page, "arm", "exceptions armées");
+        await ExpectTextAsync(page, "arm", "exceptions armed");
 
         var b = await page.CenterAsync(Node("b"));
         switch (gesture)
@@ -515,12 +515,12 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         }
 
         await page.UntilAsync(async () => (await TextAsync(page, "thrown") + string.Join(" ", errors)).Contains(where) || errors.Count > 0,
-            "l'exception est levée");
+            "the exception is raised");
         await page.WaitForTimeoutAsync(700);
         await page.ClickAsync("#arm");
-        await ExpectTextAsync(page, "arm", "armer les exceptions");
+        await ExpectTextAsync(page, "arm", "arm the exceptions");
 
-        // Le geste est fini : un mouvement sans bouton ne déplace plus rien et aucun fil ne suit la souris.
+        // The gesture is over: a movement without a button no longer moves anything and no wire follows the mouse.
         var position = await PosAsync(page, "b");
         var frame = await FrameAsync(page);
         await page.Mouse.MoveAsync(300, 300);
@@ -535,13 +535,13 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     }
 
     /// <summary>
-    ///     Sur une page chargée, l'image suivante tarde : le relâchement arrive avant que le dernier mouvement ait été transmis.
-    ///     Le geste doit finir là où la souris a été relâchée.
+    ///     On a loaded page, the next frame is late: the release arrives before the last movement has been sent.
+    ///     The gesture must end where the mouse was released.
     /// </summary>
     [Theory]
     [InlineData("node")]
     [InlineData("connexion")]
-    [InlineData("fond")]
+    [InlineData("background")]
     public async Task A_release_before_the_next_frame_ends_where_the_mouse_is(string gesture)
     {
         var (page, errors) = await OpenAsync();
@@ -555,26 +555,26 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
             case "node":
                 var b = await page.CenterAsync(Node("b"));
                 await page.DragAsync(b, (b.X + 80, b.Y + 40));
-                await page.UntilAsync(async () => (await TextAsync(page, "log")).Contains("glissé b"), "fin du glisser");
-                Near((position.X + 80 / frame.Zoom, position.Y + 40 / frame.Zoom), await PosAsync(page, "b"), 2, "le node finit sous la souris");
+                await page.UntilAsync(async () => (await TextAsync(page, "log")).Contains("dragged b"), "end of the drag");
+                Near((position.X + 80 / frame.Zoom, position.Y + 40 / frame.Zoom), await PosAsync(page, "b"), 2, "the node ends under the mouse");
                 break;
             case "connexion":
                 await page.DragAsync(await page.CenterAsync(Handle("b", "source")), await page.CenterAsync(Handle("c", "target")));
-                await page.UntilAsync(async () => await page.CountAsync("#left .wf-edge") == edges + 1, "la connexion est faite");
+                await page.UntilAsync(async () => await page.CountAsync("#left .wf-edge") == edges + 1, "the connection is made");
                 break;
             default:
                 var pane = await PanePointAsync(page);
                 await page.DragAsync(pane, (pane.X + 40, pane.Y + 24));
                 await page.WaitForTimeoutAsync(600);
                 var panned = await FrameAsync(page);
-                Near((frame.X + 40, frame.Y + 24), (panned.X, panned.Y), 2, "la vue finit sous la souris");
+                Near((frame.X + 40, frame.Y + 24), (panned.X, panned.Y), 2, "the view ends under the mouse");
                 break;
         }
 
         Assert.Empty(errors);
     }
 
-    /// <summary>La virgule décimale ne passe ni dans les styles, ni dans les tracés, ni dans les attributs SVG.</summary>
+    /// <summary>The decimal comma does not pass into the styles, the paths or the SVG attributes.</summary>
     [Fact]
     public async Task A_french_culture_keeps_styles_and_paths_valid()
     {
@@ -585,7 +585,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         var invalid = await page.EvaluateAsync<string[]>("""
             () => {
                 const bad = [];
-                // Le navigateur écarte une déclaration qu'il ne comprend pas : chaque déclaration écrite doit avoir été comprise.
+                // The browser discards a declaration it does not understand: each declaration written must have been understood.
                 for (const e of document.querySelectorAll('.wf-flow [style]')) {
                     for (const declaration of e.getAttribute('style').split(';')) {
                         const at = declaration.indexOf(':');
@@ -597,7 +597,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
                 for (const e of document.querySelectorAll('.wf-flow svg, .wf-flow svg *'))
                     for (const name of ['x', 'y', 'width', 'height', 'r', 'cx', 'cy', 'rx', 'stroke-width', 'markerWidth', 'markerHeight'])
                         if (e.getAttribute(name)?.includes(',')) bad.push(name + '=' + e.getAttribute(name));
-                // Dans un tracé, la virgule ne sépare que deux nombres : trois nombres à la suite trahissent une décimale.
+                // In a path, the comma only separates two numbers: three numbers in a row betray a decimal.
                 for (const path of document.querySelectorAll('.wf-flow path[d]'))
                     if (/\d,\d+,\d/.test(path.getAttribute('d'))) bad.push('d=' + path.getAttribute('d'));
                 return bad;

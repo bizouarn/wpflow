@@ -5,23 +5,23 @@ using Wpflow.Core;
 
 namespace Wpflow.Wpf;
 
-/// <summary>État visuel d'un <see cref="Handle" /> pendant qu'un fil est tiré.</summary>
+/// <summary>Visual state of a <see cref="Handle" /> while a wire is being dragged.</summary>
 public enum HandleConnectionStatus
 {
     None,
 
-    /// <summary>Le fil part de ce handle.</summary>
+    /// <summary>The wire starts from this handle.</summary>
     Origin,
 
-    /// <summary>Le fil, relâché ici, créerait une connexion valide.</summary>
+    /// <summary>The wire, released here, would create a valid connection.</summary>
     Valid,
 
-    /// <summary>Le fil est près de ce handle mais la connexion serait refusée.</summary>
+    /// <summary>The wire is near this handle but the connection would be refused.</summary>
     Invalid
 }
 
-/// <summary>Empilement des nodes (<c>zIndexMode</c>).</summary>
-/// <summary>Boutons de souris (combinables) qui déplacent la vue (<c>panOnDrag</c> accepte une liste de boutons).</summary>
+/// <summary>Stacking of the nodes (<c>zIndexMode</c>).</summary>
+/// <summary>Mouse buttons (combinable) that move the view (<c>panOnDrag</c> accepts a list of buttons).</summary>
 [Flags]
 public enum FlowMouseButtons
 {
@@ -36,19 +36,19 @@ public sealed class ViewportMoveEventArgs(Viewport viewport) : EventArgs
     public Viewport Viewport { get; } = viewport;
 }
 
-/// <summary>Déplacement de nodes : <see cref="FlowView.NodeDragStarted" />, <see cref="FlowView.NodeDragging" />, <see cref="FlowView.NodeDragStopped" />.</summary>
+/// <summary>Node movement: <see cref="FlowView.NodeDragStarted" />, <see cref="FlowView.NodeDragging" />, <see cref="FlowView.NodeDragStopped" />.</summary>
 public sealed class NodeDragEventArgs(IReadOnlyList<string> nodeIds, IReadOnlyList<object> elements, XYPosition position) : EventArgs
 {
     public IReadOnlyList<string> NodeIds { get; } = nodeIds;
 
-    /// <summary>Les ViewModels (avec une source) ou les <see cref="Node" />.</summary>
+    /// <summary>The ViewModels (with a source) or the <see cref="Node" />s.</summary>
     public IReadOnlyList<object> Elements { get; } = elements;
 
-    /// <summary>Position de la souris en coordonnées flow.</summary>
+    /// <summary>Mouse position in flow coordinates.</summary>
     public XYPosition Position { get; } = position;
 }
 
-/// <summary>Suppression imminente (<c>onBeforeDelete</c>) : mettre <see cref="Cancel" /> à vrai l'annule.</summary>
+/// <summary>Imminent deletion (<c>onBeforeDelete</c>): setting <see cref="Cancel" /> to true cancels it.</summary>
 public sealed class BeforeDeleteEventArgs(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges) : EventArgs
 {
     public IReadOnlyList<Node> Nodes { get; } = nodes;
@@ -70,7 +70,7 @@ public sealed class ReconnectEventArgs(Edge oldEdge, Connection connection) : Ev
     public Connection Connection { get; } = connection;
 }
 
-/// <summary>Reconnexion d'un edge terminée (<c>onReconnectEnd</c>) : <see cref="Connection" /> est <c>null</c> si l'extrémité a été relâchée sans nouvelle connexion.</summary>
+/// <summary>Edge reconnection finished (<c>onReconnectEnd</c>): <see cref="Connection" /> is <c>null</c> if the end was released without a new connection.</summary>
 public sealed class ReconnectEndEventArgs(Edge edge, Connection? connection, XYPosition position) : EventArgs
 {
     public Edge Edge { get; } = edge;
@@ -79,21 +79,21 @@ public sealed class ReconnectEndEventArgs(Edge edge, Connection? connection, XYP
     public bool Succeeded => Connection != null;
 }
 
-/// <summary>Sélection par rectangle : début et fin.</summary>
+/// <summary>Rectangle selection: start and end.</summary>
 public sealed class SelectionBoxEventArgs(Core.Rect area) : EventArgs
 {
-    /// <summary>Zone en coordonnées flow.</summary>
+    /// <summary>Area in flow coordinates.</summary>
     public Core.Rect Area { get; } = area;
 }
 
-/// <summary>État de la connexion en cours (<c>useConnection</c>), lisible par <see cref="FlowView.ConnectionState" />.</summary>
+/// <summary>State of the connection in progress (<c>useConnection</c>), readable through <see cref="FlowView.ConnectionState" />.</summary>
 public sealed record FlowConnectionState(string FromNodeId, string? FromHandleId, HandleType FromHandleType,
     Position FromPosition, XYPosition From, XYPosition To, string? ToNodeId, string? ToHandleId, bool? IsValid,
     bool IsReconnection);
 
 /// <summary>
-///     Contexte d'un aperçu de connexion rendu par <see cref="FlowView.ConnectionLineTemplate" /> : c'est le <c>DataContext</c>
-///     du template (équivalent des props de <c>connectionLineComponent</c>).
+///     Context of a connection preview rendered by <see cref="FlowView.ConnectionLineTemplate" />: it is the <c>DataContext</c>
+///     of the template (equivalent of the props of <c>connectionLineComponent</c>).
 /// </summary>
 public sealed record ConnectionLineContext(Geometry Geometry, string PathData, Point From, Point To, Position FromSide,
     Position ToSide, bool? IsValid, FlowConnectionState State);
@@ -108,51 +108,51 @@ public partial class FlowView
     public static readonly DependencyProperty EdgesFocusableProperty = DependencyProperty.Register(
         nameof(EdgesFocusable), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>Désactive la navigation au clavier (Tab, flèches).</summary>
+    /// <summary>Disables keyboard navigation (Tab, arrows).</summary>
     public static readonly DependencyProperty DisableKeyboardA11yProperty = DependencyProperty.Register(
         nameof(DisableKeyboardA11y), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
 
-    /// <summary>Fait défiler la vue pour montrer un node qu'on atteint au clavier (<c>autoPanOnNodeFocus</c>).</summary>
+    /// <summary>Scrolls the view to show a node reached with the keyboard (<c>autoPanOnNodeFocus</c>).</summary>
     public static readonly DependencyProperty AutoPanOnNodeFocusProperty = DependencyProperty.Register(
         nameof(AutoPanOnNodeFocus), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>Touches qui suppriment la sélection ; vide = suppression au clavier désactivée.</summary>
+    /// <summary>Keys that delete the selection; empty = keyboard deletion disabled.</summary>
     public static readonly DependencyProperty DeleteKeysProperty = DependencyProperty.Register(
         nameof(DeleteKeys), typeof(IReadOnlyList<Key>), typeof(FlowView),
         new PropertyMetadata(new[] { Key.Delete, Key.Back }));
 
-    /// <summary>Modificateur qui lance la sélection par rectangle (<c>selectionKeyCode</c>).</summary>
+    /// <summary>Modifier that starts a rectangle selection (<c>selectionKeyCode</c>).</summary>
     public static readonly DependencyProperty SelectionKeyProperty = DependencyProperty.Register(
         nameof(SelectionKey), typeof(ModifierKeys), typeof(FlowView), new PropertyMetadata(ModifierKeys.Shift));
 
-    /// <summary>Modificateur qui ajoute à la sélection (<c>multiSelectionKeyCode</c>).</summary>
+    /// <summary>Modifier that adds to the selection (<c>multiSelectionKeyCode</c>).</summary>
     public static readonly DependencyProperty MultiSelectionKeyProperty = DependencyProperty.Register(
         nameof(MultiSelectionKey), typeof(ModifierKeys), typeof(FlowView), new PropertyMetadata(ModifierKeys.Control));
 
-    /// <summary>Touche maintenue pour déplacer la vue même au-dessus d'un node (<c>panActivationKeyCode</c>).</summary>
+    /// <summary>Key held to move the view even above a node (<c>panActivationKeyCode</c>).</summary>
     public static readonly DependencyProperty PanActivationKeyProperty = DependencyProperty.Register(
         nameof(PanActivationKey), typeof(Key), typeof(FlowView), new PropertyMetadata(Key.Space));
 
-    /// <summary>Modificateur qui force le zoom à la molette quand <see cref="PanOnScroll" /> est actif (<c>zoomActivationKeyCode</c>).</summary>
+    /// <summary>Modifier that forces zooming with the wheel when <see cref="PanOnScroll" /> is active (<c>zoomActivationKeyCode</c>).</summary>
     public static readonly DependencyProperty ZoomActivationKeyProperty = DependencyProperty.Register(
         nameof(ZoomActivationKey), typeof(ModifierKeys), typeof(FlowView), new PropertyMetadata(ModifierKeys.Control));
 
-    /// <summary>Glisser sur le fond trace le rectangle de sélection au lieu de déplacer la vue (<c>selectionOnDrag</c>).</summary>
+    /// <summary>Dragging on the background draws the selection rectangle instead of moving the view (<c>selectionOnDrag</c>).</summary>
     public static readonly DependencyProperty SelectionOnDragProperty = DependencyProperty.Register(
         nameof(SelectionOnDrag), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
 
     public static readonly DependencyProperty SelectionModeProperty = DependencyProperty.Register(
         nameof(SelectionMode), typeof(FlowSelectionMode), typeof(FlowView), new PropertyMetadata(FlowSelectionMode.Partial));
 
-    /// <summary>Appuyer sur un node le sélectionne (<c>selectNodesOnDrag</c>) ; faux : il se déplace sans être sélectionné.</summary>
+    /// <summary>Pressing a node selects it (<c>selectNodesOnDrag</c>); false: it moves without being selected.</summary>
     public static readonly DependencyProperty SelectNodesOnDragProperty = DependencyProperty.Register(
         nameof(SelectNodesOnDrag), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>Glisser sur le fond déplace la vue (<c>panOnDrag</c>).</summary>
+    /// <summary>Dragging on the background moves the view (<c>panOnDrag</c>).</summary>
     public static readonly DependencyProperty PanOnDragProperty = DependencyProperty.Register(
         nameof(PanOnDrag), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>La molette déplace la vue au lieu de zoomer (<c>panOnScroll</c>).</summary>
+    /// <summary>The wheel moves the view instead of zooming (<c>panOnScroll</c>).</summary>
     public static readonly DependencyProperty PanOnScrollProperty = DependencyProperty.Register(
         nameof(PanOnScroll), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
 
@@ -171,19 +171,19 @@ public partial class FlowView
     public static readonly DependencyProperty ZoomOnDoubleClickProperty = DependencyProperty.Register(
         nameof(ZoomOnDoubleClick), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>Distance (pixels) à franchir avant qu'un node suive la souris (<c>nodeDragThreshold</c>).</summary>
+    /// <summary>Distance (pixels) to cross before a node follows the mouse (<c>nodeDragThreshold</c>).</summary>
     public static readonly DependencyProperty NodeDragThresholdProperty = DependencyProperty.Register(
         nameof(NodeDragThreshold), typeof(double), typeof(FlowView), new PropertyMetadata(1.0));
 
-    /// <summary>Distance avant que l'aperçu d'une connexion suive la souris (<c>connectionDragThreshold</c>).</summary>
+    /// <summary>Distance before the preview of a connection follows the mouse (<c>connectionDragThreshold</c>).</summary>
     public static readonly DependencyProperty ConnectionDragThresholdProperty = DependencyProperty.Register(
         nameof(ConnectionDragThreshold), typeof(double), typeof(FlowView), new PropertyMetadata(1.0));
 
-    /// <summary>Distance avant que la vue suive la souris (<c>paneDragThreshold</c>).</summary>
+    /// <summary>Distance before the view follows the mouse (<c>paneDragThreshold</c>).</summary>
     public static readonly DependencyProperty PaneDragThresholdProperty = DependencyProperty.Register(
         nameof(PaneDragThreshold), typeof(double), typeof(FlowView), new PropertyMetadata(1.0));
 
-    /// <summary>Origine des nodes (<c>nodeOrigin</c>) : (0,0) = coin haut-gauche, (0.5,0.5) = centre. Surchargée par <see cref="Node.Origin" />.</summary>
+    /// <summary>Origin of the nodes (<c>nodeOrigin</c>): (0,0) = top-left corner, (0.5,0.5) = center. Overridden by <see cref="Node.Origin" />.</summary>
     public static readonly DependencyProperty NodeOriginProperty = DependencyProperty.Register(
         nameof(NodeOrigin), typeof(XYPosition), typeof(FlowView), new PropertyMetadata(XYPosition.Zero, (d, _) =>
         {
@@ -191,21 +191,21 @@ public partial class FlowView
             f.OnNodesChanged();
         }));
 
-    /// <summary>Boutons qui déplacent la vue quand <see cref="PanOnDrag" /> est vrai ; le clic droit déplace sans ouvrir le menu contextuel.</summary>
+    /// <summary>Buttons that move the view when <see cref="PanOnDrag" /> is true; the right button pans without opening the context menu.</summary>
     public static readonly DependencyProperty PanOnDragButtonsProperty = DependencyProperty.Register(
         nameof(PanOnDragButtons), typeof(FlowMouseButtons), typeof(FlowView),
         new PropertyMetadata(FlowMouseButtons.Left | FlowMouseButtons.Middle));
 
-    /// <summary>La molette est consommée par la vue (<c>preventScrolling</c>) ; faux : elle remonte au parent (un <c>ScrollViewer</c>…).</summary>
+    /// <summary>The wheel is consumed by the view (<c>preventScrolling</c>); false: it bubbles up to the parent (a <c>ScrollViewer</c>…).</summary>
     public static readonly DependencyProperty PreventScrollingProperty = DependencyProperty.Register(
         nameof(PreventScrolling), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>Nom UI Automation des edges sans <see cref="Edge.AriaLabel" />.</summary>
+    /// <summary>UI Automation name of the edges without <see cref="Edge.AriaLabel" />.</summary>
     public static readonly DependencyProperty EdgeAriaLabelProviderProperty = DependencyProperty.Register(
         nameof(EdgeAriaLabelProvider), typeof(Func<Edge, string?>), typeof(FlowView),
         new PropertyMetadata(null, (d, _) => ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
 
-    /// <summary>Annonce aux lecteurs d'écran la sélection d'un node ou d'un edge (notification UI Automation).</summary>
+    /// <summary>Announces to screen readers the selection of a node or an edge (UI Automation notification).</summary>
     public static readonly DependencyProperty AnnounceSelectionProperty = DependencyProperty.Register(
         nameof(AnnounceSelection), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
@@ -235,7 +235,7 @@ public partial class FlowView
 
     private bool CanPanWith(FlowMouseButtons button) => PanOnDrag && PanOnDragButtons.HasFlag(button);
 
-    /// <summary>Écrit les changes appliqués dans la trace (<c>System.Diagnostics.Trace</c>) : équivalent de <c>debug</c>.</summary>
+    /// <summary>Writes the applied changes to the trace (<c>System.Diagnostics.Trace</c>): equivalent of <c>debug</c>.</summary>
     public static readonly DependencyProperty DebugProperty = DependencyProperty.Register(
         nameof(Debug), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
 
@@ -255,57 +255,57 @@ public partial class FlowView
         set => SetValue(ZIndexModeProperty, value);
     }
 
-    /// <summary>Un node sélectionné passe au premier plan (<c>elevateNodesOnSelect</c>).</summary>
+    /// <summary>A selected node comes to the foreground (<c>elevateNodesOnSelect</c>).</summary>
     public static readonly DependencyProperty ElevateNodesOnSelectProperty = DependencyProperty.Register(
         nameof(ElevateNodesOnSelect), typeof(bool), typeof(FlowView), new PropertyMetadata(true, (d, _) =>
             ((FlowView)d).OnNodesChanged()));
 
-    /// <summary>Un edge sélectionné passe devant les autres (<c>elevateEdgesOnSelect</c>).</summary>
+    /// <summary>A selected edge comes in front of the others (<c>elevateEdgesOnSelect</c>).</summary>
     public static readonly DependencyProperty ElevateEdgesOnSelectProperty = DependencyProperty.Register(
         nameof(ElevateEdgesOnSelect), typeof(bool), typeof(FlowView), new PropertyMetadata(false, (d, _) =>
             ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
 
-    /// <summary>Connecter par deux clics : un clic sur un handle, puis un clic sur un autre (<c>connectOnClick</c>).</summary>
+    /// <summary>Connect with two clicks: a click on a handle, then a click on another one (<c>connectOnClick</c>).</summary>
     public static readonly DependencyProperty ConnectOnClickProperty = DependencyProperty.Register(
         nameof(ConnectOnClick), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
     public static readonly DependencyProperty ConnectionLineTypeProperty = DependencyProperty.Register(
         nameof(ConnectionLineType), typeof(ConnectionLineType), typeof(FlowView), new PropertyMetadata(ConnectionLineType.Bezier));
 
-    /// <summary>Rendu libre de l'aperçu de connexion ; <c>DataContext</c> = <see cref="ConnectionLineContext" /> (<c>connectionLineComponent</c>).</summary>
+    /// <summary>Free rendering of the connection preview; <c>DataContext</c> = <see cref="ConnectionLineContext" /> (<c>connectionLineComponent</c>).</summary>
     public static readonly DependencyProperty ConnectionLineTemplateProperty = DependencyProperty.Register(
         nameof(ConnectionLineTemplate), typeof(DataTemplate), typeof(FlowView), new PropertyMetadata(null));
 
-    /// <summary>Portée (en pixels écran) dans laquelle on rattrape l'extrémité d'un edge pour le reconnecter (<c>reconnectRadius</c>).</summary>
+    /// <summary>Range (in screen pixels) within which the end of an edge is caught to reconnect it (<c>reconnectRadius</c>).</summary>
     public static readonly DependencyProperty ReconnectRadiusProperty = DependencyProperty.Register(
         nameof(ReconnectRadius), typeof(double), typeof(FlowView), new PropertyMetadata(24.0));
 
     /// <summary>
-    ///     Valeurs par défaut des edges créés par une connexion (<c>defaultEdgeOptions</c>) : <c>Type</c>, <c>Animated</c>,
-    ///     marqueurs, style… (<c>Id</c>, <c>Source</c>, <c>Target</c> et handles sont ignorés).
+    ///     Default values of the edges created by a connection (<c>defaultEdgeOptions</c>): <c>Type</c>, <c>Animated</c>,
+    ///     markers, style… (<c>Id</c>, <c>Source</c>, <c>Target</c> and handles are ignored).
     /// </summary>
     public static readonly DependencyProperty DefaultEdgeOptionsProperty = DependencyProperty.Register(
         nameof(DefaultEdgeOptions), typeof(Edge), typeof(FlowView), new PropertyMetadata(null));
 
-    /// <summary>Couleur par défaut des marqueurs d'edges ; <c>null</c> = couleur du trait (<c>defaultMarkerColor</c>).</summary>
+    /// <summary>Default color of the edge markers; <c>null</c> = color of the stroke (<c>defaultMarkerColor</c>).</summary>
     public static readonly DependencyProperty DefaultMarkerColorProperty = DependencyProperty.Register(
         nameof(DefaultMarkerColor), typeof(Brush), typeof(FlowView), new PropertyMetadata(null, (d, _) =>
             ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
 
-    /// <summary>Options utilisées par <see cref="FitViewOnInit" /> et le bouton de cadrage de <see cref="FlowControls" />.</summary>
+    /// <summary>Options used by <see cref="FitViewOnInit" /> and the fit button of <see cref="FlowControls" />.</summary>
     public static readonly DependencyProperty FitViewOptionsProperty = DependencyProperty.Register(
         nameof(FitViewOptions), typeof(FitViewOptions), typeof(FlowView), new PropertyMetadata(null));
 
     private static readonly DependencyPropertyKey NodesInitializedPropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(NodesInitialized), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
 
-    /// <summary>Vrai quand tous les nodes visibles ont été mesurés (<c>useNodesInitialized</c>).</summary>
+    /// <summary>True when all the visible nodes have been measured (<c>useNodesInitialized</c>).</summary>
     public static readonly DependencyProperty NodesInitializedProperty = NodesInitializedPropertyKey.DependencyProperty;
 
     private static readonly DependencyPropertyKey ConnectionStatePropertyKey = DependencyProperty.RegisterReadOnly(
         nameof(ConnectionState), typeof(FlowConnectionState), typeof(FlowView), new PropertyMetadata(null));
 
-    /// <summary>Connexion en cours (<c>useConnection</c>) ; <c>null</c> hors d'un geste de connexion.</summary>
+    /// <summary>Connection in progress (<c>useConnection</c>); <c>null</c> outside a connection gesture.</summary>
     public static readonly DependencyProperty ConnectionStateProperty = ConnectionStatePropertyKey.DependencyProperty;
 
     public bool NodesFocusable
@@ -517,15 +517,15 @@ public partial class FlowView
 
     #region Marqueurs d'interaction (noDrag / noPan / noWheel)
 
-    /// <summary>Un élément marqué (ou ses descendants) ne déclenche pas le déplacement du node (<c>noDragClassName</c>).</summary>
+    /// <summary>A marked element (or its descendants) does not start moving the node (<c>noDragClassName</c>).</summary>
     public static readonly DependencyProperty NoDragProperty = DependencyProperty.RegisterAttached(
         "NoDrag", typeof(bool), typeof(FlowView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
 
-    /// <summary>Un élément marqué ne déclenche pas le déplacement de la vue (<c>noPanClassName</c>).</summary>
+    /// <summary>A marked element does not start moving the view (<c>noPanClassName</c>).</summary>
     public static readonly DependencyProperty NoPanProperty = DependencyProperty.RegisterAttached(
         "NoPan", typeof(bool), typeof(FlowView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
 
-    /// <summary>Un élément marqué reçoit la molette sans que la vue zoome (<c>noWheelClassName</c>).</summary>
+    /// <summary>A marked element receives the wheel without the view zooming (<c>noWheelClassName</c>).</summary>
     public static readonly DependencyProperty NoWheelProperty = DependencyProperty.RegisterAttached(
         "NoWheel", typeof(bool), typeof(FlowView), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.Inherits));
 
@@ -538,15 +538,15 @@ public partial class FlowView
 
     #endregion
 
-    #region Événements (P2)
+    #region Events (P2)
 
-    /// <summary>La vue est prête : taille connue et premier rendu fait (<c>onInit</c>).</summary>
+    /// <summary>The view is ready: size known and first render done (<c>onInit</c>).</summary>
     public event EventHandler? FlowInitialized;
 
-    /// <summary>Anomalie dans les données (edge vers un node absent…) (<c>onError</c>).</summary>
+    /// <summary>Anomaly in the data (edge to a missing node…) (<c>onError</c>).</summary>
     public event EventHandler<FlowErrorEventArgs>? ErrorOccurred;
 
-    /// <summary>Suppression imminente ; peut être annulée (<c>onBeforeDelete</c>).</summary>
+    /// <summary>Imminent deletion; can be cancelled (<c>onBeforeDelete</c>).</summary>
     public event EventHandler<BeforeDeleteEventArgs>? BeforeDelete;
 
     public event EventHandler<ElementEventArgs>? NodeClick;
@@ -563,14 +563,14 @@ public partial class FlowView
     public event EventHandler<ElementEventArgs>? PaneMouseMove;
     public event EventHandler<ElementEventArgs>? PaneMouseLeave;
 
-    /// <summary>Clic droit sur la sélection (plusieurs nodes sélectionnés).</summary>
+    /// <summary>Right click on the selection (several nodes selected).</summary>
     public event EventHandler<ElementEventArgs>? SelectionContextMenuRequested;
 
     public event EventHandler<NodeDragEventArgs>? NodeDragStarted;
     public event EventHandler<NodeDragEventArgs>? NodeDragging;
     public event EventHandler<NodeDragEventArgs>? NodeDragStopped;
 
-    /// <summary>Déplacement de <b>plusieurs</b> nodes à la fois (<c>onSelectionDragStart</c>, <c>onSelectionDrag</c>, <c>onSelectionDragStop</c>).</summary>
+    /// <summary>Movement of <b>several</b> nodes at once (<c>onSelectionDragStart</c>, <c>onSelectionDrag</c>, <c>onSelectionDragStop</c>).</summary>
     public event EventHandler<NodeDragEventArgs>? SelectionDragStarted;
 
     public event EventHandler<NodeDragEventArgs>? SelectionDragging;
@@ -579,27 +579,27 @@ public partial class FlowView
     public event EventHandler<SelectionBoxEventArgs>? SelectionStarted;
     public event EventHandler<SelectionBoxEventArgs>? SelectionEnded;
 
-    /// <summary>Une extrémité d'edge a été déplacée vers un autre handle.</summary>
+    /// <summary>An end of an edge was moved to another handle.</summary>
     public event EventHandler<ReconnectEventArgs>? EdgeReconnected;
 
-    /// <summary>On rattrape l'extrémité d'un edge pour le reconnecter (<c>onReconnectStart</c>).</summary>
+    /// <summary>The end of an edge is caught to reconnect it (<c>onReconnectStart</c>).</summary>
     public event EventHandler<ElementEventArgs>? ReconnectStarted;
 
-    /// <summary>L'extrémité est relâchée, avec ou sans nouvelle connexion (<c>onReconnectEnd</c>).</summary>
+    /// <summary>The end is released, with or without a new connection (<c>onReconnectEnd</c>).</summary>
     public event EventHandler<ReconnectEndEventArgs>? ReconnectEnded;
 
     public event EventHandler<ConnectStartEventArgs>? ClickConnectStarted;
     public event EventHandler<ConnectEndEventArgs>? ClickConnectEnded;
 
-    /// <summary>Un geste (glisser, molette, transition) commence à déplacer la vue.</summary>
+    /// <summary>A gesture (drag, wheel, transition) starts moving the view.</summary>
     public event EventHandler<ViewportMoveEventArgs>? ViewportMoveStarted;
 
-    /// <summary>La vue a bougé, quelle qu'en soit la cause.</summary>
+    /// <summary>The view moved, whatever the cause.</summary>
     public event EventHandler<ViewportMoveEventArgs>? ViewportMoved;
 
     public event EventHandler<ViewportMoveEventArgs>? ViewportMoveEnded;
 
-    /// <summary>Molette tournée sur le fond (<c>onPaneScroll</c>).</summary>
+    /// <summary>Wheel turned over the background (<c>onPaneScroll</c>).</summary>
     public event EventHandler<MouseWheelEventArgs>? PaneScroll;
 
     #endregion

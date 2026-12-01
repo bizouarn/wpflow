@@ -5,9 +5,9 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddRazorComponents().AddInteractiveServerComponents();
 
 var app = builder.Build();
-// La culture suit la langue du navigateur (celle du système sinon) : le circuit en français écrit des virgules décimales.
+// The culture follows the language of the browser (that of the system otherwise): the circuit in French writes decimal commas.
 var system = CultureInfo.CurrentCulture.Name is { Length: > 0 } name ? name : "en-US";
-// Sans les réglages de l'utilisateur : un Windows en français peut garder le point décimal, le test ne prouverait rien.
+// Without the user's settings: a Windows in French may keep the decimal point, the test would prove nothing.
 var localization = new RequestLocalizationOptions { CultureInfoUseUserOverride = false }.SetDefaultCulture(system)
     .AddSupportedCultures(system, "fr-FR").AddSupportedUICultures(system, "fr-FR");
 app.UseRequestLocalization(localization);

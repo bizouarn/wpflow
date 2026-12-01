@@ -1,23 +1,23 @@
 namespace Wpflow.Core;
 
 /// <summary>
-///     Extrémités d'un edge : points d'attache et côtés des handles (en coordonnées flow). <paramref name="Edge" /> est
-///     l'edge tracé (son <c>Data</c> permet à un seul type de produire des tracés différents, et les fournisseurs intégrés
-///     y lisent <c>PathOptions</c>) ; <c>null</c> sans edge, comme pour le fil d'une connexion en cours.
+///     Ends of an edge: attachment points and sides of the handles (in flow coordinates). <paramref name="Edge" /> is
+///     the edge being drawn (its <c>Data</c> lets a single type produce different paths, and the built-in providers
+///     read <c>PathOptions</c> from it); <c>null</c> without an edge, as for the wire of a connection in progress.
 /// </summary>
 public readonly record struct EdgeGeometry(XYPosition Source, Position SourcePosition, XYPosition Target,
     Position TargetPosition, Edge? Edge = null);
 
 /// <summary>
-///     Calcule le tracé d'un type d'edge (équivalent d'une fonction <c>getXxxPath</c> de xyflow).
-///     Implémentez-la pour créer un type d'edge personnalisé (<c>Edge.Type</c>).
+///     Computes the path of an edge type (equivalent of a <c>getXxxPath</c> function of xyflow).
+///     Implement it to create a custom edge type (<c>Edge.Type</c>).
 /// </summary>
 public interface IEdgePathProvider
 {
     EdgePath GetPath(EdgeGeometry geometry);
 }
 
-/// <summary>Fournisseur défini par un délégué.</summary>
+/// <summary>Provider defined by a delegate.</summary>
 public sealed class DelegateEdgePathProvider(Func<EdgeGeometry, EdgePath> getPath) : IEdgePathProvider
 {
     public EdgePath GetPath(EdgeGeometry geometry) => getPath(geometry);
@@ -43,7 +43,7 @@ public static class EdgePathProviders
     private static readonly IEdgePathProvider SimpleBezierProvider =
         new DelegateEdgePathProvider(g => EdgePaths.SimpleBezier(g.Source, g.SourcePosition, g.Target, g.TargetPosition));
 
-    /// <summary>Fournisseur d'un type intégré (<c>straight</c>, <c>step</c>, <c>smoothstep</c>) ; tout autre nom donne le bézier par défaut.</summary>
+    /// <summary>Provider of a built-in type (<c>straight</c>, <c>step</c>, <c>smoothstep</c>); any other name gives the default bezier.</summary>
     public static IEdgePathProvider ForType(string type) => type switch
     {
         "straight" => StraightProvider,
@@ -53,6 +53,6 @@ public static class EdgePathProviders
         _ => BezierProvider
     };
 
-    /// <summary>Vrai pour les types dont le tracé est fourni par la bibliothèque.</summary>
+    /// <summary>True for the types whose path is provided by the library.</summary>
     public static bool IsBuiltIn(string type) => type is "default" or "straight" or "step" or "smoothstep" or "simplebezier";
 }

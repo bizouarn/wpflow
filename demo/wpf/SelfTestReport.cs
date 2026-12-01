@@ -4,9 +4,9 @@ using System.Windows;
 namespace demo;
 
 /// <summary>
-///     Journal d'un auto-test et code de sortie du processus : 0 seulement si au moins une ligne est écrite et qu'aucune ne
-///     commence par <c>ECHEC</c>, <c>ERROR</c> ou <c>WATCHDOG</c>. Un délai dépassé tue le processus (code 2), même si le
-///     thread d'interface est bloqué. Le journal est écrit au fil de l'eau, donc lisible après un arrêt brutal.
+///     Log of a self-test and exit code of the process: 0 only if at least one line is written and none of them
+///     starts with <c>FAIL</c>, <c>ERROR</c> or <c>WATCHDOG</c>. An exceeded timeout kills the process (code 2), even if the
+///     interface thread is blocked. The log is written as it goes, so it can be read after an abrupt stop.
 /// </summary>
 internal sealed class SelfTestReport
 {
@@ -27,21 +27,21 @@ internal sealed class SelfTestReport
         lock (_gate)
         {
             _lines++;
-            _failed |= line.StartsWith("ECHEC") || line.StartsWith("ERROR") || line.StartsWith("WATCHDOG");
+            _failed |= line.StartsWith("FAIL") || line.StartsWith("ERROR") || line.StartsWith("WATCHDOG");
             File.AppendAllText(_path, line + Environment.NewLine);
         }
     }
 
-    /// <summary>Exécute le scénario, puis <paramref name="after" /> (capture d'écran) et ferme l'application avec le code de sortie.</summary>
+    /// <summary>Runs the scenario, then <paramref name="after" /> (screenshot) and closes the application with the exit code.</summary>
     public static async Task Run(Window window, string logPath, TimeSpan timeout, Func<Action<string>, Task> scenario, Action? after = null)
     {
         var report = new SelfTestReport(logPath);
-        // La souris réelle ne doit atteindre que la fenêtre testée.
+        // The real mouse must only reach the tested window.
         window.Topmost = true;
         window.Activate();
         using var watchdog = new Timer(_ =>
         {
-            report.Log($"WATCHDOG: délai de {timeout.TotalSeconds:0} s dépassé, arrêt forcé");
+            report.Log($"WATCHDOG: timeout of {timeout.TotalSeconds:0} s exceeded, forced stop");
             Environment.Exit(2);
         }, null, timeout, Timeout.InfiniteTimeSpan);
 
@@ -60,7 +60,7 @@ internal sealed class SelfTestReport
         Application.Current.Shutdown(code);
     }
 
-    /// <summary>La ligne d'une vérification.</summary>
+    /// <summary>The line of a check.</summary>
     public static string Line(string name, bool ok, string detail = "") =>
-        $"{(ok ? "OK    " : "ECHEC ")} {name}{(detail.Length > 0 ? " — " + detail : "")}";
+        $"{(ok ? "OK    " : "FAIL  ")} {name}{(detail.Length > 0 ? " — " + detail : "")}";
 }

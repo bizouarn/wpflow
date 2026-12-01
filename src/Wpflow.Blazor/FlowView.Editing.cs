@@ -4,7 +4,7 @@ using Microsoft.JSInterop;
 
 namespace Wpflow.Blazor;
 
-/// <summary>Changes, sélection, suppression, presse-papier, historique et clavier.</summary>
+/// <summary>Changes, selection, deletion, clipboard, history and keyboard.</summary>
 public partial class FlowView
 {
     private GraphHistory? _history;
@@ -25,7 +25,7 @@ public partial class FlowView
         _forceLayer = true;
         Nodes = Changes.Apply(changes, Nodes);
         RebuildIndex();
-        _nodeSource?.WriteBack(changes); // un ViewModel qui ajuste ou refuse une valeur est relu
+        _nodeSource?.WriteBack(changes); // a ViewModel that adjusts or refuses a value is read back
         await NodesChanged.InvokeAsync(Nodes);
         if (changes.Any(c => c is NodeSelectChange or NodeRemoveChange or NodeAddChange or NodeReplaceChange)) await AfterSelectionMaybeChanged();
     }
@@ -43,7 +43,7 @@ public partial class FlowView
         if (changes.Any(c => c is EdgeSelectChange or EdgeRemoveChange or EdgeAddChange or EdgeReplaceChange)) await AfterSelectionMaybeChanged();
     }
 
-    // ---------- Sélection ----------
+    // ---------- Selection ----------
 
     public IReadOnlyList<Node> SelectedNodes => Nodes.Where(n => n.Selected).ToList();
 
@@ -58,37 +58,37 @@ public partial class FlowView
         if (AnnounceSelection)
             _announce = (nodes.Count, edges.Count) switch
             {
-                (0, 0) => hadSelection ? "Sélection effacée" : null,
+                (0, 0) => hadSelection ? "Selection cleared" : null,
                 (1, 0) => SelectionOps.AnnounceNode(nodes[0], NodeAriaLabelProvider),
                 (0, 1) => SelectionOps.AnnounceEdge(edges[0], EdgeAriaLabelProvider),
-                _ => $"{nodes.Count + edges.Count} éléments sélectionnés"
+                _ => $"{nodes.Count + edges.Count} elements selected"
             };
         await OnSelectionChange.InvokeAsync(new SelectionChangeArgs(nodes, edges));
         await ReportBoundSelection();
     }
 
     /// <summary>
-    ///     Sélectionne uniquement ce node et/ou cet edge ; <c>null</c>, <c>null</c> efface la sélection. Sans
-    ///     <see cref="ElementsSelectable" />, on ne peut que désélectionner.
+    ///     Selects only this node and/or this edge; <c>null</c>, <c>null</c> clears the selection. Without
+    ///     <see cref="ElementsSelectable" />, one can only deselect.
     /// </summary>
     public Task SelectOnly(string? nodeId, string? edgeId) =>
         SelectElements(nodeId == null ? [] : [nodeId], edgeId == null ? [] : [edgeId], false);
 
     public Task ClearSelection() => SelectOnly(null, null);
 
-    /// <summary>Sélectionne tous les nodes et tous les edges, comme en WPF.</summary>
+    /// <summary>Selects all the nodes and all the edges, as in WPF.</summary>
     public Task SelectAll() =>
         CanSelect ? SelectElements(Nodes.Select(n => n.Id), Edges.Select(e => e.Id), false) : Task.CompletedTask;
 
     // ---------- Suppression ----------
 
-    /// <summary>Supprime les nodes et edges sélectionnés (et les edges reliés aux nodes supprimés).</summary>
+    /// <summary>Deletes the selected nodes and edges (and the edges connected to the deleted nodes).</summary>
     public Task<bool> DeleteSelected() =>
         DeleteElements(Nodes.Where(n => n.Selected).Select(n => n.Id), Edges.Where(e => e.Selected).Select(e => e.Id));
 
     /// <summary>
-    ///     Supprime des éléments (<c>deleteElements</c>) : les nodes non supprimables sont ignorés, les descendants et les
-    ///     edges reliés suivent. <see cref="OnBeforeDelete" /> peut refuser. Renvoie vrai si quelque chose a été supprimé.
+    ///     Deletes elements (<c>deleteElements</c>): non-deletable nodes are ignored, the descendants and the
+    ///     connected edges follow. <see cref="OnBeforeDelete" /> can refuse. Returns true if something was deleted.
     /// </summary>
     public async Task<bool> DeleteElements(IEnumerable<string>? nodeIds, IEnumerable<string>? edgeIds = null)
     {
@@ -101,14 +101,14 @@ public partial class FlowView
         PushHistory();
         await ApplyEdgeChanges(edges.Select(e => (EdgeChange)new EdgeRemoveChange(e.Id)).ToList());
         await ApplyNodeChanges(nodeSet.Select(id => (NodeChange)new NodeRemoveChange(id)).ToList());
-        // Mode contrôlé : pendant un évènement du navigateur, Blazor diffère le rendu du parent ; on le laisse arriver,
-        // pour que la nouvelle sélection soit annoncée avant OnDelete, comme en WPF.
+        // Controlled mode: during a browser event, Blazor defers the render of the parent; we let it happen,
+        // so that the new selection is announced before OnDelete, as in WPF.
         if (!AutoApplyChanges) await Task.Yield();
         await OnDelete.InvokeAsync(request);
         return true;
     }
 
-    // ---------- Ajout et mise à jour ----------
+    // ---------- Addition and update ----------
 
     public Task AddNodes(IEnumerable<Node> nodes) => ApplyNodeChanges(nodes.Select(n => (NodeChange)new NodeAddChange(n)).ToList());
 
@@ -135,7 +135,7 @@ public partial class FlowView
 
     // ---------- Presse-papier ----------
 
-    /// <summary>Copie la sélection (nodes, descendants, edges internes) dans le presse-papier du composant.</summary>
+    /// <summary>Copies the selection (nodes, descendants, internal edges) into the component's clipboard.</summary>
     public bool Copy()
     {
         _clipboard = GraphClipboard.Copy(Nodes, Edges);
@@ -149,7 +149,7 @@ public partial class FlowView
         return await DeleteSelected();
     }
 
-    /// <summary>Colle le presse-papier : copies sélectionnées, décalées de 20 px à chaque collage.</summary>
+    /// <summary>Pastes the clipboard: selected copies, offset by 20 px at each paste.</summary>
     public async Task<bool> Paste()
     {
         if (_clipboard == null || IsLocked) return false;
@@ -170,16 +170,16 @@ public partial class FlowView
 
     public bool CanRedo => History?.CanRedo ?? _history?.CanRedo == true;
 
-    /// <summary>Enregistre l'état courant avant une modification annulable.</summary>
+    /// <summary>Records the current state before a undoable change.</summary>
     private void PushHistory()
     {
-        if (History is { } own) // l'historique de l'application mémorise ce qu'il veut
+        if (History is { } own) // the application's history records what it wants
         {
             own.Checkpoint();
             return;
         }
 
-        if (!HistoryEnabled || !AutoApplyChanges) return; // en mode contrôlé, l'historique appartient à l'application
+        if (!HistoryEnabled || !AutoApplyChanges) return; // in controlled mode, the history belongs to the application
         (_history ??= new GraphHistory(HistoryLimit)).Push(Nodes, Edges);
     }
 
@@ -220,7 +220,7 @@ public partial class FlowView
         StateHasChanged();
     }
 
-    /// <summary>Vide l'historique (après un chargement, par exemple).</summary>
+    /// <summary>Clears the history (after a load, for example).</summary>
     public void ClearHistory()
     {
         _history?.Clear();
@@ -230,7 +230,7 @@ public partial class FlowView
 
     private bool _keyFromField;
 
-    /// <summary>Le pont JS dit, juste avant chaque touche, si elle vient d'un champ de saisie du graphe.</summary>
+    /// <summary>The JS bridge says, just before each key, whether it comes from an input field of the graph.</summary>
     [JSInvokable]
     public Task OnKeyOrigin(bool inField)
     {
@@ -240,12 +240,12 @@ public partial class FlowView
 
     private async Task OnKeyDown(KeyboardEventArgs e)
     {
-        if (_keyFromField) return; // la touche appartient au champ : ni suppression, ni annulation, ni déplacement
+        if (_keyFromField) return; // the key belongs to the field: no deletion, no undo, no movement
         _tabbed = e.Key == "Tab";
         if (e.Key == " " && PanActivationKey == "Space")
         {
             _space = true;
-            // Maintenir Espace répète la touche : le dessin n'est pas refait (une sélection au clavier le signale par ses changes).
+            // Holding Space repeats the key: the drawing is not redone (a keyboard selection reports it through its changes).
             _keepsNextRender = true;
         }
         var ctrl = e.CtrlKey || e.MetaKey;
@@ -337,18 +337,18 @@ public partial class FlowView
     internal async Task NodeFocused(Node n)
     {
         _focusedNode = n.Id;
-        if (!AutoPanOnNodeFocus || !_tabbed) return; // un clic donne aussi le focus : la vue ne doit pas bouger
+        if (!AutoPanOnNodeFocus || !_tabbed) return; // a click also gives focus: the view must not move
         _tabbed = false;
         await EnsureVisible(n.Id);
     }
 
     private void EdgeFocused(Edge e) => _focusedEdge = e.Id;
 
-    // ---------- Double-clic, menu contextuel, survol, dépôt ----------
+    // ---------- Double-click, context menu, hover, drop ----------
 
     internal async Task NodeDoubleClick(Node n, MouseEventArgs e)
     {
-        if (_lastPressUntracked) return; // double-clic dans un contrôle du node : il est à lui, comme en WPF
+        if (_lastPressUntracked) return; // double-click in a control of the node: it belongs to it, as in WPF
         await OnNodeDoubleClick.InvokeAsync(NodeArgs(n, MakePointer(Rel(e.ClientX, e.ClientY), e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey)));
         await ReleaseHeldClick();
     }
@@ -360,8 +360,8 @@ public partial class FlowView
         await ReleaseHeldClick();
     }
 
-    // En WPF, un double-clic donne : clic, double-clic, clic. Le navigateur envoie son « dblclick » après le second clic :
-    // celui-ci est retenu jusque-là.
+    // In WPF, a double-click gives: click, double-click, click. The browser sends its "dblclick" after the second click:
+    // the latter is held until then.
     private Func<Task>? _heldClick;
 
     private Task RaiseClick(Func<Task> click, bool awaitsDoubleClick)
@@ -372,7 +372,7 @@ public partial class FlowView
         return Task.CompletedTask;
     }
 
-    // Un élément du modèle peut arrêter le « dblclick » : le clic retenu ne doit pas être perdu.
+    // An element of the model can stop the "dblclick": the held click must not be lost.
     private async Task ReleaseUnlessDoubleClicked(Func<Task> click)
     {
         await Task.Delay(500);
@@ -388,16 +388,16 @@ public partial class FlowView
 
     private async Task PaneDoubleClick(MouseEventArgs e)
     {
-        if (!ZoomOnDoubleClick || _lastPressUntracked) return; // ni sur un panneau, ni sur un bouton posé sur le graphe
+        if (!ZoomOnDoubleClick || _lastPressUntracked) return; // neither on a panel, nor on a button placed over the graph
         var p = Rel(e.ClientX, e.ClientY);
         await AnimateTo(ViewportMath.ZoomAt(Viewport, p, Viewport.Zoom * 2, MinZoom, MaxZoom), TimeSpan.FromMilliseconds(200));
     }
 
     internal async Task NodeContextMenu(Node n, MouseEventArgs e)
     {
-        if (_rightDragged) return; // le bouton droit vient de déplacer la vue : ce n'est pas un clic droit
+        if (_rightDragged) return; // the right button just moved the view: this is not a right click
         var pointer = MakePointer(Rel(e.ClientX, e.ClientY), e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey);
-        // Comme en WPF : le menu de la sélection, puis celui du node visé.
+        // As in WPF: the selection's menu, then the one of the targeted node.
         var args = NodeArgs(n, pointer);
         if (n.Selected && Nodes.Count(x => x.Selected) > 1) await OnSelectionContextMenu.InvokeAsync(new PaneEventArgs(pointer));
         await OnNodeContextMenu.InvokeAsync(args);
@@ -415,9 +415,9 @@ public partial class FlowView
         await OnPaneContextMenu.InvokeAsync(new PaneEventArgs(MakePointer(Rel(e.ClientX, e.ClientY), e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey)));
     }
 
-    // Survol. Comme en WPF, le « fond » est ce qui n'est ni un node ni un edge : le navigateur, lui, ne quitte pas le
-    // conteneur quand le pointeur passe sur un de ses enfants. L'élément survolé est donc suivi ici.
-    private string? _hoverElement; // « n:id » ou « e:id » ; null sur le fond
+    // Hover. As in WPF, the "background" is what is neither a node nor an edge: the browser, for its part, does not leave the
+    // container when the pointer moves onto one of its children. The hovered element is therefore tracked here.
+    private string? _hoverElement; // "n:id" or "e:id"; null on the background
     private bool _paneHovered;
 
     private bool PaneHoverWanted => OnPaneMouseEnter.HasDelegate || OnPaneMouseLeave.HasDelegate || OnPaneMouseMove.HasDelegate;
@@ -472,8 +472,8 @@ public partial class FlowView
         })
         : default;
 
-    // Un survol ne change rien au dessin : ni le rendu qui suit son évènement, ni celui d'un parent qui l'écoute. Ce que le
-    // survol change pour de bon (fil d'une connexion par clics, données, modèles redéclarés) est signalé comme ailleurs.
+    // A hover changes nothing in the drawing: neither the render that follows its event, nor that of a parent that listens to it. What the
+    // hover really changes (wire of a click-to-connect, data, redeclared templates) is reported as elsewhere.
     private EventCallback<PointerEventArgs> Cb(Func<PointerEventArgs, Task> f) => EventCallback.Factory.Create<PointerEventArgs>(this,
         async e =>
         {

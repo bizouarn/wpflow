@@ -1,43 +1,43 @@
-// Pont JS de Wpflow.Blazor : mesure des nodes et des handles, molette, suivi du pointeur pendant un geste,
-// pincement tactile, touches du navigateur à neutraliser, export d'image. Tout le reste (état, gestes, rendu) est en C#.
+// JS bridge of Wpflow.Blazor: measurement of the nodes and the handles, wheel, pointer tracking during a gesture,
+// touch pinch, browser keys to neutralize, image export. Everything else (state, gestures, rendering) is in C#.
 
 const roots = new WeakMap();
 
-// Contrôles HTML d'un node : un appui dessus ne démarre pas de geste (le node est seulement sélectionné).
+// HTML controls of a node: a press on them does not start a gesture (the node is only selected).
 const INTERACTIVE = 'input,textarea,select,button,a,[contenteditable="true"]';
-// Panneaux et barres d'outils posés sur le graphe : un appui dessus ne concerne pas le graphe.
+// Panels and toolbars placed on the graph: a press on them does not concern the graph.
 const OVERLAY = '.wf-panel,.wf-toolbar,.wf-selection-toolbar';
 const TEXT_INPUT ='input,textarea,select,[contenteditable="true"]';
-// Déplacement (px) au-delà duquel le pointeur est capturé ; en deçà, c'est un clic ou un double-clic.
+// Movement (px) beyond which the pointer is captured; below it, it is a click or a double-click.
 const CAPTURE_DISTANCE = 4;
 
 export function attach(root, dotnet) {
     const s = {
         root, dotnet,
-        nodes: new Map(),      // id -> élément
-        pending: new Set(),    // ids à remesurer
-        soft: new Set(),       // parmi eux, ceux dont seul le contenu a changé : envoyés si la mesure diffère
-        sent: new Map(),       // id -> dernière mesure envoyée (texte)
-        mutations: new Map(),  // id -> observateur du contenu du node
+        nodes: new Map(),      // id -> element
+        pending: new Set(),    // ids to measure again
+        soft: new Set(),       // among them, those whose only the content changed: sent if the measurement differs
+        sent: new Map(),       // id -> last measurement sent (text)
+        mutations: new Map(),  // id -> observer of the node's content
         raf: 0,
         rect: null,
-        scale: [1, 1], // échelle imposée par les parents
+        scale: [1, 1], // scale imposed by the parents
         pointerId: null,
         moveRaf: 0,
         lastMove: null,
-        pointers: new Map(),   // pointeurs enfoncés (pincement)
+        pointers: new Map(),   // pressed pointers (pinch)
         pinch: null,
         options: { preventScrolling: true, pinch: true, zoomOnScroll: true, panOnScroll: false }
     };
     roots.set(root, s);
-    // Un seul signal retire tous les écouteurs à la fois (detach).
+    // A single signal removes all the listeners at once (detach).
     s.listeners = new AbortController();
     const listen = (target, type, handler, options = {}) =>
         target.addEventListener(type, handler, { ...options, signal: s.listeners.signal });
 
-    // Position à l'écran et taille de mise en page : un parent en `transform: scale()` change la première, pas la seconde.
+    // On-screen position and layout size: a parent in `transform: scale()` changes the first, not the second.
     const sendRect = (force) => {
-        if (!root.isConnected) return; // retirée de la page (navigation) : la vue .NET peut déjà être détruite
+        if (!root.isConnected) return; // removed from the page (navigation): the .NET view may already be destroyed
         const r = root.getBoundingClientRect();
         const scaleX = ancestorScale(r.width, root.offsetWidth), scaleY = ancestorScale(r.height, root.offsetHeight);
         const next = [r.left, r.top, r.width / scaleX, r.height / scaleY];
@@ -65,21 +65,21 @@ export function attach(root, dotnet) {
     const onScroll = () => sendRect(false);
     listen(window, 'scroll', onScroll, { capture: true });
     listen(window, 'resize', onScroll);
-    // La vue peut se déplacer sans changer de taille (contenu inséré au-dessus, parent transformé) : sa position est relue
-    // quand le pointeur y revient et pendant un glisser-déposer, avant les évènements de Blazor, qui s'en servent.
+    // The view can move without changing size (content inserted above, transformed parent): its position is read again
+    // when the pointer comes back to it and during a drag and drop, before the Blazor events, which use it.
     for (const type of ['pointerenter', 'dragenter', 'drop']) listen(root, type, onScroll, { capture: true });
 
-    // Molette : écoutée ici car preventDefault doit être appelé par un écouteur non passif.
+    // Wheel: listened to here because preventDefault must be called by a non-passive listener.
     const onWheel = (e) => {
         if (e.target.closest && e.target.closest('.nowheel')) {
-            // La molette sert à l'élément (minimap « zoomable ») : la page ne défile pas. Les écouteurs « wheel » de
-            // Blazor sont passifs, son « preventDefault » y resterait sans effet.
+            // The wheel serves the element (minimap "zoomable"): the page does not scroll. The "wheel" listeners of
+            // Blazor are passive, its "preventDefault" would have no effect there.
             if (e.target.closest('[data-wf-wheel]')) e.preventDefault();
             return;
         }
         const zoomKey = e.ctrlKey || e.metaKey;
         const handled = s.options.zoomOnScroll || s.options.panOnScroll || zoomKey;
-        if (!handled && !s.options.preventScrolling) { // la page défile ; l'application en est tout de même prévenue
+        if (!handled && !s.options.preventScrolling) { // the page scrolls; the application is nevertheless notified
             if (s.options.paneScroll) dotnet.invokeMethodAsync('OnWheel', e.clientX, e.clientY, e.deltaX, e.deltaY, e.ctrlKey, e.shiftKey, e.metaKey, e.deltaMode);
             return;
         }
@@ -89,8 +89,8 @@ export function attach(root, dotnet) {
     };
     listen(root, 'wheel', onWheel, { passive: false });
 
-    // L'élément qui a le focus peut disparaître (node supprimé au clavier ou par sa barre d'outils) : le navigateur le rend
-    // alors à la page, et Ctrl+Z ne parviendrait plus à la vue. La racine le reprend.
+    // The element that has the focus may disappear (node deleted with the keyboard or by its toolbar): the browser gives it
+    // then back to the page, and Ctrl+Z would no longer reach the view. The root takes it back.
     let focused = null;
     listen(root, 'focusin', (e) => { focused = e.target; });
     listen(window, 'pointerdown', (e) => { if (!root.contains(e.target)) focused = null; }, { capture: true });
@@ -102,25 +102,25 @@ export function attach(root, dotnet) {
     });
     s.focus.observe(root, { childList: true, subtree: true });
 
-    // Dépôt : sans « dragover » annulé, le navigateur ne lève jamais « drop ». Fait ici : l'attribut preventDefault de
-    // Blazor reste sans effet quand aucun gestionnaire n'écoute cet évènement, et en écouter un enverrait un message
-    // par mouvement sur Blazor Server.
+    // Drop: without a cancelled "dragover", the browser never raises "drop". Done here: the preventDefault attribute of
+    // Blazor has no effect when no handler listens to this event, and listening to one would send a message
+    // per movement to Blazor Server.
     const allowDrop = (e) => e.preventDefault();
     listen(root, 'dragenter', allowDrop);
     listen(root, 'dragover', allowDrop);
-    listen(root, 'drop', allowDrop); // le navigateur n'ouvre pas ce qui est déposé
+    listen(root, 'drop', allowDrop); // the browser does not open what is dropped
 
-    // Début de geste : tourne avant le dispatcher d'évènements de Blazor (plus haut dans l'arbre).
+    // Start of a gesture: runs before Blazor's event dispatcher (higher in the tree).
     const onDown = (e) => {
-        flushLostRelease(); // un nouvel appui ne doit pas précéder la fin du geste précédent
+        flushLostRelease(); // a new press must not precede the end of the previous gesture
         s.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (s.pointers.size >= 2 && s.options.pinch) {
-            // Un second doigt : le geste en cours est annulé, on passe en pincement.
+            // A second finger: the gesture in progress is cancelled, we switch to pinch.
             e.stopPropagation();
             if (s.pointerId !== null) {
                 const id = s.pointerId;
                 s.pointerId = null;
-                try { root.releasePointerCapture(id); } catch { /* déjà relâché */ }
+                try { root.releasePointerCapture(id); } catch { /* already released */ }
                 dotnet.invokeMethodAsync('OnPointerUp', e.clientX, e.clientY, false, true);
             }
             startPinch(s);
@@ -137,17 +137,17 @@ export function attach(root, dotnet) {
             const h = nodeEl.dataset.dragHandle;
             const sel = /^[.#\[]/.test(h) ? h : '.' + h;
             let inside = false;
-            try { inside = !!closest(sel) && nodeEl.contains(closest(sel)); } catch { /* sélecteur invalide */ }
-            if (!inside) flags |= 8; // hors de la zone de saisie : le node reste en place, le glisser déplace la vue
+            try { inside = !!closest(sel) && nodeEl.contains(closest(sel)); } catch { /* invalid selector */ }
+            if (!inside) flags |= 8; // outside the drag handle area: the node stays in place, dragging moves the view
         }
         if (closest('.nopan')) flags |= 2;
-        // Contrôle HTML, panneau ou barre d'outils : l'appui n'est pas un geste du graphe (ni clic sur le fond, ni zoom).
+        // HTML control, panel or toolbar: the press is not a graph gesture (neither a click on the background, nor a zoom).
         if (closest(INTERACTIVE) || closest(OVERLAY)) flags |= 4;
-        // Toujours envoyé : les drapeaux de l'appui précédent ne doivent pas rester en mémoire.
+        // Always sent: the flags of the previous press must not stay in memory.
         dotnet.invokeMethodAsync('OnPressInfo', flags);
-        // Toujours envoyé pour un node (même vide) : l'appui précédent ne doit pas rester en mémoire.
+        // Always sent for a node (even an empty one): the previous press must not stay in memory.
         if (nodeEl) dotnet.invokeMethodAsync('OnPressData', nodeEl.dataset.nodeId, targetData(t, nodeEl));
-        if (flags & 4) return; // contrôle HTML : le geste n'est pas suivi, il garde son comportement
+        if (flags & 4) return; // HTML control: the gesture is not followed, it keeps its behavior
 
         if (s.pointerId !== null) return;
         sendRect(false);
@@ -163,18 +163,18 @@ export function attach(root, dotnet) {
         if (p) { p.x = e.clientX; p.y = e.clientY; }
         if (s.pinch) { movePinch(s); return; }
         if (e.pointerId !== s.pointerId) return;
-        // Le bouton n'est plus enfoncé sans qu'aucun relâchement soit arrivé (boîte de dialogue, autre application) :
-        // le geste est abandonné, sinon il suivrait la souris jusqu'au clic suivant.
+        // The button is no longer pressed without any release having arrived (dialog box, other application):
+        // the gesture is abandoned, otherwise it would follow the mouse until the next click.
         if (e.pointerType !== 'touch' && (e.buttons & s.buttonMask) === 0) {
             s.pointers.delete(e.pointerId);
             finish(e, true);
             return;
         }
-        // La capture redirige click et dblclick vers la racine : on ne la prend qu'une fois le pointeur réellement
-        // déplacé, pour qu'un clic ou un double-clic atteigne le node ou l'edge visé.
+        // The capture redirects click and dblclick to the root: it is only taken once the pointer has really
+        // moved, so that a click or a double-click reaches the targeted node or edge.
         if (!s.captured && Math.hypot(e.clientX - s.downX, e.clientY - s.downY) > CAPTURE_DISTANCE) {
             s.captured = true;
-            try { root.setPointerCapture(e.pointerId); } catch { /* pointeur déjà relâché */ }
+            try { root.setPointerCapture(e.pointerId); } catch { /* pointer already released */ }
         }
         s.lastMove = e;
         if (s.moveRaf) return;
@@ -183,7 +183,7 @@ export function attach(root, dotnet) {
             if (s.pointerId !== null) sendMove();
         });
     };
-    // Un seul mouvement par image est transmis : le dernier.
+    // Only one movement per frame is sent: the last one.
     const sendMove = () => {
         const m = s.lastMove;
         if (m) dotnet.invokeMethodAsync('OnPointerMove', m.clientX, m.clientY, m.shiftKey, m.ctrlKey || m.metaKey);
@@ -194,13 +194,13 @@ export function attach(root, dotnet) {
         if (e.pointerId !== s.pointerId) return;
         finish(e, e.type === 'pointercancel');
     };
-    // Connexion Blazor Server coupée : le relâchement se perd sans que la promesse échoue, et le geste resterait en cours
-    // côté serveur. Tant que .NET ne l'a pas pris en compte, la fin du geste est redemandée ; sans effet s'il l'a reçu.
+    // Blazor Server connection cut: the release is lost without the promise failing, and the gesture would remain in progress
+    // on the server side. Until .NET has taken it into account, the end of the gesture is requested again; no effect if it received it.
     const flushLostRelease = () => {
         if (!s.release) return;
         const release = s.release;
         const done = () => { if (s.release === release) forgetRelease(); };
-        dotnet.invokeMethodAsync('OnGestureLost').then(done, () => { /* toujours coupé : nouvel essai plus tard */ });
+        dotnet.invokeMethodAsync('OnGestureLost').then(done, () => { /* still cut: retry later */ });
     };
     const forgetRelease = () => {
         clearInterval(s.release?.timer);
@@ -212,28 +212,28 @@ export function attach(root, dotnet) {
         s.release = release;
         let tries = 0;
         release.timer = setInterval(() => { if (++tries > 90) forgetRelease(); else flushLostRelease(); }, 2000);
-        // Seule une réponse efface la demande ; un rejet (connexion coupée, exception de l'application) reste signalé.
+        // Only a response clears the request; a rejection (connection cut, application exception) remains reported.
         call.then(() => { if (s.release === release) forgetRelease(); });
     };
     const finish = (e, cancelled) => {
         s.pointerId = null;
-        // Le mouvement encore en attente d'une image part avant le relâchement : sur une page chargée, le geste s'arrêterait
-        // sinon avant la souris (node ou vue en retrait, connexion perdue).
+        // The movement still pending for a frame is sent before the release: on a loaded page, the gesture would stop
+        // otherwise before the mouse (node or view lagging behind, connection lost).
         if (s.moveRaf) { cancelAnimationFrame(s.moveRaf); s.moveRaf = 0; sendMove(); }
-        try { root.releasePointerCapture(e.pointerId); } catch { /* ignoré */ }
+        try { root.releasePointerCapture(e.pointerId); } catch { /* ignored */ }
         awaitRelease(dotnet.invokeMethodAsync('OnPointerUp', e.clientX, e.clientY, e.shiftKey, cancelled));
     };
     listen(root, 'pointerdown', onDown);
-    // Seul « mousedown » porte le nombre de clics ; il suit « pointerdown », donc arrive après l'appui dans la vue.
+    // Only "mousedown" carries the click count; it follows "pointerdown", so it arrives after the press in the view.
     listen(root, 'mousedown', (e) => { if (e.button === 0 && e.detail === 2) dotnet.invokeMethodAsync('OnSecondPress'); }, { capture: true });
-    // Suite du geste suivie sur la fenêtre : sans capture, le pointeur peut quitter la vue avant le premier mouvement.
+    // Rest of the gesture followed on the window: without capture, the pointer may leave the view before the first movement.
     listen(window, 'pointermove', onMove, { capture: true });
     listen(window, 'pointerup', onUp, { capture: true });
     listen(window, 'pointercancel', onUp, { capture: true });
 
-    // Clavier : les saisies dans un champ ne sont pas traitées par le graphe ; les touches du graphe n'agissent pas sur la page.
-    // La propagation n'est pas arrêtée : Blazor délègue les évènements plus haut dans l'arbre, et les @onkeydown de
-    // l'application sur ses propres champs ne se déclencheraient jamais. La vue est prévenue avant son propre @onkeydown.
+    // Keyboard: input typed in a field is not processed by the graph; the graph's keys do not act on the page.
+    // Propagation is not stopped: Blazor delegates the events higher in the tree, and the @onkeydown of
+    // the application on its own fields would never fire. The view is notified before its own @onkeydown.
     const onKey = (e) => {
         const inField = !!(e.target.closest && e.target.closest(TEXT_INPUT));
         dotnet.invokeMethodAsync('OnKeyOrigin', inField);
@@ -247,7 +247,7 @@ export function attach(root, dotnet) {
     sendRect(true);
 }
 
-/** L'échelle d'un axe : `offsetWidth` est arrondi au pixel et ignore les transformations. */
+/** The scale of an axis: `offsetWidth` is rounded to the pixel and ignores transformations. */
 function ancestorScale(shown, layout) {
     return !shown || !layout || Math.abs(shown - layout) <= 1 ? 1 : shown / layout;
 }
@@ -269,7 +269,7 @@ export function detach(root) {
     roots.delete(root);
 }
 
-/** Les attributs data-* de l'élément pressé et de ses parents dans le node (node exclu) ; le plus proche l'emporte. */
+/** The data-* attributes of the pressed element and of its parents within the node (node excluded); the closest one wins. */
 function targetData(target, nodeEl) {
     const data = {};
     for (let el = target; el && el !== nodeEl; el = el.parentElement) {
@@ -313,8 +313,8 @@ export function observeNode(root, id) {
     queue(s, id);
 }
 
-// Des handles peuvent être ajoutés, retirés ou déplacés sans que la taille du node change (colonnes réordonnées) :
-// le ResizeObserver ne le voit pas. Le style et les classes du node lui-même (déplacement, sélection) sont ignorés.
+// Handles can be added, removed or moved without the size of the node changing (reordered columns):
+// the ResizeObserver does not see it. The style and classes of the node itself (movement, selection) are ignored.
 function watchContent(s, id, el) {
     s.mutations.get(id)?.disconnect();
     const observer = new MutationObserver(records => {
@@ -339,7 +339,7 @@ export function unobserveNode(root, id) {
     s.sent.delete(id);
 }
 
-/** Force une nouvelle mesure (handles ajoutés ou déplacés sans changement de taille du node). */
+/** Forces a new measurement (handles added or moved without a size change of the node). */
 export function remeasure(root, id) {
     const s = roots.get(root);
     if (s) queue(s, id);
@@ -368,18 +368,18 @@ function queue(s, id, contentOnly = false) {
         s.soft.clear();
         const series = messages(batch);
         series.forEach((message, i) => {
-            // « more » : la vue attend le dernier message pour appliquer toutes les mesures d'un coup.
+            // "more": the view waits for the last message to apply all the measurements at once.
             if (i < series.length - 1) for (const node of message) node.more = true;
             s.dotnet.invokeMethodAsync('OnMeasured', message);
         });
     });
 }
 
-// Blazor Server refuse un message de plus de 32 Ko (réglage par défaut de SignalR) et coupe alors le circuit : quelques
-// dizaines de nodes à plusieurs handles suffisent. La marge couvre l'enveloppe et les identifiants non ASCII.
+// Blazor Server refuses a message of more than 32 KB (SignalR default setting) and then cuts the circuit: a few
+// dozens of nodes with several handles are enough. The margin covers the envelope and non-ASCII identifiers.
 const MESSAGE_LIMIT = 12000;
 
-/** Découpe les mesures en messages ; un node trop gros à lui seul est coupé par handles (`partial` : la suite arrive). */
+/** Splits the measurements into messages; a node that is too big on its own is cut by handles (`partial`: the rest arrives). */
 function messages(batch) {
     const result = [];
     let current = [], size = 0;
@@ -424,8 +424,8 @@ function measure(el, id) {
     const w = el.offsetWidth, h = el.offsetHeight;
     if (!w || !h) return null;
     const nr = el.getBoundingClientRect();
-    // Zoom du viewport (offsetWidth ignore les transformations). Une rotation élargit le rectangle du node : l'échelle se
-    // lit alors sur le calque.
+    // Viewport zoom (offsetWidth ignores transformations). A rotation enlarges the rectangle of the node: the scale is
+    // then read on the layer.
     let k = nr.width / w || 1;
     const turned = /rotate\((-?[\d.]+)deg\)/.exec(el.style.transform);
     if (turned) {
@@ -439,8 +439,8 @@ function measure(el, id) {
         const r = he.getBoundingClientRect();
         let x = (r.left - nr.left) / k, y = (r.top - nr.top) / k, width = r.width / k, height = r.height / k;
         if (turned) {
-            // Les handles sont annoncés dans le node non tourné (comme en WPF) : le centre affiché est ramené en tournant
-            // à l'envers autour du centre du node, qui est aussi celui de son rectangle englobant.
+            // The handles are announced in the unrotated node (as in WPF): the displayed center is brought back by rotating
+            // backwards around the center of the node, which is also that of its bounding rectangle.
             const dx = (r.left + r.width / 2 - nr.left - nr.width / 2) / k;
             const dy = (r.top + r.height / 2 - nr.top - nr.height / 2) / k;
             width = he.offsetWidth;
@@ -467,7 +467,7 @@ function measure(el, id) {
 
 const svgBlob = (svg) => new Blob([svg], { type: 'image/svg+xml' });
 
-/** Rastérise en PNG l'image SVG de l'adresse `src`, à la taille (x `scale`) donnée, sinon à la sienne. */
+/** Rasterizes to PNG the SVG image at the address `src`, at the given size (x `scale`), otherwise at its own. */
 async function toPng(src, scale, width, height) {
     const img = new Image();
     await new Promise((resolve, reject) => {
@@ -490,7 +490,7 @@ function download(blob, filename) {
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
 
-/** Télécharge une image : `.svg` tel quel, sinon rastérisée (PNG) à l'échelle demandée. */
+/** Downloads an image: `.svg` as is, otherwise rasterized (PNG) at the requested scale. */
 export async function saveImage(svg, filename, scale) {
     let blob = svgBlob(svg);
     if (!filename.toLowerCase().endsWith('.svg')) {
@@ -504,15 +504,15 @@ export async function saveImage(svg, filename, scale) {
     download(blob, filename);
 }
 
-/** Coin haut gauche et taille d un element (pixels page). */
+/** Top-left corner and size of an element (page pixels). */
 export function rectOf(el) {
     const r = el.getBoundingClientRect();
     return [r.left, r.top, r.width, r.height];
 }
 
 /**
- * Capture le rendu réel du graphe (nodes à contenu personnalisé, styles, thème) : le calque est cloné avec ses styles calculés,
- * placé dans un SVG (foreignObject) puis rastérisé (PNG) ou enregistré tel quel (SVG). La zone (x, y, w, h) est en coordonnées flow.
+ * Captures the actual rendering of the graph (nodes with custom content, styles, theme): the layer is cloned with its computed styles,
+ * placed in an SVG (foreignObject) then rasterized (PNG) or saved as is (SVG). The area (x, y, w, h) is in flow coordinates.
  */
 export async function saveImageFromDom(root, x, y, w, h, filename, scale) {
     const viewport = root.querySelector('.wf-viewport');
@@ -525,7 +525,7 @@ export async function saveImageFromDom(root, x, y, w, h, filename, scale) {
         for (const p of cs) css += p + ':' + cs.getPropertyValue(p) + ';';
         copies[i].setAttribute('style', css);
     });
-    // Poignées, barres d'outils et ancres de reconnexion sont des aides d'édition : pas dans l'image.
+    // Handles, toolbars and reconnection anchors are editing aids: not in the image.
     for (const el of clone.querySelectorAll('.wf-resizer,.wf-rotator,.wf-toolbar,.wf-selection-toolbar,.wf-edge-anchor,.wf-selection-box')) el.remove();
     clone.style.transform = 'translate(' + (-x) + 'px,' + (-y) + 'px)';
 
@@ -536,7 +536,7 @@ export async function saveImageFromDom(root, x, y, w, h, filename, scale) {
     const xhtml = new XMLSerializer().serializeToString(wrapper);
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><foreignObject width="100%" height="100%">' + xhtml + '</foreignObject></svg>';
 
-    // Une adresse « data: » et non un blob : un foreignObject chargé depuis un blob rendrait le canvas illisible.
+    // A "data:" address and not a blob: a foreignObject loaded from a blob would make the canvas unreadable.
     download(filename.toLowerCase().endsWith('.svg')
         ? svgBlob(svg)
         : await toPng('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), scale, w, h), filename);

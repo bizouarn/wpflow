@@ -7,7 +7,7 @@
         <demo:MvvmViewModel />
     </UserControl.DataContext>
     <UserControl.Resources>
-        <!-- Le DataContext du template est le Node ; Data est le ViewModel (TaskVm), donc les bindings sont bidirectionnels. -->
+        <!-- The DataContext of the template is the Node; Data is the ViewModel (TaskVm), so the bindings are two-way. -->
         <DataTemplate x:Key="wpflow-node-task">
             <Grid>
                 <Border Background="{DynamicResource Flow.NodeBackground}" BorderBrush="{DynamicResource Flow.NodeBorder}"
@@ -28,7 +28,7 @@
     </UserControl.Resources>
 
     <DockPanel>
-        <!-- Barre d'outils hors de la vue : les commandes routées ciblent le FlowView par CommandTarget. -->
+        <!-- Toolbar outside the view: the routed commands target the FlowView through CommandTarget. -->
         <WrapPanel DockPanel.Dock="Top" Margin="8">
             <Button Content="Add" Command="{Binding AddCommand}" Padding="10,3" />
             <Button Content="Delete" Command="{x:Static flow:FlowCommands.DeleteSelection}"
@@ -43,7 +43,7 @@
             <TextBlock Text="zoom" VerticalAlignment="Center" Margin="14,0,4,0" />
             <Slider Minimum="0.3" Maximum="2" Width="110" Value="{Binding Zoom, Mode=TwoWay}" VerticalAlignment="Center" />
         </WrapPanel>
-        <!-- Ligne d'état à hauteur fixe : un texte qui s'allonge ne doit pas faire passer la barre d'outils sur deux lignes (la vue se décalerait). -->
+        <!-- Status line with a fixed height: a text that gets longer must not make the toolbar go onto two lines (the view would shift). -->
         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Height="22" Margin="8,0,8,4">
             <TextBlock Text="{Binding Summary}" VerticalAlignment="Center" />
             <TextBlock Text="{Binding Hint}" VerticalAlignment="Center" Margin="16,0,0,0" Foreground="#1B86D6" />

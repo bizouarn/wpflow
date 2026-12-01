@@ -9,17 +9,17 @@ using Wpflow.Core;
 namespace Wpflow.Wpf;
 
 /// <summary>
-///     Poignée de rotation (exemple « Rotatable Node ») : un rond au-dessus du node, visible quand il est sélectionné ;
-///     le glisser fait tourner le node autour de son centre (<see cref="Node.Rotation" />, en degrés). Maj pendant le glisser
-///     arrondit à <see cref="SnapAngle" />. À placer dans le <c>Grid</c> racine du template du node. Les handles et les edges
-///     restent attachés aux positions non tournées, comme dans React Flow.
+///     Rotation handle (example "Rotatable Node"): a circle above the node, visible when it is selected;
+///     dragging rotates the node around its center (<see cref="Node.Rotation" />, in degrees). Shift while dragging
+///     snaps to <see cref="SnapAngle" />. To place in the root <c>Grid</c> of the node template. The handles and the edges
+///     stay attached to the unrotated positions, as in React Flow.
 /// </summary>
 public sealed class NodeRotator : Thumb
 {
     public static readonly DependencyProperty SnapAngleProperty = DependencyProperty.Register(
         nameof(SnapAngle), typeof(double), typeof(NodeRotator), new PropertyMetadata(15.0));
 
-    /// <summary>Pas d'arrondi (degrés) quand Maj est maintenue.</summary>
+    /// <summary>Snap step (degrees) when Shift is held.</summary>
     public double SnapAngle
     {
         get => (double)GetValue(SnapAngleProperty);
@@ -63,7 +63,7 @@ public sealed class NodeRotator : Thumb
     private (FlowView Flow, NodeHost Host)? Context() =>
         FlowView.FindAncestor<NodeHost>(this) is { } host && FlowView.FindAncestor<FlowView>(host) is { } flow ? (flow, host) : null;
 
-    /// <summary>Angle (degrés, 0 = poignée en haut) du point flow <paramref name="p" /> vu du centre du node.</summary>
+    /// <summary>Angle (degrees, 0 = handle at the top) of the flow point <paramref name="p" /> seen from the center of the node.</summary>
     internal static double AngleTo(XYPosition center, XYPosition p) => NodeRotation.AngleTo(center, p);
 
     private void Rotate()

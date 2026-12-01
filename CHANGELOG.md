@@ -182,7 +182,7 @@ No change of API or behaviour. Measurements on 1,500 nodes (Blazor) and 2,000 no
 ### Tests and publication
 
 - Publication runs the Blazor end-to-end tests and the WPF real-mouse self-tests before `pack`.
-- WPF self-tests return a failing exit code (an `ECHEC` line, an exception or a timeout); `tests/run-wpf-selftests.ps1` chains them.
+- WPF self-tests return a failing exit code (an `FAIL` line, an exception or a timeout); `tests/run-wpf-selftests.ps1` chains them.
 - `tests/run-wpf-selftests-sandbox.ps1` chains the same self-tests in Windows Sandbox, off screen: the desktop stays usable.
 - `tests/consumers/run.ps1` installs the packages into fresh applications, outside the solution.
 - End-to-end tests: `WPFLOW_BROWSER_CHANNEL` chooses the browser (for example `msedge`); `WPFLOW_SERVER_DEMO_TFM=net10.0` allows running the Server demo on a machine without the .NET 8 runtime.

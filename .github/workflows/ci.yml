@@ -1,9 +1,9 @@
 name: CI
 
-# Seulement les tests de base (noyau, WPF, bUnit). Les tests lents se lancent en local avant une version :
+# Only the basic tests (core, WPF, bUnit). The slow tests are run locally before a version:
 #   dotnet test tests/Wpflow.Blazor.E2E          (Chrome, environ 22 min)
 #   powershell -File tests/run-wpf-selftests.ps1 (vraie souris, environ 15 min)
-#   powershell -File tests/consumers/run.ps1     (paquets installés dans des applications neuves)
+#   powershell -File tests/consumers/run.ps1     (packages installed in new applications)
 on:
   push:
     branches: [main]
@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   build-test:
-    # WPF et les tests WPF (net10.0-windows) demandent Windows.
+    # WPF and the WPF tests (net10.0-windows) require Windows.
     runs-on: windows-latest
     timeout-minutes: 10
     steps:
@@ -42,8 +42,8 @@ jobs:
             dotnet test "tests/Wpflow.$p.Tests" -c Release --no-build
           done
 
-      # Avec la validation de paquet : une API retirée par rapport à la version publiée fait échouer cette étape.
-      - name: Pack (vérification)
+      # With the package validation: an API removed from the published version makes this step fail.
+      - name: Pack (check)
         run: |
           dotnet pack src/Wpflow.Core -c Release --no-build -o artifacts
           dotnet pack src/Wpflow.Wpf -c Release --no-build -o artifacts

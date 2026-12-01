@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
-  <!-- La démo (composant Demo et sa feuille de style), partagée par l'hôte Blazor Server et l'hôte WebAssembly. -->
+  <!-- The demo (Demo component and its style sheet), shared by the Blazor Server host and the WebAssembly host. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>

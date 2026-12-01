@@ -9,7 +9,7 @@
         <demo:HomeViewModel />
     </Window.DataContext>
     <Window.Resources>
-        <!-- Identité de la démo : marine, menthe (signal) et bleu ciel (réglage), les couleurs du logo. -->
+        <!-- Identity of the demo: navy, mint (signal) and sky blue (setting), the colors of the logo. -->
         <SolidColorBrush x:Key="Ink" Color="#0B1A2B" />
         <SolidColorBrush x:Key="Panel" Color="#10263F" />
         <SolidColorBrush x:Key="PanelBorder" Color="#1F456B" />
@@ -37,14 +37,14 @@
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
 
-        <!-- Bandeau de titre d'une carte : un voyant puis le nom. -->
+        <!-- Title bar of a card: an indicator then the name. -->
         <Style x:Key="CardHeader" TargetType="Border">
             <Setter Property="BorderBrush" Value="{StaticResource PanelBorder}" />
             <Setter Property="BorderThickness" Value="0,0,0,1" />
             <Setter Property="Padding" Value="12,7" />
         </Style>
 
-        <!-- Les points de connexion : des douilles (anneau menthe). -->
+        <!-- The connection points: sockets (mint ring). -->
         <Style TargetType="flow:Handle">
             <Setter Property="Width" Value="11" />
             <Setter Property="Height" Value="11" />
@@ -96,7 +96,7 @@
             </Setter>
         </Style>
 
-        <!-- Choix de la forme : des RadioButton présentés en segments. -->
+        <!-- Shape choice: RadioButtons presented as segments. -->
         <Style x:Key="Segment" TargetType="RadioButton">
             <Setter Property="FontSize" Value="10" />
             <Setter Property="Foreground" Value="{StaticResource Muted}" />
@@ -119,7 +119,7 @@
             </Setter>
         </Style>
 
-        <!-- Les clés « wpflow-node-{type} » sont résolues par chaque node selon Node.Type. -->
+        <!-- The "wpflow-node-{type}" keys are resolved by each node according to Node.Type. -->
         <DataTemplate x:Key="wpflow-node-color">
             <Grid>
                 <Border Style="{StaticResource Card}" Width="180" Height="82">
@@ -240,7 +240,7 @@
                                 <TextBlock Text="RENDER" Style="{StaticResource CardTitle}" />
                             </StackPanel>
                         </Border>
-                        <!-- Le nom de chaque entrée, au-dessus de sa douille (mêmes décalages que les Handle). -->
+                        <!-- The name of each input, above its socket (same offsets as the Handles). -->
                         <Canvas DockPanel.Dock="Bottom" Height="18">
                             <Canvas.Resources>
                                 <Style TargetType="TextBlock">
@@ -292,10 +292,10 @@
             <flow:EdgeMapping TypePath="Type" TargetHandlePath="TargetHandle" AnimatedPath="Animated" />
         </flow:FlowView.EdgeMapping>
         <Grid>
-            <!-- Bandeau d'accueil : marque et accroche à gauche, explication et accès aux exemples à droite. -->
+            <!-- Home banner: brand and tagline on the left, explanation and access to the examples on the right. -->
             <StackPanel HorizontalAlignment="Left" VerticalAlignment="Top" Margin="36,24,0,0" IsHitTestVisible="False">
                 <StackPanel Orientation="Horizontal">
-                    <!-- Pastille claire : le carré marine du logo, transparent, se perdrait sur le fond. -->
+                    <!-- Light badge: the navy square of the logo, transparent, would get lost on the background. -->
                     <Border Background="{StaticResource Text}" CornerRadius="8" Padding="3">
                         <Image Source="icon.png" Width="30" Height="30" RenderOptions.BitmapScalingMode="HighQuality" />
                     </Border>

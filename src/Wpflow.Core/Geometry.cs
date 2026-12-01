@@ -1,6 +1,6 @@
 namespace Wpflow.Core;
 
-/// <summary>Côté d'un node auquel un handle est attaché (équivalent de <c>Position</c> dans xyflow).</summary>
+/// <summary>Side of a node to which a handle is attached (equivalent of <c>Position</c> in xyflow).</summary>
 public enum Position
 {
     Left,
@@ -9,7 +9,7 @@ public enum Position
     Bottom
 }
 
-/// <summary>Point en coordonnées « flow » (ou écran selon le contexte).</summary>
+/// <summary>Point in "flow" coordinates (or screen, depending on the context).</summary>
 public readonly record struct XYPosition(double X, double Y)
 {
     public static readonly XYPosition Zero = new(0, 0);
@@ -18,7 +18,7 @@ public readonly record struct XYPosition(double X, double Y)
     public static XYPosition operator -(XYPosition a, XYPosition b) => new(a.X - b.X, a.Y - b.Y);
 }
 
-/// <summary>Rectangle défini par son coin supérieur gauche et sa taille.</summary>
+/// <summary>Rectangle defined by its top-left corner and its size.</summary>
 public readonly record struct Rect(double X, double Y, double Width, double Height)
 {
     public double Right => X + Width;
@@ -34,7 +34,7 @@ public readonly record struct Rect(double X, double Y, double Width, double Heig
 
     public bool Contains(XYPosition p) => p.X >= X && p.X <= Right && p.Y >= Y && p.Y <= Bottom;
 
-    /// <summary>Vrai si <paramref name="other" /> est entièrement dans ce rectangle.</summary>
+    /// <summary>True if <paramref name="other" /> lies entirely inside this rectangle.</summary>
     public bool Contains(Rect other) => other.X >= X && other.Right <= Right && other.Y >= Y && other.Bottom <= Bottom;
 
     public bool Overlaps(Rect other) =>
@@ -42,8 +42,8 @@ public readonly record struct Rect(double X, double Y, double Width, double Heig
 }
 
 /// <summary>
-///     Transformation du viewport : <c>écran = flow * Zoom + (X, Y)</c>.
-///     Équivalent du <c>Viewport</c> / <c>Transform</c> de xyflow.
+///     Viewport transform: <c>screen = flow * Zoom + (X, Y)</c>.
+///     Equivalent of xyflow's <c>Viewport</c> / <c>Transform</c>.
 /// </summary>
 public readonly record struct Viewport(double X, double Y, double Zoom)
 {

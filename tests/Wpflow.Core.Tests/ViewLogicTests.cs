@@ -2,14 +2,14 @@ using Wpflow.Core;
 
 namespace Wpflow.Core.Tests;
 
-/// <summary>La logique commune aux deux vues qui n'est pas publique (<c>Interaction/Shared</c>), et la recherche du handle visé.</summary>
+/// <summary>The logic shared by both views that is not public (<c>Interaction/Shared</c>), and the search of the targeted handle.</summary>
 public class ViewLogicTests
 {
     [Theory]
     [InlineData(0, 0, true)]
     [InlineData(3.9, 0, true)]
     [InlineData(4, 0, false)]
-    [InlineData(7, 10, true)] // un seuil de glisser plus grand laisse le clic jusqu'à lui
+    [InlineData(7, 10, true)] // a larger drag threshold keeps the click up to it
     [InlineData(10, 10, false)]
     public void A_press_is_a_click_up_to_the_tolerance_or_the_drag_threshold(double travelled, double threshold, bool click) =>
         Assert.Equal(click, ViewLogic.IsClick(travelled, threshold));
@@ -42,8 +42,8 @@ public class ViewLogicTests
     {
         var view = new Viewport(0, 0, 2);
 
-        Assert.Equal(view, ViewLogic.PanToShow(view, new Rect(50, 50, 20, 20), 400, 300, 30)); // déjà visible
-        // à droite et en haut : le bord droit (340*2 = 680) revient à 370, le bord haut (-10*2) à 30
+        Assert.Equal(view, ViewLogic.PanToShow(view, new Rect(50, 50, 20, 20), 400, 300, 30)); // already visible
+        // to the right and up: the right edge (340*2 = 680) comes back to 370, the top edge (-10*2) to 30
         Assert.Equal(new Viewport(-310, 50, 2), ViewLogic.PanToShow(view, new Rect(300, -10, 40, 20), 400, 300, 30));
     }
 
@@ -54,13 +54,13 @@ public class ViewLogicTests
         Node a = new("a", XYPosition.Zero), b = new("b", XYPosition.Zero);
         Edge e = new("e", "a", "b");
 
-        Assert.False(tracker.Update([a, b], [e])); // au départ, rien de sélectionné
+        Assert.False(tracker.Update([a, b], [e])); // at the start, nothing selected
         Assert.False(tracker.HasSelection);
         Assert.True(tracker.Update([a with { Selected = true }, b], [e]));
         Assert.True(tracker.HasSelection);
         Assert.False(tracker.Update([a with { Selected = true, Position = new XYPosition(5, 5) }, b], [e]));
-        Assert.True(tracker.Update([a with { Selected = true }, b with { Selected = true }], [e])); // un de plus
-        Assert.True(tracker.Update([a, b with { Selected = true }], [e])); // un de moins
+        Assert.True(tracker.Update([a with { Selected = true }, b with { Selected = true }], [e])); // one more
+        Assert.True(tracker.Update([a, b with { Selected = true }], [e])); // one less
         Assert.True(tracker.Update([a, b with { Selected = true }], [e with { Selected = true }]));
         Assert.True(tracker.Update([a, b], [e]));
         Assert.False(tracker.HasSelection);
@@ -84,11 +84,11 @@ public class ViewLogicTests
 public class SharedInteractionTests
 {
     [Theory]
-    [InlineData(5, 20, HandleType.Source)] // seule la source est à portée
-    [InlineData(35, 20, HandleType.Target)] // seule l'arrivée
-    [InlineData(18, 30, HandleType.Source)] // les deux : la plus proche
+    [InlineData(5, 20, HandleType.Source)] // only the source is within reach
+    [InlineData(35, 20, HandleType.Target)] // only the target
+    [InlineData(18, 30, HandleType.Source)] // both: the closest one
     [InlineData(22, 30, HandleType.Target)]
-    [InlineData(20, 30, HandleType.Target)] // à égale distance : la cible
+    [InlineData(20, 30, HandleType.Target)] // at equal distance: the target
     public void A_press_reconnects_the_closest_end_in_reach(double x, double reach, HandleType expected) =>
         Assert.Equal(expected, ViewLogic.ReconnectedEnd(new XYPosition(x, 0), XYPosition.Zero, new XYPosition(40, 0), reach));
 
@@ -153,7 +153,7 @@ public class SharedInteractionTests
     [Fact]
     public void The_node_origin_is_taken_into_account()
     {
-        // Origine au centre : la position stockée (150, 80) place le coin de l'enfant en (100, 60), qui tient dans le groupe.
+        // Origin at the center: the stored position (150, 80) places the child's corner at (100, 60), which fits in the group.
         Assert.Null(Expand(new XYPosition(0.5, 0.5), Child("c", 150, 80)));
     }
 }

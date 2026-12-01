@@ -4,20 +4,20 @@
     <TargetFrameworks>net8.0-windows;net10.0-windows;net472</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <!-- Le BCL des anciennes cibles n'est pas annoté : la nullabilité est vérifiée par le build .NET 8. -->
+    <!-- The BCL of the old targets is not annotated: nullability is checked by the .NET 8 build. -->
     <Nullable Condition="!$(TargetFramework.StartsWith('net8.0')) And !$(TargetFramework.StartsWith('net10.0'))">annotations</Nullable>
     <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Wpflow.Wpf</RootNamespace>
     <PackageId>Wpflow.Wpf</PackageId>
-    <Description>Contrôles WPF de Wpflow : FlowView, nodes, handles, edges, MiniMap, Controls, NodeResizer, NodeToolbar.</Description>
+    <Description>Wpflow WPF controls: FlowView, nodes, handles, edges, MiniMap, Controls, NodeResizer, NodeToolbar.</Description>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Wpflow.Core\Wpflow.Core.csproj" />
-    <!-- Logique commune aux deux vues, internal : voir le fichier. -->
+    <!-- Logic shared by both views, internal: see the file. -->
     <Compile Include="..\Wpflow.Core\Interaction\Shared\*.cs" LinkBase="Shared" />
-    <!-- API récentes absentes de net472 (rien n'est compilé en .NET 8). -->
+    <!-- Recent APIs absent from net472 (nothing is compiled in .NET 8). -->
     <Compile Include="..\Wpflow.Core\Polyfills\*.cs" LinkBase="Polyfills" />
   </ItemGroup>
 

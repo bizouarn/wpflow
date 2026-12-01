@@ -6,9 +6,9 @@ using Wpflow.Core;
 namespace Wpflow.Wpf;
 
 /// <summary>
-///     Poignée de redimensionnement personnalisée (<c>NodeResizeControl</c>) : un seul <see cref="Thumb" /> que vous placez
-///     et habillez comme vous voulez (<c>Template</c>, <c>Content</c>) dans le template du node, avec la
-///     <see cref="Direction" /> qu'elle pilote. Même logique que <see cref="NodeResizer" /> (tailles min/max, ratio, historique).
+///     Custom resize handle (<c>NodeResizeControl</c>): a single <see cref="Thumb" /> that you place
+///     and style as you like (<c>Template</c>, <c>Content</c>) in the node template, with the
+///     <see cref="Direction" /> it drives. Same logic as <see cref="NodeResizer" /> (min/max sizes, ratio, history).
 /// </summary>
 public sealed class NodeResizeControl : Thumb
 {
@@ -30,7 +30,7 @@ public sealed class NodeResizeControl : Thumb
     public static readonly DependencyProperty KeepAspectRatioProperty = DependencyProperty.Register(
         nameof(KeepAspectRatio), typeof(bool), typeof(NodeResizeControl), new PropertyMetadata(false));
 
-    /// <summary>Peut refuser une taille proposée (<c>shouldResize</c>).</summary>
+    /// <summary>Can refuse a proposed size (<c>shouldResize</c>).</summary>
     public static readonly DependencyProperty ShouldResizeProperty = DependencyProperty.Register(
         nameof(ShouldResize), typeof(Func<ResizeDirection, Core.Rect, bool>), typeof(NodeResizeControl), new PropertyMetadata(null));
 

@@ -3,10 +3,10 @@ using Microsoft.AspNetCore.Components.Web;
 
 namespace Wpflow.Blazor;
 
-/// <summary>Options et évènements de <see cref="FlowView" /> (les noms suivent React Flow et la version WPF).</summary>
+/// <summary>Options and events of <see cref="FlowView" /> (the names follow React Flow and the WPF version).</summary>
 public partial class FlowView
 {
-    // ---------- Viewport et vue ----------
+    // ---------- Viewport and view ----------
 
     [Parameter] public double MinZoom { get; set; } = 0.5;
     [Parameter] public double MaxZoom { get; set; } = 2;
@@ -14,16 +14,16 @@ public partial class FlowView
     [Parameter] public double FitViewPadding { get; set; } = 0.1;
     [Parameter] public FitViewOptions? FitViewOptions { get; set; }
 
-    /// <summary>Limite la zone atteignable par le viewport (<c>translateExtent</c>), en coordonnées flow.</summary>
+    /// <summary>Limits the area reachable by the viewport (<c>translateExtent</c>), in flow coordinates.</summary>
     [Parameter] public Rect? TranslateExtent { get; set; }
 
-    /// <summary>Limite la position des nodes (<c>nodeExtent</c>), en coordonnées flow.</summary>
+    /// <summary>Limits the position of the nodes (<c>nodeExtent</c>), in flow coordinates.</summary>
     [Parameter] public Rect? NodeExtent { get; set; }
 
-    /// <summary>Origine des nodes (<c>nodeOrigin</c>) : (0,0) = coin haut gauche, (0.5,0.5) = centre.</summary>
+    /// <summary>Origin of the nodes (<c>nodeOrigin</c>): (0,0) = top-left corner, (0.5,0.5) = center.</summary>
     [Parameter] public XYPosition NodeOrigin { get; set; } = XYPosition.Zero;
 
-    /// <summary>Verrou (le cadenas des contrôles) : plus de glisser, de connexion ni de sélection.</summary>
+    /// <summary>Lock (the padlock of the controls): no more dragging, connecting or selecting.</summary>
     [Parameter] public bool IsLocked { get; set; }
 
     [Parameter] public EventCallback<bool> IsLockedChanged { get; set; }
@@ -32,7 +32,7 @@ public partial class FlowView
 
     [Parameter] public bool PanOnDrag { get; set; } = true;
 
-    /// <summary>Boutons de souris qui font défiler la vue : 0 gauche, 1 milieu, 2 droit.</summary>
+    /// <summary>Mouse buttons that scroll the view: 0 left, 1 middle, 2 right.</summary>
     [Parameter] public IReadOnlyList<int> PanOnDragButtons { get; set; } = [0, 1];
 
     [Parameter] public bool PanOnScroll { get; set; }
@@ -42,7 +42,7 @@ public partial class FlowView
     [Parameter] public bool ZoomOnPinch { get; set; } = true;
     [Parameter] public bool ZoomOnDoubleClick { get; set; } = true;
 
-    /// <summary>Faux : la molette est laissée à la page quand elle ne zoome ni ne fait défiler la vue.</summary>
+    /// <summary>False: the wheel is left to the page when it neither zooms nor scrolls the view.</summary>
     [Parameter] public bool PreventScrolling { get; set; } = true;
 
     [Parameter] public bool NodesDraggable { get; set; } = true;
@@ -53,7 +53,7 @@ public partial class FlowView
     [Parameter] public bool SelectionOnDrag { get; set; }
     [Parameter] public FlowSelectionMode SelectionMode { get; set; } = FlowSelectionMode.Partial;
 
-    /// <summary>Touche qui, maintenue, trace un rectangle de sélection : <c>Shift</c>, <c>Control</c>, <c>Meta</c>, <c>Alt</c>, <c>Space</c>.</summary>
+    /// <summary>Key that, when held, draws a selection rectangle: <c>Shift</c>, <c>Control</c>, <c>Meta</c>, <c>Alt</c>, <c>Space</c>.</summary>
     [Parameter] public string SelectionKey { get; set; } = "Shift";
 
     [Parameter] public string MultiSelectionKey { get; set; } = "Control";
@@ -69,7 +69,7 @@ public partial class FlowView
     [Parameter] public bool AutoPanOnSelection { get; set; } = true;
     [Parameter] public double AutoPanSpeed { get; set; } = 15;
 
-    /// <summary>Pas de la grille d'aimantation (<c>snapGrid</c>) ; <c>null</c> = pas d'aimantation.</summary>
+    /// <summary>Step of the snap grid (<c>snapGrid</c>); <c>null</c> = no snapping.</summary>
     [Parameter] public double? SnapGrid { get; set; }
 
     // ---------- Connexions ----------
@@ -77,24 +77,24 @@ public partial class FlowView
     [Parameter] public ConnectionMode ConnectionMode { get; set; } = ConnectionMode.Strict;
     [Parameter] public Func<Connection, bool>? IsValidConnection { get; set; }
 
-    /// <summary>Rayon (pixels écran) dans lequel un handle accroche le fil (<c>connectionRadius</c>).</summary>
+    /// <summary>Radius (screen pixels) within which a handle snaps the wire (<c>connectionRadius</c>).</summary>
     [Parameter] public double ConnectionRadius { get; set; } = 20;
 
-    /// <summary>Portée (pixels écran) pour rattraper l'extrémité d'un edge.</summary>
+    /// <summary>Range (screen pixels) to catch the end of an edge.</summary>
     [Parameter] public double ReconnectRadius { get; set; } = 24;
 
-    /// <summary>Un clic sur un handle puis un clic sur un autre handle connecte (<c>connectOnClick</c>).</summary>
+    /// <summary>A click on a handle then a click on another handle connects (<c>connectOnClick</c>).</summary>
     [Parameter] public bool ConnectOnClick { get; set; } = true;
 
     [Parameter] public ConnectionLineType ConnectionLineType { get; set; } = ConnectionLineType.Bezier;
     [Parameter] public RenderFragment<ConnectionState>? ConnectionLineTemplate { get; set; }
 
-    /// <summary>Vrai : une connexion aboutie ajoute un edge.</summary>
+    /// <summary>True: a successful connection adds an edge.</summary>
     [Parameter] public bool AutoConnect { get; set; } = true;
 
     [Parameter] public string DefaultEdgeType { get; set; } = "default";
 
-    /// <summary>Modèle des edges créés par l'interface (<c>defaultEdgeOptions</c>) : type, animation, marqueurs, style…</summary>
+    /// <summary>Template of the edges created by the interface (<c>defaultEdgeOptions</c>): type, animation, markers, style…</summary>
     [Parameter] public Func<Edge, Edge>? DefaultEdgeOptions { get; set; }
 
     // ---------- Rendu ----------
@@ -107,7 +107,7 @@ public partial class FlowView
     [Parameter] public string? BackgroundColor { get; set; }
     [Parameter] public XYPosition BackgroundOffset { get; set; } = XYPosition.Zero;
 
-    /// <summary>Motifs superposés au fond principal (plusieurs <c>&lt;Background id="…"&gt;</c>).</summary>
+    /// <summary>Patterns layered over the main background (several <c>&lt;Background id="…"&gt;</c>).</summary>
     [Parameter] public IReadOnlyList<BackgroundLayer>? AdditionalBackgrounds { get; set; }
 
     [Parameter] public bool Dark { get; set; }
@@ -116,34 +116,34 @@ public partial class FlowView
     [Parameter] public bool ElevateEdgesOnSelect { get; set; }
     [Parameter] public FlowZIndexMode ZIndexMode { get; set; } = FlowZIndexMode.Basic;
 
-    /// <summary>Couleur des marqueurs sans couleur propre (<c>defaultMarkerColor</c>).</summary>
+    /// <summary>Color of the markers without their own color (<c>defaultMarkerColor</c>).</summary>
     [Parameter] public string? DefaultMarkerColor { get; set; }
 
-    /// <summary>Contenu d'un node ; sans modèle (ou pour les types intégrés) utilisez <see cref="FlowDefaultNode" />.</summary>
+    /// <summary>Content of a node; without a template (or for the built-in types) use <see cref="FlowDefaultNode" />.</summary>
     [Parameter] public RenderFragment<Node>? NodeTemplate { get; set; }
 
-    /// <summary>Un modèle par <see cref="Node.Type" /> (<c>nodeTypes</c>), prioritaire sur <see cref="NodeTemplate" />.</summary>
+    /// <summary>A template per <see cref="Node.Type" /> (<c>nodeTypes</c>), taking precedence over <see cref="NodeTemplate" />.</summary>
     [Parameter] public IReadOnlyDictionary<string, RenderFragment<Node>>? NodeTemplates { get; set; }
 
-    /// <summary>Tracés personnalisés par <see cref="Edge.Type" /> (<c>edgeTypes</c>) ; prioritaires sur les types intégrés.</summary>
+    /// <summary>Custom paths per <see cref="Edge.Type" /> (<c>edgeTypes</c>); taking precedence over the built-in types.</summary>
     [Parameter] public IReadOnlyDictionary<string, IEdgePathProvider>? EdgeTypes { get; set; }
 
-    /// <summary>Dessin complet d'un type d'edge : remplace le tracé par défaut (le fil de sélection reste fourni).</summary>
+    /// <summary>Complete drawing of an edge type: replaces the default path (the selection hit wire is still provided).</summary>
     [Parameter] public IReadOnlyDictionary<string, RenderFragment<EdgeRenderContext>>? EdgeTemplates { get; set; }
 
-    /// <summary>Label des edges (<c>EdgeLabelRenderer</c>) ; sans modèle, <see cref="Edge.Label" /> est affiché en texte.</summary>
+    /// <summary>Label of the edges (<c>EdgeLabelRenderer</c>); without a template, <see cref="Edge.Label" /> is shown as text.</summary>
     [Parameter] public RenderFragment<EdgeRenderContext>? EdgeLabelTemplate { get; set; }
 
-    /// <summary>Marqueurs personnalisés : clé (<see cref="Edge.MarkerEndKey" />) vers un dessin SVG pointant +x à l'origine.</summary>
+    /// <summary>Custom markers: key (<see cref="Edge.MarkerEndKey" />) to an SVG drawing pointing +x at the origin.</summary>
     [Parameter] public IReadOnlyDictionary<string, RenderFragment<string>>? MarkerTemplates { get; set; }
 
-    /// <summary>Calque par-dessus le graphe : <see cref="FlowControls" />, <see cref="FlowMiniMap" />…</summary>
+    /// <summary>Layer over the graph: <see cref="FlowControls" />, <see cref="FlowMiniMap" />…</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
     [Parameter] public string? Class { get; set; }
     [Parameter] public string? Style { get; set; }
 
-    // ---------- Accessibilité ----------
+    // ---------- Accessibility ----------
 
     [Parameter] public bool NodesFocusable { get; set; } = true;
     [Parameter] public bool EdgesFocusable { get; set; } = true;
@@ -154,17 +154,17 @@ public partial class FlowView
 
     // ---------- Historique ----------
 
-    /// <summary>Conserve un historique annuler/rétablir (Ctrl+Z, Ctrl+Y).</summary>
+    /// <summary>Keeps an undo/redo history (Ctrl+Z, Ctrl+Y).</summary>
     [Parameter] public bool HistoryEnabled { get; set; } = true;
 
     [Parameter] public int HistoryLimit { get; set; } = 100;
 
-    /// <summary>Affiche dans la console les changes appliqués (<c>debug</c>).</summary>
+    /// <summary>Logs the applied changes to the console (<c>debug</c>).</summary>
     [Parameter] public bool Debug { get; set; }
 
-    // ---------- Évènements ----------
+    // ---------- Events ----------
 
-    /// <summary>Levé avant l'application des changes (<c>onNodesChange</c>).</summary>
+    /// <summary>Raised before the changes are applied (<c>onNodesChange</c>).</summary>
     [Parameter] public EventCallback<IReadOnlyList<NodeChange>> OnNodesChange { get; set; }
 
     [Parameter] public EventCallback<IReadOnlyList<EdgeChange>> OnEdgesChange { get; set; }
@@ -203,26 +203,26 @@ public partial class FlowView
     [Parameter] public EventCallback OnSelectionStart { get; set; }
     [Parameter] public EventCallback OnSelectionEnd { get; set; }
 
-    /// <summary>La sélection (nodes et edges) a changé (<c>onSelectionChange</c>).</summary>
+    /// <summary>The selection (nodes and edges) changed (<c>onSelectionChange</c>).</summary>
     [Parameter] public EventCallback<SelectionChangeArgs> OnSelectionChange { get; set; }
 
     [Parameter] public EventCallback<Viewport> OnMoveStart { get; set; }
     [Parameter] public EventCallback<Viewport> OnMove { get; set; }
     [Parameter] public EventCallback<Viewport> OnMoveEnd { get; set; }
 
-    /// <summary>Levé une fois, quand le pont JS est prêt et que le conteneur est mesuré (<c>onInit</c>).</summary>
+    /// <summary>Raised once, when the JS bridge is ready and the container is measured (<c>onInit</c>).</summary>
     [Parameter] public EventCallback OnInit { get; set; }
 
-    /// <summary>Levé une fois, quand tous les nodes ont été mesurés (<c>nodesInitialized</c>).</summary>
+    /// <summary>Raised once, when all the nodes have been measured (<c>nodesInitialized</c>).</summary>
     [Parameter] public EventCallback OnNodesInitialized { get; set; }
 
     [Parameter] public EventCallback<FlowError> OnError { get; set; }
 
-    /// <summary>Un élément a été déposé sur la vue (glisser-déposer depuis une palette).</summary>
+    /// <summary>An element was dropped on the view (drag and drop from a palette).</summary>
     [Parameter] public EventCallback<FlowDropEventArgs> OnDrop { get; set; }
 
     /// <summary>
-    ///     Appelé avant toute suppression ; renvoyer faux l'annule (<c>onBeforeDelete</c>).
+    ///     Called before any deletion; returning false cancels it (<c>onBeforeDelete</c>).
     /// </summary>
     [Parameter] public Func<DeleteRequest, Task<bool>>? OnBeforeDelete { get; set; }
 

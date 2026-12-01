@@ -10,16 +10,16 @@ using Wpflow.Wpf;
 namespace Scenarios.Wpf;
 
 /// <summary>
-///     L'éditeur de schéma témoin, en mode contrôlé (l'état vit dans <see cref="SchemaStore" />) ou en MVVM (WPFLOW_MVVM=1,
-///     voir <see cref="MvvmSchema" />). Avec WPFLOW_SCENARIOS=chemin.log, il exécute les scénarios à la vraie souris, dans les
-///     deux modes, puis quitte avec un code de sortie.
+///     The reference schema editor, in controlled mode (the state lives in <see cref="SchemaStore" />) or in MVVM (WPFLOW_MVVM=1,
+///     see <see cref="MvvmSchema" />). With WPFLOW_SCENARIOS=path.log, it runs the scenarios with the real mouse, in both
+///     modes, then quits with an exit code.
 /// </summary>
 public partial class MainWindow : Window
 {
     private SchemaStore? _store;
     private MvvmSchema? _mvvm;
 
-    /// <summary>Le détenteur du schéma : le service (mode contrôlé) ou les ViewModels.</summary>
+    /// <summary>The holder of the schema: the service (controlled mode) or the ViewModels.</summary>
     internal ISchemaModel Store => (ISchemaModel?)_mvvm ?? _store!;
 
     internal FlowView View => Flow;
@@ -29,11 +29,11 @@ public partial class MainWindow : Window
     internal List<string> SelectionMenus { get; } = [];
     internal List<string> DoubleClicks { get; } = [];
 
-    /// <summary>La suite des évènements reçus, pour en vérifier l'ordre (le même qu'en Blazor).</summary>
+    /// <summary>The sequence of events received, to check their order (the same as in Blazor).</summary>
     internal List<string> Events { get; } = [];
     internal int TemplateMenuClicks { get; private set; }
 
-    /// <summary>Exceptions non gérées levées pendant les scénarios.</summary>
+    /// <summary>Unhandled exceptions raised during the scenarios.</summary>
     internal List<string> Errors { get; } = [];
 
     public MainWindow() : this(mvvm: Environment.GetEnvironmentVariable("WPFLOW_MVVM") == "1")
@@ -96,7 +96,7 @@ public partial class MainWindow : Window
         };
     }
 
-    // Tout passe par les sources, des commandes et les ViewModels : aucun évènement, aucune écriture des records.
+    // Everything goes through the sources, the commands and the ViewModels: no event, no write of the records.
     private void WireMvvm()
     {
         var schema = _mvvm = new MvvmSchema(Flow.ApplyNodeChanges);
@@ -111,7 +111,7 @@ public partial class MainWindow : Window
         Flow.NodeFactory = schema.NodeFactory;
         Flow.EdgeFactory = schema.EdgeFactory;
 
-        Flow.CommandsReceiveEventArgs = true; // pour savoir quelle colonne est visée
+        Flow.CommandsReceiveEventArgs = true; // to know which column is targeted
         Flow.NodeClickCommand = new Command<ElementEventArgs>(OnNodeClicked);
         Flow.NodeDoubleClickCommand = new Command<ElementEventArgs>(OnNodeDoubleClicked);
         Flow.EdgeClickCommand = new Command<ElementEventArgs>(OnEdgeClicked);
@@ -130,23 +130,23 @@ public partial class MainWindow : Window
         });
     }
 
-    private void OnNodeClicked(ElementEventArgs e) => Events.Add(Log.Text = "clic " + Describe(e));
+    private void OnNodeClicked(ElementEventArgs e) => Events.Add(Log.Text = "click " + Describe(e));
 
     private void OnNodeDoubleClicked(ElementEventArgs e)
     {
         DoubleClicks.Add(Describe(e));
-        Events.Add("double-clic " + Describe(e));
+        Events.Add("double-click " + Describe(e));
         if (e.TargetData is string && e.OriginalSource != null) StartRename(e.OriginalSource);
     }
 
-    private void OnEdgeClicked(ElementEventArgs e) => Log.Text = "clic relation " + e.Id;
-    private void OnPaneClicked() => Log.Text = "clic sur le fond";
-    private void OnNodeMenu(ElementEventArgs e) => Events.Add(Menu.Text = (e.TargetData is string ? "colonne " : "table ") + Describe(e));
+    private void OnEdgeClicked(ElementEventArgs e) => Log.Text = "click relation " + e.Id;
+    private void OnPaneClicked() => Log.Text = "click on the background";
+    private void OnNodeMenu(ElementEventArgs e) => Events.Add(Menu.Text = (e.TargetData is string ? "column " : "table ") + Describe(e));
     private void OnEdgeMenu(ElementEventArgs e) => Menu.Text = "relation " + e.Id;
-    private void OnPaneMenu() => Menu.Text = "fond";
+    private void OnPaneMenu() => Menu.Text = "background";
     private void OnSelectionMenu()
     {
-        var menu = "sélection de " + Store.Nodes.Count(n => n.Selected);
+        var menu = "selection of " + Store.Nodes.Count(n => n.Selected);
         SelectionMenus.Add(menu);
         Events.Add(menu);
     }
@@ -154,8 +154,8 @@ public partial class MainWindow : Window
     private static string Describe(ElementEventArgs e) => e.TargetData is string column ? $"{e.Id}.{column}" : e.Id ?? "";
 
     /// <summary>
-    ///     Un autre document. En mode contrôlé, la vue ne tient pas d'historique ; en MVVM si, et il ne doit pas ramener le
-    ///     document précédent. La sélection vit dans le schéma.
+    ///     Another document. In controlled mode, the view keeps no history; in MVVM it does, and it must not bring back the
+    ///     previous document. The selection lives in the schema.
     /// </summary>
     internal void Open(Schema schema)
     {
@@ -176,7 +176,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        Flow.LoadJson(json); // les fabriques recréent les ViewModels
+        Flow.LoadJson(json); // the factories recreate the ViewModels
         FitLater();
     }
 
@@ -190,7 +190,7 @@ public partial class MainWindow : Window
             var box = row.Children.OfType<TextBox>().First();
             box.Text = name;
             box.Visibility = Visibility.Visible;
-            // Après la fin du clic : la vue prend le focus au moment de la pression.
+            // After the end of the click: the view takes the focus when the button is pressed.
             Dispatcher.BeginInvoke(DispatcherPriority.Input, () =>
             {
                 box.Focus();
@@ -225,10 +225,10 @@ public partial class MainWindow : Window
     private void OnWidgetButton(object sender, RoutedEventArgs e)
     {
         var button = (Button)sender;
-        button.Content = "clics " + (int.Parse(((string)button.Content).Split(' ')[1]) + 1);
+        button.Content = "clicks " + (int.Parse(((string)button.Content).Split(' ')[1]) + 1);
     }
 
-    // L'élément PRESSÉ : la sélection de la liste suit la souris pendant que le bouton reste enfoncé.
+    // The PRESSED element: the selection of the list follows the mouse while the button stays pressed.
     private string? _dragged;
 
     private void OnPaletteDown(object sender, MouseButtonEventArgs e) =>

@@ -1,6 +1,6 @@
 namespace Wpflow.Core;
 
-// Types d'options partagés par les vues (WPF, Blazor) : un seul endroit, pas de copies.
+// Option types shared by the views (WPF, Blazor): a single place, no copies.
 
 public enum BackgroundVariant
 {
@@ -12,10 +12,10 @@ public enum BackgroundVariant
 
 public enum FlowSelectionMode
 {
-    /// <summary>Un node est sélectionné dès que le rectangle le touche (<c>SelectionMode.Partial</c>).</summary>
+    /// <summary>A node is selected as soon as the rectangle touches it (<c>SelectionMode.Partial</c>).</summary>
     Partial,
 
-    /// <summary>Le rectangle doit contenir le node entier (<c>SelectionMode.Full</c>).</summary>
+    /// <summary>The rectangle must contain the whole node (<c>SelectionMode.Full</c>).</summary>
     Full
 }
 
@@ -26,7 +26,7 @@ public enum PanOnScrollMode
     Horizontal
 }
 
-/// <summary>Forme de l'aperçu d'une connexion en cours (<c>connectionLineType</c>).</summary>
+/// <summary>Shape of the preview of a connection in progress (<c>connectionLineType</c>).</summary>
 public enum ConnectionLineType
 {
     Bezier,
@@ -36,27 +36,27 @@ public enum ConnectionLineType
     SimpleBezier
 }
 
-/// <summary>Empilement des nodes (<c>zIndexMode</c>).</summary>
+/// <summary>Stacking of nodes (<c>zIndexMode</c>).</summary>
 public enum FlowZIndexMode
 {
-    /// <summary>Profondeur, plus le premier plan pour les nodes sélectionnés (selon <c>ElevateNodesOnSelect</c>).</summary>
+    /// <summary>Depth, plus the foreground for selected nodes (according to <c>ElevateNodesOnSelect</c>).</summary>
     Basic,
 
-    /// <summary>Comme <c>Basic</c>, et un parent dont un descendant est sélectionné passe aussi devant ses voisins.</summary>
+    /// <summary>Like <c>Basic</c>, and a parent with a selected descendant also comes in front of its neighbors.</summary>
     Auto,
 
-    /// <summary>Seul <c>Node.ZIndex</c> compte : ni profondeur ni élévation à la sélection.</summary>
+    /// <summary>Only <c>Node.ZIndex</c> counts: neither depth nor elevation on selection.</summary>
     Manual
 }
 
-/// <summary>Apparence du redimensionneur de node.</summary>
+/// <summary>Appearance of the node resizer.</summary>
 public enum ResizerVariant
 {
     Handle,
     Line
 }
 
-/// <summary>Alignement d'une barre d'outils le long du côté du node (<c>align</c>).</summary>
+/// <summary>Alignment of a toolbar along the side of the node (<c>align</c>).</summary>
 public enum ToolbarAlign
 {
     Start,
@@ -64,7 +64,7 @@ public enum ToolbarAlign
     End
 }
 
-/// <summary>Position d'un panneau dans le calque de la vue (<c>&lt;Panel position="…"&gt;</c>).</summary>
+/// <summary>Position of a panel in the view's layer (<c>&lt;Panel position="…"&gt;</c>).</summary>
 public enum PanelPosition
 {
     TopLeft,
@@ -78,11 +78,11 @@ public enum PanelPosition
 }
 
 /// <summary>
-///     Options de cadrage (<c>fitViewOptions</c>) : marge, bornes de zoom, sous-ensemble de nodes et durée de la transition
-///     (zéro = immédiat).
+///     Fitting options (<c>fitViewOptions</c>): padding, zoom bounds, subset of nodes and transition duration
+///     (zero = immediate).
 /// </summary>
 public sealed record FitViewOptions(double? Padding = null, double? MinZoom = null, double? MaxZoom = null,
     TimeSpan Duration = default, IReadOnlyList<string>? NodeIds = null, bool IncludeHiddenNodes = false);
 
-/// <summary>Un redimensionnement : début, en cours ou terminé (<c>onResizeStart</c>, <c>onResize</c>, <c>onResizeEnd</c>).</summary>
+/// <summary>A resize: start, in progress or end (<c>onResizeStart</c>, <c>onResize</c>, <c>onResizeEnd</c>).</summary>
 public sealed record ResizeInfo(string NodeId, ResizeDirection Direction, Rect StartRect, Rect Rect);

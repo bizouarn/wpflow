@@ -5,7 +5,7 @@ using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Dans la vue réelle, l'edge d'un node tourné aboutit au handle tel qu'il est affiché.</summary>
+/// <summary>In the real view, the edge of a rotated node ends at the handle as it is displayed.</summary>
 public class RotatedNodeTests
 {
     [Theory]
@@ -15,7 +15,7 @@ public class RotatedNodeTests
     public void The_drawn_edge_ends_on_the_displayed_handle(double rotation) => Sta.Run(() =>
     {
         var flow = CustomizationTests.Realize();
-        // Les handles ne sont mesurés que dans une fenêtre affichée : hors écran, sans prendre le focus.
+        // Handles are only measured in a displayed window: off screen, without taking the focus.
         var window = new Window
         {
             Content = flow, Width = 820, Height = 640, Left = -20000, Top = -20000, ShowActivated = false, ShowInTaskbar = false
@@ -33,22 +33,22 @@ public class RotatedNodeTests
 
     private static void Check(FlowView flow, double rotation)
     {
-        Flush(flow); // les handles sont mesurés après la mise en page
+        Flush(flow); // the handles are measured after the layout
 
         flow.UpdateNode("b", n => n with { Rotation = rotation });
         Flush(flow);
 
         var host = FlowView.FindDescendants<NodeHost>(flow).Single(h => h.Node?.Id == "b");
-        Assert.NotEmpty(host.Handles); // sans eux, l'edge viserait le côté du node et le test ne prouverait rien
+        Assert.NotEmpty(host.Handles); // without them, the edge would target the side of the node and the test would prove nothing
         var handle = FlowView.FindDescendants<Handle>(host).Single(h => h.Type == HandleType.Target);
-        // La transformation vers la vue inclut la rotation du node.
+        // The transformation to the view includes the rotation of the node.
         var shown = handle.TransformToAncestor(flow).Transform(new Point(handle.ActualWidth / 2, handle.ActualHeight / 2));
         var path = Assert.Single(FlowView.FindDescendants<EdgeVisual>(flow)).PathData!;
         Geometry.Parse(path).GetFlattenedPathGeometry().GetPointAtFractionLength(1, out var end, out _);
         var drawn = flow.FlowToScreen(new XYPosition(end.X, end.Y));
 
         var gap = (drawn - shown).Length;
-        Assert.True(gap <= handle.ActualWidth / 2 + 1, $"à {rotation}° : {gap:0.0} px entre l'edge {drawn} et le handle {shown}");
+        Assert.True(gap <= handle.ActualWidth / 2 + 1, $"at {rotation}°: {gap:0.0} px between the edge {drawn} and the handle {shown}");
     }
 
     private static void Flush(FlowView flow)

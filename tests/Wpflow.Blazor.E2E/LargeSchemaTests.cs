@@ -2,7 +2,7 @@ using Microsoft.Playwright;
 
 namespace Wpflow.Blazor.E2E;
 
-// Le grand graphe occupe un cœur entier pendant des dizaines de secondes : il passe seul.
+// The large graph takes a whole core for tens of seconds: it runs on its own.
 [Collection(Isolated.Name)]
 public sealed class ServerLargeSchemaTests(ScenarioServerFixture app) : LargeSchemaTests(app), IClassFixture<ScenarioServerFixture>;
 
@@ -21,7 +21,7 @@ public sealed class WasmMvvmLargeSchemaTests(ScenarioWasmFixture app) : LargeSch
     protected override string Query => "?mvvm=1";
 }
 
-/// <summary>L'éditeur de schéma avec 200 tables et 400 relations, avec et sans virtualisation.</summary>
+/// <summary>The schema editor with 200 tables and 400 relations, with and without virtualization.</summary>
 public abstract class LargeSchemaTests(DemoFixture app) : PagesTest(app)
 {
     protected virtual string Query => "";
@@ -33,12 +33,12 @@ public abstract class LargeSchemaTests(DemoFixture app) : PagesTest(app)
     {
         var page = await App.OpenAsync(query: Query);
         var errors = page.CollectErrors();
-        await page.WaitForTimeoutAsync(900); // second cadrage, après le chargement asynchrone
+        await page.WaitForTimeoutAsync(900); // second fitting, after the asynchronous loading
         if (virtualize) await page.CheckAsync("#virtualize");
-        // En WebAssembly le chargement occupe le seul thread de la page : le clic ne rend la main qu'ensuite, au bout d'une
-        // trentaine de secondes sur une machine de 8 Go, soit le délai par défaut de Playwright.
+        // In WebAssembly the loading occupies the only thread of the page: the click only gives control back afterwards, after a
+        // thirty seconds or so on an 8 GB machine, that is Playwright's default timeout.
         await page.ClickAsync("#load-large", new() { Timeout = 90000 });
-        await page.UntilAsync(async () => (await page.Locator("#count").InnerTextAsync()).Trim() == "200 tables, 400 relations", "chargé", 30000);
+        await page.UntilAsync(async () => (await page.Locator("#count").InnerTextAsync()).Trim() == "200 tables, 400 relations", "loaded", 30000);
         await page.WaitForTimeoutAsync(3000);
         var shown = await page.CountAsync(".wf-node");
         if (virtualize) Assert.InRange(shown, 1, 199);
@@ -51,7 +51,7 @@ public abstract class LargeSchemaTests(DemoFixture app) : PagesTest(app)
         var before = await page.NodePosAsync(id);
         var from = await page.CenterAsync($"[data-node-id='{id}'] .title");
         await page.DragAsync(from, (from.X + 40, from.Y + 25));
-        await page.UntilAsync(async () => (await page.NodePosAsync(id)) != before, "le node se déplace", 30000);
+        await page.UntilAsync(async () => (await page.NodePosAsync(id)) != before, "the node moves", 30000);
         Assert.Empty(errors);
     }
 }

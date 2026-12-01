@@ -9,7 +9,7 @@ using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Commande de test qui enregistre ses appels.</summary>
+/// <summary>Test command that records its calls.</summary>
 internal sealed class SpyCommand(bool canExecute = true) : ICommand
 {
     public List<object?> Executed { get; } = new();
@@ -58,7 +58,7 @@ public class ControllerHolder
     public IFlowController? Flow { get; set; }
 }
 
-/// <summary>ViewModel écrit avec CommunityToolkit.Mvvm : prouve que les bibliothèques MVVM courantes fonctionnent sans adaptation.</summary>
+/// <summary>ViewModel written with CommunityToolkit.Mvvm: proves that the common MVVM libraries work without adaptation.</summary>
 public partial class ToolkitNode : ObservableObject
 {
     public string Id { get; init; } = "";
@@ -84,7 +84,7 @@ public class CommandsTests
         new Node("c", new XYPosition(300, 100), Width: 100, Height: 40)
     ];
 
-    // ---- B2 : état bindable ----
+    // ---- B2: bindable state ----
 
     [Fact]
     public void Zoom_is_two_way_with_the_viewport_and_clamped()
@@ -98,7 +98,7 @@ public class CommandsTests
             flow.Viewport = new Viewport(10, 20, 0.8);
             Assert.Equal(0.8, flow.Zoom, 6);
 
-            flow.Zoom = 50; // au-delà de MaxZoom
+            flow.Zoom = 50; // beyond MaxZoom
             Assert.Equal(flow.MaxZoom, flow.Zoom, 6);
             Assert.Equal(flow.MaxZoom, flow.Viewport.Zoom, 6);
         });
@@ -177,8 +177,8 @@ public class CommandsTests
             flow.DeleteSelection();
 
             var deleted = Assert.IsAssignableFrom<IReadOnlyList<object>>(Assert.Single(command.Executed));
-            Assert.Same(nodes[0], Assert.Single(deleted)); // le ViewModel, pas le record
-            Assert.Equal(2, nodes.Count); // c'est à la commande de supprimer
+            Assert.Same(nodes[0], Assert.Single(deleted)); // the ViewModel, not the record
+            Assert.Equal(2, nodes.Count); // it is up to the command to delete
         });
     }
 
@@ -213,7 +213,7 @@ public class CommandsTests
             flow.DeleteSelection();
 
             Assert.Single(edgeCommand.Executed);
-            Assert.Equal(2, flow.Edges.Count); // le ViewModel n'a rien supprimé : la vue non plus
+            Assert.Equal(2, flow.Edges.Count); // the ViewModel deleted nothing: neither does the view
 
             flow.EdgesDeleteCommand = null;
             flow.DeleteSelection();
@@ -221,7 +221,7 @@ public class CommandsTests
         });
     }
 
-    // ---- B4 : contrôleur, historique ----
+    // ---- B4: controller, history ----
 
     [Fact]
     public void Controller_is_pushed_to_the_view_model_without_exposing_the_control()
@@ -263,12 +263,12 @@ public class CommandsTests
 
             flow.PushHistory();
             Assert.Equal(1, history.Checkpoints);
-            Assert.True(flow.CanUndo); // suit l'historique du ViewModel (INotifyPropertyChanged)
+            Assert.True(flow.CanUndo); // follows the history of the ViewModel (INotifyPropertyChanged)
 
             flow.Undo();
             flow.Redo();
             Assert.Equal((1, 1), (history.Undos, history.Redos));
-            Assert.False(FlowCommands.Redo.CanExecute(null, flow)); // CanRedo vient du ViewModel
+            Assert.False(FlowCommands.Redo.CanExecute(null, flow)); // CanRedo comes from the ViewModel
         });
     }
 
@@ -305,14 +305,14 @@ public class CommandsTests
             var target = new ObservableCollection<NodeVm> { new() { Id = "old" } };
             var targetEdges = new ObservableCollection<EdgeVm>();
             var loaded = new FlowView { NodesSource = target, EdgesSource = targetEdges };
-            Assert.Throws<InvalidOperationException>(() => loaded.LoadJson(json)); // pas de fabrique
+            Assert.Throws<InvalidOperationException>(() => loaded.LoadJson(json)); // no factory
 
             loaded.NodeFactory = n => new NodeVm { Id = n.Id };
             loaded.EdgeFactory = e => new EdgeVm { Id = e.Id, Source = e.Source, Target = e.Target };
             loaded.LoadJson(json);
 
             Assert.Equal(["a", "b"], target.Select(n => n.Id));
-            Assert.Equal((5, 6), (target[0].X, target[0].Y)); // les propriétés mappées sont renseignées
+            Assert.Equal((5, 6), (target[0].X, target[0].Y)); // the mapped properties are filled in
             Assert.Equal("a", Assert.Single(targetEdges).Source);
             Assert.Equal(["a", "b"], loaded.Nodes.Select(n => n.Id));
         });
@@ -342,14 +342,14 @@ public class CommandsTests
             var nodes = new ObservableCollection<ToolkitNode> { new() { Id = "a", X = 1, Y = 2, Title = "t" } };
             var flow = new FlowView { NodesSource = nodes, NodeMapping = new NodeMapping { SelectedPath = "IsSelected" } };
 
-            nodes[0].X = 40; // ObservableProperty généré
+            nodes[0].X = 40; // generated ObservableProperty
             Assert.Equal(40, flow.Nodes[0].Position.X);
 
             flow.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(7, 8)), new NodeSelectChange("a", true)]);
             Assert.Equal((7, 8), (nodes[0].X, nodes[0].Y));
             Assert.True(nodes[0].IsSelected);
 
-            nodes[0].RenameCommand.Execute(null); // RelayCommand généré, utilisable dans un template
+            nodes[0].RenameCommand.Execute(null); // generated RelayCommand, usable in a template
             Assert.Equal("t!", ((ToolkitNode)flow.Nodes[0].Data!).Title);
         });
     }

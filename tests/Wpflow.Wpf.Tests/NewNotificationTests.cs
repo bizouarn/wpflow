@@ -3,7 +3,7 @@ using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Les évènements et réglages ajoutés à la vue WPF pour la parité.</summary>
+/// <summary>The events and settings added to the WPF view for parity.</summary>
 public class NewNotificationTests
 {
     private static FlowView Make() => new()
@@ -20,8 +20,8 @@ public class NewNotificationTests
         flow.SelectionChanged += (_, e) => seen.Add(string.Join("+", e.Nodes.Select(n => n.Id).Concat(e.Edges.Select(x => x.Id))));
 
         flow.SelectOnly("a", null);
-        flow.SelectOnly("a", null); // rien ne change
-        flow.UpdateNode("a", n => n with { Position = new XYPosition(5, 5) }); // la sélection non plus
+        flow.SelectOnly("a", null); // nothing changes
+        flow.UpdateNode("a", n => n with { Position = new XYPosition(5, 5) }); // nor does the selection
         flow.ClearSelection();
 
         Assert.Equal(["a", ""], seen);
@@ -36,7 +36,7 @@ public class NewNotificationTests
 
         flow.DeleteElements(["a", "b"], null);
 
-        Assert.Equal(["a"], deleted!.Nodes.Select(n => n.Id)); // « b » n'est pas supprimable
+        Assert.Equal(["a"], deleted!.Nodes.Select(n => n.Id)); // "b" is not deletable
         Assert.Equal(["e"], deleted.Edges.Select(x => x.Id));
     });
 
@@ -49,7 +49,7 @@ public class NewNotificationTests
         flow.DeleteElements(["a"], null);
 
         flow.Undo();
-        Assert.False(flow.CanUndo); // un seul état gardé
+        Assert.False(flow.CanUndo); // only one state kept
         flow.HistoryEnabled = false;
         flow.DeleteElements(["a"], null);
 

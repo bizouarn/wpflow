@@ -6,7 +6,7 @@ using Wpflow.Core;
 
 namespace demo;
 
-/// <summary>ViewModel d'un node de la page d'accueil. <see cref="State" /> (partagé) devient le <c>Node.Data</c> des templates.</summary>
+/// <summary>ViewModel of a node of the home page. <see cref="State" /> (shared) becomes the <c>Node.Data</c> of the templates.</summary>
 public sealed class HomeNodeVm : Observable
 {
     private double _x, _y;
@@ -14,7 +14,7 @@ public sealed class HomeNodeVm : Observable
 
     public string Id { get; init; } = "";
 
-    /// <summary>Choisit le template <c>wpflow-node-{Kind}</c>.</summary>
+    /// <summary>Chooses the template <c>wpflow-node-{Kind}</c>.</summary>
     public string Kind { get; init; } = "";
 
     public DemoState State { get; init; } = null!;
@@ -31,7 +31,7 @@ public sealed class HomeNodeVm : Observable
         set => Set(ref _y, value);
     }
 
-    /// <summary>Taille explicite (NaN = automatique) ; le <c>NodeResizer</c> la modifie.</summary>
+    /// <summary>Explicit size (NaN = automatic); the <c>NodeResizer</c> changes it.</summary>
     public double Width
     {
         get => _width;
@@ -45,7 +45,7 @@ public sealed class HomeNodeVm : Observable
     }
 }
 
-/// <summary>ViewModel d'un edge (un « fil » entre un node d'entrée et le node de sortie).</summary>
+/// <summary>ViewModel of an edge (a "wire" between an input node and the output node).</summary>
 public sealed class HomeLinkVm : Observable
 {
     private string _target = "", _targetHandle = "";
@@ -59,7 +59,7 @@ public sealed class HomeLinkVm : Observable
         set => Set(ref _target, value);
     }
 
-    /// <summary>Entrée du node de sortie (<c>color</c>, <c>shape</c> ou <c>zoom</c>) ; change si l'edge est reconnecté.</summary>
+    /// <summary>Input of the output node (<c>color</c>, <c>shape</c> or <c>zoom</c>); changes if the edge is reconnected.</summary>
     public string TargetHandle
     {
         get => _targetHandle;
@@ -68,17 +68,17 @@ public sealed class HomeLinkVm : Observable
 
     public bool Animated { get; init; } = true;
 
-    /// <summary>Tracé du câble : angles droits arrondis.</summary>
+    /// <summary>Cable path: rounded right angles.</summary>
     public string Type => "smoothstep";
 }
 
 /// <summary>
-///     Toute la logique de la page d'accueil : les nodes et les edges sont des collections, le viewport est lié, et
-///     le node de sortie n'utilise couleur, forme et zoom que si le lien correspondant existe — la vue n'a aucun code pour cela.
+///     All the logic of the home page: the nodes and the edges are collections, the viewport is bound, and
+///     the output node only uses color, shape and zoom if the matching link exists — the view has no code for that.
 /// </summary>
 public sealed class HomeViewModel : Observable
 {
-    /// <summary>Cadrage de départ : le rendu au centre sous le bandeau, les trois réglages en rangée en dessous.</summary>
+    /// <summary>Starting fit: the render in the center below the banner, the three settings in a row below.</summary>
     public static readonly Viewport InitialViewport = new(592, 178, 1.1);
 
     private Viewport _viewport = InitialViewport;
@@ -111,19 +111,19 @@ public sealed class HomeViewModel : Observable
     public ObservableCollection<HomeNodeVm> Nodes { get; }
     public ObservableCollection<HomeLinkVm> Links { get; }
 
-    /// <summary>Position et zoom de la vue (lié en <c>TwoWay</c> : molette et pan l'écrivent ici).</summary>
+    /// <summary>Position and zoom of the view (bound in <c>TwoWay</c>: the wheel and the pan write it here).</summary>
     public Viewport Viewport
     {
         get => _viewport;
         set => Set(ref _viewport, value);
     }
 
-    /// <summary>Crée le ViewModel d'un edge tracé à la souris (lié à <c>FlowView.EdgeFactory</c>).</summary>
+    /// <summary>Creates the ViewModel of an edge drawn with the mouse (bound to <c>FlowView.EdgeFactory</c>).</summary>
     public Func<Edge, object?> LinkFactory { get; }
 
     public ICommand OpenExamplesCommand { get; }
 
-    /// <summary>Demande l'ouverture de la fenêtre d'exemples (la vue s'en charge : un ViewModel ne crée pas de fenêtre).</summary>
+    /// <summary>Requests the opening of the examples window (the view takes care of it: a ViewModel does not create a window).</summary>
     public event Action? ExamplesRequested;
 
     private void OnLinksChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -139,7 +139,7 @@ public sealed class HomeViewModel : Observable
 
     private void OnLinkChanged(object? sender, PropertyChangedEventArgs e) => UpdateConnections();
 
-    // « Relier » : le node de sortie n'utilise couleur, forme et zoom que si le node correspondant lui est connecté.
+    // "Link": the output node only uses color, shape and zoom if the matching node is connected to it.
     private void UpdateConnections()
     {
         bool Linked(string handle) => Links.Any(l => l.Target == "output" && l.TargetHandle == handle);

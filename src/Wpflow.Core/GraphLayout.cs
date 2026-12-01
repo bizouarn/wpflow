@@ -1,6 +1,6 @@
 namespace Wpflow.Core;
 
-/// <summary>Disposition automatique simple (équivalent des exemples « layouting » de xyflow, sans dépendance à dagre/elk).</summary>
+/// <summary>Simple automatic layout (equivalent of xyflow's "layouting" examples, without a dagre/elk dependency).</summary>
 public enum LayoutDirection
 {
     LeftToRight,
@@ -12,16 +12,16 @@ public enum LayoutDirection
 public static class GraphLayout
 {
     /// <summary>
-    ///     Disposition en couches dans la direction voulue (équivalent des options <c>rankdir</c> de dagre) :
-    ///     <paramref name="rankGap" /> sépare les couches, <paramref name="nodeGap" /> les nodes d'une même couche.
-    ///     Renvoie les positions (coin haut-gauche).
+    ///     Layered layout in the wanted direction (equivalent of dagre's <c>rankdir</c> option):
+    ///     <paramref name="rankGap" /> separates the layers, <paramref name="nodeGap" /> the nodes of the same layer.
+    ///     Returns the positions (top-left corner).
     /// </summary>
     public static Dictionary<string, XYPosition> Layered(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges,
         LayoutDirection direction = LayoutDirection.LeftToRight, double rankGap = 80, double nodeGap = 30,
         double defaultWidth = 150, double defaultHeight = 40)
     {
         var horizontal = direction is LayoutDirection.LeftToRight or LayoutDirection.RightToLeft;
-        // On calcule toujours « de gauche à droite » dans des axes (couche, position dans la couche), puis on les ramène à l'écran.
+        // We always compute "left to right" along axes (layer, position within the layer), then map them back to the screen.
         var basis = nodes.Select(n => n with
         {
             Width = horizontal ? n.Width ?? defaultWidth : n.Height ?? defaultHeight,
@@ -47,8 +47,8 @@ public static class GraphLayout
         return result;
     }
 
-    // Ordre des nodes dans chaque couche : tri par barycentre des voisins (heuristique de Sugiyama), balayages avant puis arrière.
-    // Le tri est stable : sans voisin ou à barycentre égal, l'ordre d'entrée est conservé.
+    // Order of the nodes in each layer: sort by the barycenter of their neighbors (Sugiyama heuristic), forward then backward sweeps.
+    // The sort is stable: without neighbors or with equal barycenters, the input order is kept.
     private static void ReduceCrossings(List<List<Node>> layers, Dictionary<string, List<string>> incoming,
         Dictionary<string, List<string>> outgoing)
     {
@@ -82,9 +82,9 @@ public static class GraphLayout
     }
 
     /// <summary>
-    ///     Disposition en couches de gauche à droite : la couche d'un node est la longueur du plus long chemin qui y mène
-    ///     (les cycles sont ignorés), les nodes d'une couche sont empilés et centrés verticalement.
-    ///     Renvoie les nouvelles positions ; les nodes sans dimensions utilisent <paramref name="defaultWidth" />/<paramref name="defaultHeight" />.
+    ///     Left-to-right layered layout: the layer of a node is the length of the longest path leading to it
+    ///     (cycles are ignored), the nodes of a layer are stacked and vertically centered.
+    ///     Returns the new positions; nodes without dimensions use <paramref name="defaultWidth" />/<paramref name="defaultHeight" />.
     /// </summary>
     public static Dictionary<string, XYPosition> LayeredLeftToRight(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges,
         double horizontalGap = 80, double verticalGap = 30, double defaultWidth = 150, double defaultHeight = 40)
@@ -99,7 +99,7 @@ public static class GraphLayout
         int LayerOf(string id, HashSet<string> path)
         {
             if (layer.TryGetValue(id, out var known)) return known;
-            if (!path.Add(id)) return 0; // cycle : on coupe
+            if (!path.Add(id)) return 0; // cycle: we cut it
             var l = incoming[id].Count == 0 ? 0 : incoming[id].Max(s => LayerOf(s, path) + 1);
             path.Remove(id);
             layer[id] = l;

@@ -3,12 +3,12 @@ using Microsoft.Playwright;
 
 namespace Wpflow.Blazor.E2E;
 
-/// <summary>Un node tourné à la poignée emporte ses edges : ils aboutissent au handle tel qu'il est affiché.</summary>
+/// <summary>A node rotated with the handle carries its edges: they end at the handle as it is displayed.</summary>
 public abstract class RotationTests(DemoFixture demo) : PagesTest(demo)
 {
     private const string Handle = "[data-node-id='r'] .wf-handle[data-type='target']";
 
-    /// <summary>La plus petite distance, à l'écran, entre un bout de tracé d'edge et le centre du handle.</summary>
+    /// <summary>The smallest distance, on screen, between an end of an edge path and the center of the handle.</summary>
     private static async Task<(double Distance, (double X, double Y) Handle)> GapAsync(IPage page)
     {
         var handle = await page.CenterAsync(Handle);
@@ -36,7 +36,7 @@ public abstract class RotationTests(DemoFixture demo) : PagesTest(demo)
         await page.Mouse.ClickAsync((float)node.X, (float)node.Y);
         await page.Locator("[data-node-id='r'] .wf-rotator").WaitForAsync();
 
-        // Quelques angles quelconques, puis un quart de tour : la poignée est tirée autour du centre du node.
+        // A few arbitrary angles, then a quarter turn: the handle is dragged around the center of the node.
         foreach (var degrees in new[] { 35.0, 140.0, -70.0, 90.0 })
         {
             var grip = await page.CenterAsync("[data-node-id='r'] .wf-rotator");
@@ -53,8 +53,8 @@ public abstract class RotationTests(DemoFixture demo) : PagesTest(demo)
             }
 
             Assert.True(distance <= 6 * zoom, string.Create(CultureInfo.InvariantCulture,
-                $"à {degrees}° : l'edge est à {distance:0.0} px du handle ({handle.X:0}, {handle.Y:0})"));
-            // Le handle s'est bien éloigné de sa place d'origine : un edge resté là échouerait.
+                $"at {degrees}°: the edge is {distance:0.0} px from the handle ({handle.X:0}, {handle.Y:0})"));
+            // The handle did move away from its original place: an edge left there would fail.
             Assert.True(Math.Abs(handle.X - before.Handle.X) + Math.Abs(handle.Y - before.Handle.Y) > 10 * zoom);
         }
     }

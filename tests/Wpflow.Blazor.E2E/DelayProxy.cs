@@ -6,9 +6,9 @@ using System.Threading.Channels;
 namespace Wpflow.Blazor.E2E;
 
 /// <summary>
-///     Un relais TCP entre le navigateur et l'application : il retarde chaque paquet sans en changer l'ordre (latence d'un
-///     serveur distant, y compris sur le WebSocket que l'émulation réseau de Chrome ne ralentit pas) et sait couper les
-///     connexions (perte puis reprise du circuit SignalR).
+///     A TCP relay between the browser and the application: it delays each packet without changing their order (latency of a
+///     remote server, including on the WebSocket that Chrome's network emulation does not slow down) and can cut the
+///     connections (loss then resumption of the SignalR circuit).
 /// </summary>
 public sealed class DelayProxy : IAsyncDisposable
 {
@@ -28,10 +28,10 @@ public sealed class DelayProxy : IAsyncDisposable
 
     public string Url { get; }
 
-    /// <summary>Retard d'un aller simple ; l'aller-retour vaut le double.</summary>
+    /// <summary>Delay of a single trip; the round trip is twice that.</summary>
     public TimeSpan Delay { get; set; }
 
-    /// <summary>Coupe toutes les connexions et refuse les nouvelles jusqu'à <see cref="Restore" />.</summary>
+    /// <summary>Cuts all the connections and refuses new ones until <see cref="Restore" />.</summary>
     public void Cut()
     {
         _refusing = true;
@@ -74,7 +74,7 @@ public sealed class DelayProxy : IAsyncDisposable
         catch (Exception e) when (e is IOException or SocketException or OperationCanceledException or ObjectDisposedException
                                       or InvalidOperationException)
         {
-            // Connexion coupée d'un côté : l'autre est fermé.
+            // Connection cut on one side: the other one is closed.
         }
         finally
         {
@@ -85,7 +85,7 @@ public sealed class DelayProxy : IAsyncDisposable
 
     private async Task PumpAsync(NetworkStream from, NetworkStream to)
     {
-        // La lecture ne s'arrête pas pendant l'attente : le retard décale le flux, il ne réduit pas le débit.
+        // Reading does not stop during the wait: the delay shifts the flow, it does not reduce the throughput.
         var queue = Channel.CreateUnbounded<(long Due, byte[] Data)>();
         var write = Task.Run(async () =>
         {

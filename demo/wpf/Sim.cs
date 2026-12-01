@@ -6,8 +6,8 @@ using System.Windows.Media.Imaging;
 namespace demo;
 
 /// <summary>
-///     Outils partagés par les auto-tests : saisie Windows réelle (souris, clavier, molette) et parcours de l'arbre visuel.
-///     Les tests pilotent le vrai curseur : la fenêtre doit pouvoir passer au premier plan.
+///     Tools shared by the self-tests: real Windows input (mouse, keyboard, wheel) and traversal of the visual tree.
+///     The tests drive the real cursor: the window must be able to come to the foreground.
 /// </summary>
 internal static class Sim
 {
@@ -27,16 +27,16 @@ internal static class Sim
 
     public static Point Center(FrameworkElement e) => e.PointToScreen(new Point(e.ActualWidth / 2, e.ActualHeight / 2));
 
-    /// <summary>Glisse avec le bouton gauche de <paramref name="from" /> à <paramref name="to" /> ; un clic est un glisser sur place.</summary>
+    /// <summary>Drags with the left button from <paramref name="from" /> to <paramref name="to" />; a click is a drag in place.</summary>
     /// <remarks>
-    ///     Le geste est joué hors du thread d'interface, comme une main. Un glisser-déposer OLE (<c>DragDrop.DoDragDrop</c>)
-    ///     occupe ce thread avec sa propre boucle : un geste qui attend d'y revenir entre deux pas reste figé jusqu'à ce que la
-    ///     vraie souris bouge, puisque c'est lui qui devait envoyer le mouvement suivant.
+    ///     The gesture is played off the interface thread, like a hand. An OLE drag and drop (<c>DragDrop.DoDragDrop</c>)
+    ///     occupies this thread with its own loop: a gesture that waits to come back to it between two steps stays frozen until the
+    ///     real mouse moves, since it is that thread which had to send the next movement.
     /// </remarks>
     public static Task Drag(Point from, (double X, double Y) to, int steps = 12, int delay = 25) =>
         Gesture(LeftDown, LeftUp, from, new Point(to.X, to.Y), steps, delay);
 
-    /// <summary>Le geste complet : appui en <paramref name="from" />, glisser, relâchement.</summary>
+    /// <summary>The whole gesture: press at <paramref name="from" />, drag, release.</summary>
     private static Task Gesture(uint down, uint up, Point from, Point to, int steps, int delay) => Task.Run(() =>
     {
         PressAndMove(down, from, to, steps, delay);
@@ -58,10 +58,10 @@ internal static class Sim
         }
     }
 
-    /// <summary>Comme <see cref="Drag" />, mais exécute <paramref name="whileHeld" /> avant de relâcher le bouton (pour observer l'état pendant le geste).</summary>
+    /// <summary>Like <see cref="Drag" />, but runs <paramref name="whileHeld" /> before releasing the button (to observe the state during the gesture).</summary>
     public static async Task DragHolding(Point from, (double X, double Y) to, Func<Task> whileHeld)
     {
-        // Même raison que Drag : le déplacement est joué hors du thread d'interface ; seule l'observation y revient.
+        // Same reason as Drag: the movement is played off the interface thread; only the observation comes back to it.
         await Task.Run(() =>
         {
             PressAndMove(LeftDown, from, new Point(to.X, to.Y), 12, 25);
@@ -74,7 +74,7 @@ internal static class Sim
 
     public static Task Click(Point p) => Drag(p, (p.X, p.Y), steps: 1);
 
-    /// <summary>Deux clics rapprochés (moins que le délai de double-clic de Windows).</summary>
+    /// <summary>Two close clicks (less than the Windows double-click delay).</summary>
     public static async Task DoubleClick(Point p)
     {
         SetCursorPos((int)p.X, (int)p.Y);
@@ -100,7 +100,7 @@ internal static class Sim
         await Task.Delay(300);
     }
 
-    /// <summary>Bouton enfoncé en <paramref name="from" />, amené en <paramref name="to" />, relâché : bouton droit ou du milieu.</summary>
+    /// <summary>Button pressed at <paramref name="from" />, brought to <paramref name="to" />, released: right or middle button.</summary>
     public static Task DragWith(System.Windows.Input.MouseButton button, Point from, Point to, int steps = 12)
     {
         var (down, up) = button switch
@@ -109,7 +109,7 @@ internal static class Sim
             System.Windows.Input.MouseButton.Middle => (MiddleDown, MiddleUp),
             _ => (LeftDown, LeftUp)
         };
-        return Gesture(down, up, from, to, from == to ? 0 : steps, 25); // sur place : un simple clic
+        return Gesture(down, up, from, to, from == to ? 0 : steps, 25); // in place: a simple click
     }
 
     public static void MoveTo(Point p) => SetCursorPos((int)p.X, (int)p.Y);
@@ -137,7 +137,7 @@ internal static class Sim
         }
     }
 
-    /// <summary>Pixels d'un élément rendu (pour comparer deux images).</summary>
+    /// <summary>Pixels of a rendered element (to compare two images).</summary>
     public static byte[] Snapshot(FrameworkElement e)
     {
         var bmp = new RenderTargetBitmap(Math.Max(1, (int)e.ActualWidth), Math.Max(1, (int)e.ActualHeight), 96, 96,

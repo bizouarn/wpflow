@@ -6,7 +6,7 @@ namespace Wpflow.Core.Tests;
 
 public class TargetFrameworkTests
 {
-    // Sans ce renvoi, une bibliothèque compilée contre la version netstandard2.0 plante ici sur « node with { … } ».
+    // Without this forward, a library compiled against netstandard2.0 crashes here on "node with { … }".
     [Fact]
     public void IsExternalInit_is_forwarded_for_netstandard_libraries() =>
         Assert.Contains(typeof(IsExternalInit), typeof(Node).Assembly.GetForwardedTypes());

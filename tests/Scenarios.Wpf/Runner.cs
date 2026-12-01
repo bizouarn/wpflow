@@ -13,8 +13,8 @@ using static demo.Sim;
 namespace Scenarios.Wpf;
 
 /// <summary>
-///     Les scénarios de l'éditeur de schéma, à la vraie souris et au vrai clavier : les mêmes lignes que les scénarios Blazor.
-///     Chaque scénario repart d'un schéma neuf ; une exception n'arrête que lui.
+///     The scenarios of the schema editor, with the real mouse and the real keyboard: the same lines as the Blazor scenarios.
+///     Each scenario starts again from a new schema; an exception only stops that one.
 /// </summary>
 internal static class Runner
 {
@@ -28,7 +28,7 @@ internal static class Runner
 
     private static void Check(string name, bool ok, string detail = "") => _log(SelfTestReport.Line(_prefix + name, ok, detail));
 
-    /// <summary>Tous les scénarios en mode contrôlé, puis les mêmes en MVVM dans une seconde fenêtre.</summary>
+    /// <summary>All the scenarios in controlled mode, then the same ones in MVVM in a second window.</summary>
     public static async Task Run(MainWindow window, Action<string> log)
     {
         _log = log;
@@ -57,15 +57,15 @@ internal static class Runner
         _prefix = mvvm ? "MVVM · " : "";
         var scenarios = new (string Name, Func<Task> Body)[]
         {
-            ("chargement", Loading), ("élément visé", Targets), ("colonnes", Columns), ("renommage", Renaming),
-            ("menus", Menus), ("relations", Relations), ("connexions", Connections), ("contrôlé", Controlled),
-            ("rechargement", Reload), ("json", Json), ("mises à jour de fond", Background), ("contrôles WPF", Widgets),
-            ("palette", DragFromPalette), ("200 tables", () => Large(false)), ("200 tables virtualisées", () => Large(true)),
-            ("autre thread", OtherThread)
+            ("loading", Loading), ("targeted element", Targets), ("columns", Columns), ("renaming", Renaming),
+            ("menus", Menus), ("relations", Relations), ("connections", Connections), ("controlled", Controlled),
+            ("reload", Reload), ("json", Json), ("background updates", Background), ("WPF controls", Widgets),
+            ("palette", DragFromPalette), ("200 tables", () => Large(false)), ("200 tables virtualized", () => Large(true)),
+            ("other thread", OtherThread)
         };
         var only = Environment.GetEnvironmentVariable("WPFLOW_SCENARIO");
-        // « autre thread » ouvre sa propre vue liée à des ViewModels : une seule fois suffit.
-        foreach (var (name, body) in scenarios.Where(s => (string.IsNullOrEmpty(only) || s.Name == only) && !(mvvm && s.Name == "autre thread")))
+        // "other thread" opens its own view bound to ViewModels: once is enough.
+        foreach (var (name, body) in scenarios.Where(s => (string.IsNullOrEmpty(only) || s.Name == only) && !(mvvm && s.Name == "other thread")))
         {
             _log("INFO  == " + _prefix + name);
             try
@@ -75,11 +75,11 @@ internal static class Runner
             }
             catch (Exception ex)
             {
-                Check(name + " : le scénario va au bout", false, ex.Message);
+                Check(name + ": the scenario runs to the end", false, ex.Message);
             }
 
             if (mvvm) CheckViewMatchesViewModels(name);
-            Check(name + " : aucune exception non gérée", _window.Errors.Count == 0, _window.Errors.FirstOrDefault() ?? "");
+            Check(name + ": no unhandled exception", _window.Errors.Count == 0, _window.Errors.FirstOrDefault() ?? "");
             _window.Errors.Clear();
         }
     }
@@ -117,8 +117,8 @@ internal static class Runner
     private static Point Empty() => Screen(F, new Point(F.ActualWidth - 30, 30));
 
     /// <summary>
-    ///     L'extrémité d'edge que la vue calcule pour une colonne (handles mesurés) coïncide avec le handle affiché : sinon les
-    ///     edges sont dessinés à l'ancienne place. On compare les handles mesurés par la vue à leur position réelle.
+    ///     The edge end that the view computes for a column (measured handles) coincides with the displayed handle: otherwise the
+    ///     edges are drawn at the old place. We compare the handles measured by the view with their real position.
     /// </summary>
     private static (bool Ok, string Detail) Measured(string table, string column, HandleType type)
     {
@@ -126,9 +126,9 @@ internal static class Runner
         var handle = HandleOf(table, column, type);
         var real = handle.TransformToAncestor(host).Transform(new Point(handle.ActualWidth / 2, handle.ActualHeight / 2));
         var known = host.Handles.FirstOrDefault(h => h.Id == column && h.Type == type);
-        if (known == null) return (false, $"{table}.{column} : handle inconnu de la vue");
+        if (known == null) return (false, $"{table}.{column}: handle unknown to the view");
         var (x, y) = (known.X + known.Width / 2, known.Y + known.Height / 2);
-        return (Math.Abs(x - real.X) < 1.5 && Math.Abs(y - real.Y) < 1.5, $"{table}.{column} : mesuré ({x:0},{y:0}), affiché ({real.X:0},{real.Y:0})");
+        return (Math.Abs(x - real.X) < 1.5 && Math.Abs(y - real.Y) < 1.5, $"{table}.{column}: measured ({x:0},{y:0}), displayed ({real.X:0},{real.Y:0})");
     }
 
     private static void CheckAttached(string name)
@@ -140,32 +140,32 @@ internal static class Runner
         Check(name, bad.Count == 0, string.Join(" ; ", bad.Select(b => b.Detail)));
     }
 
-    // ---------------- scénarios ----------------
+    // ---------------- scenarios ----------------
 
     private static Task Loading()
     {
-        Check("chargement : 4 tables et 2 relations affichées", Find<NodeHost>(F).Count() == 4 && Store.Edges.Count == 2);
-        CheckAttached("chargement : les edges partent de leurs colonnes");
+        Check("loading: 4 tables and 2 relations displayed", Find<NodeHost>(F).Count() == 4 && Store.Edges.Count == 2);
+        CheckAttached("loading: the edges leave from their columns");
         return Task.CompletedTask;
     }
 
     private static async Task Targets()
     {
         await Click(Center(Row("orders", "note")));
-        Check("clic : la colonne est connue", _window.LogText == "clic orders.note", _window.LogText);
+        Check("click: the column is known", _window.LogText == "click orders.note", _window.LogText);
         await Task.Delay(600);
         await RightClick(Center(Row("orders", "customer_id")));
-        Check("menu contextuel : la colonne est connue", _window.MenuText == "colonne orders.customer_id", _window.MenuText);
+        Check("context menu: the column is known", _window.MenuText == "column orders.customer_id", _window.MenuText);
         var zoom = F.Viewport.Zoom;
         _window.DoubleClicks.Clear();
         _window.Events.Clear();
         await DoubleClick(Center(Row("customers", "email")));
         await Task.Delay(500);
-        Check("ordre : un double-clic donne clic, double-clic, clic (comme en Blazor)",
-            string.Join(" > ", _window.Events) == "clic customers.email > double-clic customers.email > clic customers.email",
+        Check("order: a double-click gives click, double-click, click (as in Blazor)",
+            string.Join(" > ", _window.Events) == "click customers.email > double-click customers.email > click customers.email",
             string.Join(" > ", _window.Events));
-        // En WPF, NodeClick suit le double-clic (au second relâchement) : les deux sont enregistrés à part.
-        Check("double-clic : la colonne est connue, une fois, sans zoom",
+        // In WPF, NodeClick follows the double-click (on the second release): both are recorded separately.
+        Check("double-click: the column is known, once, without zoom",
             _window.DoubleClicks.SequenceEqual(["customers.email"]) && F.Viewport.Zoom == zoom,
             string.Join(", ", _window.DoubleClicks));
         Key(VkEscape);
@@ -175,21 +175,21 @@ internal static class Runner
     {
         Store.MoveColumn("customers", "id", 2);
         await Task.Delay(500);
-        CheckAttached("colonnes réordonnées : les edges suivent");
+        CheckAttached("columns reordered: the edges follow");
         Store.AddColumn("customers", new Column("added", "int"), 0);
         await Task.Delay(500);
-        CheckAttached("colonne ajoutée : les edges suivent");
+        CheckAttached("column added: the edges follow");
         Store.RemoveColumn("customers", "name");
         await Task.Delay(500);
-        CheckAttached("colonne retirée : les edges suivent");
+        CheckAttached("column removed: the edges follow");
         Store.ToggleCollapsed("customers");
         await Task.Delay(500);
-        CheckAttached("table repliée : les edges suivent");
+        CheckAttached("table collapsed: the edges follow");
         Store.ToggleCollapsed("customers");
         await Task.Delay(500);
-        CheckAttached("table dépliée : les edges suivent");
+        CheckAttached("table expanded: the edges follow");
 
-        // Des handles déplacés SANS changement de taille du node ni rechargement (déclencheur de style, par exemple).
+        // Handles moved WITHOUT a change of size of the node nor a reload (style trigger, for example).
         Store.Apply([new NodeResizeChange("orders", 222, 150)]);
         await Task.Delay(500);
         var first = Row("orders", "id");
@@ -200,20 +200,20 @@ internal static class Runner
         F.UpdateNodeInternals("orders");
         await Task.Delay(400);
         var r = Measured("orders", "customer_id", HandleType.Target);
-        Check("handles déplacés sans changement de taille : UpdateNodeInternals les remesure", r.Ok && Host("orders").RenderSize == size,
+        Check("handles moved without a change of size: UpdateNodeInternals measures them again", r.Ok && Host("orders").RenderSize == size,
             r.Detail + $" (taille {size} -> {Host("orders").RenderSize}, ligne {second.ActualHeight:0})");
-        CheckAttached("après UpdateNodeInternals : les edges suivent");
+        CheckAttached("after UpdateNodeInternals: the edges follow");
     }
 
     private static async Task Renaming()
     {
         var position = Position("customers");
-        await Click(Title("customers")); // le node est sélectionné : les flèches du graphe le déplaceraient
+        await Click(Title("customers")); // the node is selected: the arrows of the graph would move it
         await Task.Delay(600);
         await DoubleClick(Center(Row("customers", "id")));
         await Task.Delay(300);
         var box = Find<TextBox>(Row("customers", "id")).First();
-        Check("renommage : le champ a le focus", box.IsKeyboardFocused, $"{System.Windows.Input.Keyboard.FocusedElement}");
+        Check("renaming: the field has the focus", box.IsKeyboardFocused, $"{System.Windows.Input.Keyboard.FocusedElement}");
 
         foreach (var c in "ABCD") Key((byte)c);
         Key(VkLeft);
@@ -222,30 +222,30 @@ internal static class Runner
         Key(VkBack);
         Key(VkSpace);
         await Task.Delay(300);
-        Check("renommage : saisie, flèches, Suppr, Retour et Espace restent dans le champ", box.Text == "a d", $"« {box.Text} »");
+        Check("renaming: typing, arrows, Delete, Return and Space stay in the field", box.Text == "a d", $"« {box.Text} »");
         Key(VkUp);
         Key(VkDown);
         await Task.Delay(300);
-        Check("renommage : flèches haut et bas ne déplacent pas le node", Position("customers") == position, $"{position} -> {Position("customers")}");
+        Check("renaming: up and down arrows do not move the node", Position("customers") == position, $"{position} -> {Position("customers")}");
         Key(VkA, ctrl: true);
         await Task.Delay(150);
-        Check("renommage : Ctrl+A sélectionne le texte du champ", box.SelectedText == box.Text && Store.Nodes.Count(n => n.Selected) <= 1,
-            $"« {box.SelectedText} », {Store.Nodes.Count(n => n.Selected)} nodes sélectionnés");
+        Check("renaming: Ctrl+A selects the text of the field", box.SelectedText == box.Text && Store.Nodes.Count(n => n.Selected) <= 1,
+            $"« {box.SelectedText} », {Store.Nodes.Count(n => n.Selected)} nodes selected");
         Key(VkDelete);
         await Task.Delay(200);
-        for (var i = 0; i < 12; i++) Key(VkZ, ctrl: true); // y compris au-delà de l'historique du champ
+        for (var i = 0; i < 12; i++) Key(VkZ, ctrl: true); // including beyond the history of the field
         await Task.Delay(300);
-        Check("renommage : Suppr et Ctrl+Z ne touchent pas le graphe", Store.Nodes.Count == 4 && Store.Edges.Count == 2 && Position("customers") == position,
+        Check("renaming: Delete and Ctrl+Z do not touch the graph", Store.Nodes.Count == 4 && Store.Edges.Count == 2 && Position("customers") == position,
             $"{Store.Nodes.Count} nodes, {Store.Edges.Count} edges");
 
         box.Text = "";
         foreach (var c in "UID") Key((byte)c);
         Key(VkReturn);
         await Task.Delay(600);
-        Check("renommage : Entrée valide, la relation suit le nouveau nom",
+        Check("renaming: Enter validates, the relation follows the new name",
             Store.Table("customers").Columns[0].Name == "uid" && Store.Edges.First(e => e.Id == "r-orders").SourceHandle == "uid",
             Store.Table("customers").Columns[0].Name);
-        CheckAttached("renommage : les edges restent accrochés");
+        CheckAttached("renaming: the edges stay attached");
     }
 
     private static async Task Menus()
@@ -255,7 +255,7 @@ internal static class Runner
         Check("label de relation cliquable", _window.LogText == "label r-orders", _window.LogText);
 
         await RightClick(Empty());
-        Check("menu du fond", _window.MenuText == "fond", _window.MenuText);
+        Check("background menu", _window.MenuText == "background", _window.MenuText);
 
         await Click(Title("orders"));
         KeyDown(VkControl);
@@ -265,46 +265,46 @@ internal static class Runner
         await Task.Delay(400);
         _window.Events.Clear();
         await RightClick(Title("lines"));
-        Check("ordre : clic droit sur une sélection, son menu puis celui de la table (comme en Blazor)",
-            string.Join(" > ", _window.Events) == "sélection de 2 > table lines", string.Join(" > ", _window.Events));
-        Check("menu d'une sélection", _window.SelectionMenus.LastOrDefault() == "sélection de 2",
-            $"{_window.SelectionMenus.LastOrDefault()}, sélection={string.Join(",", Store.Nodes.Where(n => n.Selected).Select(n => n.Id))}");
-        Check("clic droit : la sélection est gardée", Store.Nodes.Count(n => n.Selected) == 2);
+        Check("order: right click on a selection, its menu then that of the table (as in Blazor)",
+            string.Join(" > ", _window.Events) == "selection of 2 > table lines", string.Join(" > ", _window.Events));
+        Check("menu of a selection", _window.SelectionMenus.LastOrDefault() == "selection of 2",
+            $"{_window.SelectionMenus.LastOrDefault()}, selection={string.Join(",", Store.Nodes.Where(n => n.Selected).Select(n => n.Id))}");
+        Check("right click: the selection is kept", Store.Nodes.Count(n => n.Selected) == 2);
         Key(VkEscape);
         await Task.Delay(300);
 
-        // La relation r-lines (angles droits) part horizontalement du handle source : on vise ce premier segment.
+        // The relation r-lines (right angles) leaves horizontally from the source handle: we aim at this first segment.
         var start = Center(HandleOf("orders", "id", HandleType.Source));
         await RightClick(Offset(start, 18 * F.Viewport.Zoom, 0));
-        Check("menu d'une relation", _window.MenuText == "relation r-lines", _window.MenuText);
+        Check("menu of a relation", _window.MenuText == "relation r-lines", _window.MenuText);
 
-        // Un ContextMenu WPF posé dans le modèle : il s'ouvre, son entrée agit, le node ne bouge pas.
+        // A WPF ContextMenu placed in the template: it opens, its entry acts, the node does not move.
         var title = Tagged<Border>("lines", "title");
         var position = Position("lines");
         await RightClick(Title("lines"));
-        Check("menu d'une table", _window.MenuText == "table lines", _window.MenuText);
+        Check("menu of a table", _window.MenuText == "table lines", _window.MenuText);
         var menu = title.ContextMenu!;
-        Check("ContextMenu du modèle : ouvert", menu.IsOpen);
+        Check("template ContextMenu: opened", menu.IsOpen);
         if (menu.IsOpen)
         {
             var item = (MenuItem)menu.Items[0];
             var before = _window.TemplateMenuClicks;
             await Click(Center(item));
-            Check("ContextMenu du modèle : l'entrée agit sans déplacer le node",
+            Check("template ContextMenu: the entry acts without moving the node",
                 _window.TemplateMenuClicks == before + 1 && Position("lines") == position, $"{_window.TemplateMenuClicks - before} clic(s)");
         }
 
         MoveTo(Center(Row("lines", "label")));
         await Task.Delay(1500);
-        Check("ToolTip du modèle : affiché au survol",
+        Check("template ToolTip: displayed on hover",
             PresentationSource.CurrentSources.OfType<PresentationSource>().Any(s => s.RootVisual is FrameworkElement root && Find<ToolTip>(root).Any(t => t.IsVisible)));
     }
 
     private static EdgeVisual Drawn(string relation) => Find<EdgeVisual>(F).First(v => v.EdgeId == relation);
 
-    private static string ShapeOf(string path) => path.Contains('C') ? "bézier" : path.Contains('Q') ? "angles droits" : "droite";
+    private static string ShapeOf(string path) => path.Contains('C') ? "bezier" : path.Contains('Q') ? "right angles" : "straight";
 
-    /// <summary>Un point du tracé réellement dessiné, en coordonnées flow.</summary>
+    /// <summary>A point of the path actually drawn, in flow coordinates.</summary>
     private static XYPosition PointOn(string path, double fraction)
     {
         Geometry.Parse(path).GetFlattenedPathGeometry().GetPointAtFractionLength(fraction, out var p, out _);
@@ -313,7 +313,7 @@ internal static class Runner
 
     private static Point ToScreen(XYPosition flow) => Screen(F, F.FlowToScreen(flow));
 
-    /// <summary>Quelque chose est dessiné (autre que le fond blanc) à ce point flow, à un pixel près.</summary>
+    /// <summary>Something is drawn (other than the white background) at this flow point, to within one pixel.</summary>
     private static bool Painted(byte[] pixels, FrameworkElement root, XYPosition flow)
     {
         var at = F.TranslatePoint(F.FlowToScreen(flow), root);
@@ -331,20 +331,20 @@ internal static class Runner
 
     private static async Task ClickAway()
     {
-        await Task.Delay(600); // pas de double-clic avec le clic précédent
+        await Task.Delay(600); // no double-click with the previous click
         await Click(Empty());
         await Task.Delay(600);
     }
 
-    /// <summary>Un seul type d'edge : le tracé et les marqueurs dessinés suivent <c>Edge.Data</c>, y compris quand il change.</summary>
+    /// <summary>A single edge type: the path and the drawn markers follow <c>Edge.Data</c>, including when it changes.</summary>
     private static async Task Relations()
     {
-        Check("relations : un visuel par edge", Find<EdgeVisual>(F).Count() == Store.Edges.Count, $"{Find<EdgeVisual>(F).Count()}");
-        Check("relations : au chargement, chaque cardinalité a son tracé",
-            ShapeOf(Drawn("r-orders").PathData!) == "bézier" && ShapeOf(Drawn("r-lines").PathData!) == "angles droits",
+        Check("relations: one visual per edge", Find<EdgeVisual>(F).Count() == Store.Edges.Count, $"{Find<EdgeVisual>(F).Count()}");
+        Check("relations: on loading, each cardinality has its path",
+            ShapeOf(Drawn("r-orders").PathData!) == "bezier" && ShapeOf(Drawn("r-lines").PathData!) == "right angles",
             $"{Drawn("r-orders").PathData} | {Drawn("r-lines").PathData}");
 
-        // « lines » plus bas : les trois tracés possibles de r-lines s'écartent nettement les uns des autres.
+        // "lines" below: the three possible paths of r-lines clearly diverge from one another.
         Store.Apply([new NodePositionChange("lines", new XYPosition(760, 260))]);
         await Task.Delay(500);
         F.Viewport = new Viewport(200 - 600 * 2, 100, 2);
@@ -352,7 +352,7 @@ internal static class Runner
         string? previous = null;
         foreach (var (cardinality, shape, endMarker, startMarker) in new[]
                  {
-                     ("1-1", "angles droits", false, false), ("1-n", "bézier", true, false), ("n-n", "droite", false, true),
+                     ("1-1", "right angles", false, false), ("1-n", "bezier", true, false), ("n-n", "straight", false, true),
                      ("1-1", "angles droits", false, false)
                  })
         {
@@ -360,21 +360,21 @@ internal static class Runner
             await Task.Delay(500);
             var path = Drawn("r-lines").PathData!;
             var label = Find<Button>(F).First(b => b.Tag as string == "r-lines").Content as string;
-            Check($"relations {cardinality} : tracé {shape} et label", ShapeOf(path) == shape && label == cardinality, $"{path} ; label {label}");
+            Check($"relations {cardinality}: path {shape} and label", ShapeOf(path) == shape && label == cardinality, $"{path} ; label {label}");
 
             var root = (FrameworkElement)_window.Content;
             var pixels = Snapshot(root);
             var (start, end) = (PointOn(path, 0), PointOn(path, 1));
-            // Les flèches pointent vers leur node : leur base est à 6 unités, à 4 de part et d'autre du trait.
+            // The arrows point to their node: their base is 6 units away, 4 on each side of the stroke.
             var atEnd = Painted(pixels, root, new XYPosition(end.X - 6, end.Y - 3.8));
             var atStart = Painted(pixels, root, new XYPosition(start.X + 6, start.Y - 4.2));
-            Check($"relations {cardinality} : marqueurs dessinés", atEnd == endMarker && atStart == startMarker,
-                $"arrivée {atEnd} (attendu {endMarker}), départ {atStart} (attendu {startMarker})");
+            Check($"relations {cardinality}: markers drawn", atEnd == endMarker && atStart == startMarker,
+                $"arrival {atEnd} (expected {endMarker}), start {atStart} (expected {startMarker})");
 
             var on = PointOn(path, 0.2);
             await ClickAway();
             await Click(ToScreen(on));
-            Check($"relations {cardinality} : un clic sur le tracé dessiné atteint la relation", _window.LogText == "clic relation r-lines", _window.LogText);
+            Check($"relations {cardinality}: a click on the drawn path reaches the relation", _window.LogText == "click relation r-lines", _window.LogText);
 
             if (previous != null)
             {
@@ -382,15 +382,15 @@ internal static class Runner
                 var apart = Math.Sqrt(Math.Pow(old.X - on.X, 2) + Math.Pow(old.Y - on.Y, 2));
                 await ClickAway();
                 await Click(ToScreen(old));
-                Check($"relations {cardinality} : plus rien à l'ancien emplacement", apart > 10 && _window.LogText == "clic sur le fond",
-                    $"écart {apart:0}, {_window.LogText}");
+                Check($"relations {cardinality}: nothing left at the old place", apart > 10 && _window.LogText == "click on the background",
+                    $"gap {apart:0}, {_window.LogText}");
             }
 
             previous = path;
         }
     }
 
-    /// <summary>MVVM : la vue n'a rien gardé que les ViewModels n'ont pas (position, sélection, extrémités, données).</summary>
+    /// <summary>MVVM: the view kept nothing that the ViewModels do not have (position, selection, ends, data).</summary>
     private static void CheckViewMatchesViewModels(string name)
     {
         var nodes = F.Nodes.ToDictionary(n => n.Id);
@@ -404,7 +404,7 @@ internal static class Runner
                 v.Target != e.Target || v.TargetHandle != e.TargetHandle || v.Selected != e.Selected ||
                 !Equals(v.Data, e.Data) || v.MarkerEnd != e.MarkerEnd)
                 wrong.Add("edge " + e.Id);
-        Check(name + " : la vue et les ViewModels disent la même chose",
+        Check(name + ": the view and the ViewModels say the same thing",
             wrong.Count == 0 && nodes.Count == Store.Nodes.Count && edges.Count == Store.Edges.Count,
             wrong.Count > 0 ? string.Join(" ; ", wrong) : $"{nodes.Count}/{Store.Nodes.Count} nodes, {edges.Count}/{Store.Edges.Count} edges");
     }
@@ -413,11 +413,11 @@ internal static class Runner
     {
         await DragTo(Center(HandleOf("customers", "name", HandleType.Source)), Center(HandleOf("lines", "id", HandleType.Target)));
         await Task.Delay(300);
-        Check("connexion text -> int refusée", Store.Edges.Count == 2, $"{Store.Edges.Count} edges");
+        Check("connection text -> int refused", Store.Edges.Count == 2, $"{Store.Edges.Count} edges");
         await DragTo(Center(HandleOf("customers", "id", HandleType.Source)), Center(HandleOf("lines", "id", HandleType.Target)));
         await Task.Delay(500);
-        Check("connexion int -> int acceptée", Store.Edges.Count == 3, $"{Store.Edges.Count} edges");
-        CheckAttached("connexion : le nouvel edge est accroché");
+        Check("connection int -> int accepted", Store.Edges.Count == 3, $"{Store.Edges.Count} edges");
+        CheckAttached("connection: the new edge is attached");
     }
 
     private static async Task Controlled()
@@ -426,17 +426,17 @@ internal static class Runner
         var free = Position("orders");
         var from = Title("audit");
         await DragTo(from, Offset(from, 90, 40));
-        Check("contrôlé : le service refuse de déplacer la table verrouillée", Position("audit") == locked && Store.Refused.Contains("déplacement de audit"),
+        Check("controlled: the service refuses to move the locked table", Position("audit") == locked && Store.Refused.Contains("move of audit"),
             string.Join(", ", Store.Refused));
         await Task.Delay(600);
         await Click(Title("audit"));
         Key(VkDelete);
         await Task.Delay(400);
-        Check("contrôlé : le service refuse de la supprimer", Store.Nodes.Count == 4);
+        Check("controlled: the service refuses to delete it", Store.Nodes.Count == 4);
         from = Title("orders");
         await DragTo(from, Offset(from, 60, 30));
         await Task.Delay(300);
-        Check("contrôlé : saisir une autre table la déplace, elle seule", Position("orders") != free && Position("audit") == locked,
+        Check("controlled: entering another table moves it, only it", Position("orders") != free && Position("audit") == locked,
             $"orders {free} -> {Position("orders")}, audit {locked} -> {Position("audit")}");
     }
 
@@ -452,12 +452,12 @@ internal static class Runner
             var r = h.TransformToAncestor(F).TransformBounds(new Rect(0, 0, h.ActualWidth, h.ActualHeight));
             return r.Left >= -1 && r.Top >= -1 && r.Right <= F.ActualWidth + 1 && r.Bottom <= F.ActualHeight + 1;
         });
-        Check("rechargement : le nouveau schéma est affiché et cadré", hosts.Count == 2 && inside, $"{hosts.Count} nodes");
-        Check("rechargement : aucune sélection", Store.Nodes.All(n => !n.Selected));
+        Check("reload: the new schema is displayed and fitted", hosts.Count == 2 && inside, $"{hosts.Count} nodes");
+        Check("reload: no selection", Store.Nodes.All(n => !n.Selected));
         F.Undo();
         await Task.Delay(400);
-        Check("rechargement : annuler ne ramène pas l'ancien schéma", Store.Nodes.Count == 2 && Find<NodeHost>(F).Count() == 2);
-        CheckAttached("rechargement : les edges sont accrochés");
+        Check("reload: undo does not bring back the old schema", Store.Nodes.Count == 2 && Find<NodeHost>(F).Count() == 2);
+        CheckAttached("reload: the edges are attached");
     }
 
     private static async Task Json()
@@ -467,11 +467,11 @@ internal static class Runner
         await Task.Delay(600);
         _window.RestoreDocument(json);
         await Task.Delay(900);
-        Check("JSON : le schéma revient avec des données typées", Store.Nodes.Count == 4 && Store.Nodes.All(n => n.Data is Table)
+        Check("JSON: the schema comes back with typed data", Store.Nodes.Count == 4 && Store.Nodes.All(n => n.Data is Table)
             && Store.Edges.All(e => e.Data is Relation));
-        CheckAttached("JSON : les edges sont accrochés");
+        CheckAttached("JSON: the edges are attached");
         await Click(Center(Row("orders", "note")));
-        Check("JSON : la colonne reste identifiable", _window.LogText == "clic orders.note", _window.LogText);
+        Check("JSON: the column remains identifiable", _window.LogText == "click orders.note", _window.LogText);
     }
 
     private static async Task Background()
@@ -488,13 +488,13 @@ internal static class Runner
             await Drag(from, (from.X + 120, from.Y + 60), steps: 40);
             var end = Position("orders");
             var scale = VisualTreeHelper.GetDpi(F).DpiScaleX;
-            Check("mises à jour de fond : le glisser arrive au bon endroit",
+            Check("background updates: the drag ends at the right place",
                 Math.Abs(end.X - start.X - 120 / scale / zoom) < 3 && Math.Abs(end.Y - start.Y - 60 / scale / zoom) < 3,
-                $"{start} -> {end}, zoom {zoom:0.00}, échelle {scale}");
+                $"{start} -> {end}, zoom {zoom:0.00}, scale {scale}");
             await Drag(Center(HandleOf("customers", "id", HandleType.Source)),
                 (Center(HandleOf("lines", "id", HandleType.Target)).X, Center(HandleOf("lines", "id", HandleType.Target)).Y), steps: 40);
             await Task.Delay(300);
-            Check("mises à jour de fond : la connexion aboutit", Store.Edges.Count == 3 && tick > 20, $"{Store.Edges.Count} edges, {tick} mises à jour");
+            Check("background updates: the connection succeeds", Store.Edges.Count == 3 && tick > 20, $"{Store.Edges.Count} edges, {tick} updates");
         }
         finally
         {
@@ -504,7 +504,7 @@ internal static class Runner
 
     private static async Task Widgets()
     {
-        // La table verrouillée porte les contrôles ; on la cadre seule pour qu'ils soient tous à l'écran.
+        // The locked table carries the controls; we frame it alone so that they are all on screen.
         F.Viewport = new Viewport(-380 + 200, -300 + 20, 1);
         await Task.Delay(500);
         var position = Position("audit");
@@ -513,11 +513,11 @@ internal static class Runner
 
         var button = Tagged<Button>("audit", "w-button");
         await Click(Center(button));
-        Check("Button : le clic agit", (string)button.Content == "clics 1" && Still(), $"{button.Content}");
+        Check("Button: the click acts", (string)button.Content == "clicks 1" && Still(), $"{button.Content}");
 
         var check = Tagged<CheckBox>("audit", "w-check");
         await Click(Screen(check, new Point(8, check.ActualHeight / 2)));
-        Check("CheckBox : cochée", check.IsChecked == true && Still());
+        Check("CheckBox: checked", check.IsChecked == true && Still());
 
         var combo = Tagged<ComboBox>("audit", "w-combo");
         await Click(Center(combo));
@@ -525,7 +525,7 @@ internal static class Runner
         var open = combo.IsDropDownOpen;
         if (open) await Click(Center((ComboBoxItem)combo.Items[1]));
         await Task.Delay(300);
-        Check("ComboBox : le menu s'ouvre, le choix s'applique, le graphe ne bouge pas", open && combo.SelectedIndex == 1 && !combo.IsDropDownOpen && Still(),
+        Check("ComboBox: the menu opens, the choice applies, the graph does not move", open && combo.SelectedIndex == 1 && !combo.IsDropDownOpen && Still(),
             $"ouvert={open}, index={combo.SelectedIndex}");
 
         var text = Tagged<TextBox>("audit", "w-text");
@@ -536,9 +536,9 @@ internal static class Runner
         Key((byte)'Z');
         Key(VkLeft);
         await Task.Delay(300);
-        Check("TextBox : saisie et focus gardés", text.IsKeyboardFocused && text.Text == "z z" && Still(), $"« {text.Text} »");
+        Check("TextBox: typing and focus kept", text.IsKeyboardFocused && text.Text == "z z" && Still(), $"« {text.Text} »");
         await Drag(Screen(text, new Point(4, text.ActualHeight / 2)), (Screen(text, new Point(40, 0)).X, Screen(text, new Point(0, text.ActualHeight / 2)).Y));
-        Check("TextBox : glisser sélectionne du texte sans déplacer le node", text.SelectionLength > 0 && Still(), $"{text.SelectionLength} caractère(s)");
+        Check("TextBox: dragging selects text without moving the node", text.SelectionLength > 0 && Still(), $"{text.SelectionLength} character(s)");
 
         var list = Tagged<ListBox>("audit", "w-list");
         await Click(Center((ListBoxItem)list.Items[0]));
@@ -547,15 +547,15 @@ internal static class Runner
         await Task.Delay(150);
         Wheel(-240);
         await Task.Delay(400);
-        Check("ListBox : sélection et molette gardées", list.SelectedIndex >= 0 && scroll.VerticalOffset > 0 && Still(),
-            $"index {list.SelectedIndex}, défilement {scroll.VerticalOffset}, vue {viewport} -> {F.Viewport}");
+        Check("ListBox: selection and wheel kept", list.SelectedIndex >= 0 && scroll.VerticalOffset > 0 && Still(),
+            $"index {list.SelectedIndex}, scroll {scroll.VerticalOffset}, view {viewport} -> {F.Viewport}");
 
         var viewer = Tagged<ScrollViewer>("audit", "w-scroll");
         MoveTo(Center(viewer));
         await Task.Delay(150);
         Wheel(-240);
         await Task.Delay(400);
-        Check("ScrollViewer : la molette défile sans zoomer", viewer.VerticalOffset > 0 && Still(), $"défilement {viewer.VerticalOffset}");
+        Check("ScrollViewer: the wheel scrolls without zooming", viewer.VerticalOffset > 0 && Still(), $"scroll {viewer.VerticalOffset}");
 
         var grid = Tagged<DataGrid>("audit", "w-grid");
         grid.ItemsSource = new ObservableCollection<Column>(Enumerable.Range(0, 8).Select(i => new Column($"ligne{i}", "int")));
@@ -567,8 +567,8 @@ internal static class Runner
         await Task.Delay(150);
         Wheel(-240);
         await Task.Delay(400);
-        Check("DataGrid : sélection et molette gardées", grid.SelectedIndex >= 0 && gridScroll.VerticalOffset > 0 && Still(),
-            $"index {grid.SelectedIndex}, défilement {gridScroll.VerticalOffset}");
+        Check("DataGrid: selection and wheel kept", grid.SelectedIndex >= 0 && gridScroll.VerticalOffset > 0 && Still(),
+            $"index {grid.SelectedIndex}, scroll {gridScroll.VerticalOffset}");
     }
 
     private static async Task DragFromPalette()
@@ -579,8 +579,8 @@ internal static class Runner
         await Task.Delay(500);
         var added = Store.Nodes.Skip(4).Select(n => n.Id).ToList();
         var hosts = Find<NodeHost>(F).Select(h => h.Node?.Id).ToList();
-        Check("palette : le dépôt ajoute la table", added.SequenceEqual(["invoices"]) && hosts.Contains("invoices"),
-            $"ajoutées : {string.Join(",", added)} ; affichées : {string.Join(",", hosts)}");
+        Check("palette: the drop adds the table", added.SequenceEqual(["invoices"]) && hosts.Contains("invoices"),
+            $"added: {string.Join(",", added)} ; displayed: {string.Join(",", hosts)}");
     }
 
     private static async Task Large(bool virtualize)
@@ -592,10 +592,10 @@ internal static class Runner
         await _window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
         await Task.Delay(1500);
         var shown = Find<NodeHost>(F).Count();
-        var name = virtualize ? "200 tables virtualisées" : "200 tables";
-        _log($"INFO  {name} : {shown} nodes créés, {clock.ElapsedMilliseconds} ms (attente comprise)");
-        Check(name + " : affichées", virtualize ? shown is > 0 and < 200 : shown == 200, $"{shown}");
-        // Loin des bords : sinon le défilement automatique ajoute son propre déplacement.
+        var name = virtualize ? "200 tables virtualized" : "200 tables";
+        _log($"INFO  {name}: {shown} nodes created, {clock.ElapsedMilliseconds} ms (wait included)");
+        Check(name + ": displayed", virtualize ? shown is > 0 and < 200 : shown == 200, $"{shown}");
+        // Far from the edges: otherwise the automatic scrolling adds its own movement.
         F.Viewport = new Viewport(150, 150, 0.5);
         await Task.Delay(1000);
         var before = Position("t0");
@@ -604,7 +604,7 @@ internal static class Runner
         await Task.Delay(500);
         var scale = VisualTreeHelper.GetDpi(F).DpiScaleX;
         var after = Position("t0");
-        Check(name + " : un glisser déplace la table de la bonne distance",
+        Check(name + ": a drag moves the table by the right distance",
             Math.Abs(after.X - before.X - 100 / scale) < 4 && Math.Abs(after.Y - before.Y - 60 / scale) < 4, $"{before} -> {after}");
     }
 
@@ -639,13 +639,13 @@ internal static class Runner
                 var real = handle.TransformToAncestor(host).Transform(new Point(handle.ActualWidth / 2, handle.ActualHeight / 2));
                 var known = host.Handles.FirstOrDefault(h => h.Id == "id" && h.Type == HandleType.Source);
                 var y = known == null ? double.NaN : known.Y + known.Height / 2;
-                return (Math.Abs(y - real.Y) < 1.5, $"mesuré {y:0}, affiché {real.Y:0}");
+                return (Math.Abs(y - real.Y) < 1.5, $"measured {y:0}, displayed {real.Y:0}");
             }
 
-            tables[0].Columns.Move(0, 2); // même taille de node, mêmes conteneurs
+            tables[0].Columns.Move(0, 2); // same node size, same containers
             await Task.Delay(600);
             var (moved, detail) = Customer();
-            Check("MVVM : colonnes réordonnées (ObservableCollection.Move), les edges suivent", moved, detail);
+            Check("MVVM: columns reordered (ObservableCollection.Move), the edges follow", moved, detail);
 
             Exception? failure = null;
             await Task.Run(() =>
@@ -665,13 +665,13 @@ internal static class Runner
             });
             await Task.Delay(600);
             var (followed, detail2) = Customer();
-            Check("MVVM : une modification d'un autre thread, renvoyée sur le thread d'interface, est suivie", failure == null && followed, failure?.Message ?? detail2);
+            Check("MVVM: a change from another thread, sent back to the interface thread, is followed", failure == null && followed, failure?.Message ?? detail2);
 
             var title = Find<Border>(Of("orders")).First(b => b.Tag as string == "title");
             var from = Screen(title, new Point(60, 12));
             var x = tables[1].X;
             await Drag(from, (from.X + 60, from.Y + 30));
-            Check("MVVM : un glisser écrit dans le ViewModel", tables[1].X > x + 20, $"{x} -> {tables[1].X:0}");
+            Check("MVVM: a drag writes into the ViewModel", tables[1].X > x + 20, $"{x} -> {tables[1].X:0}");
         }
         finally
         {

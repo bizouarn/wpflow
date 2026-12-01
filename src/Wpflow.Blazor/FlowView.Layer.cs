@@ -3,18 +3,18 @@ using Wpflow.Core;
 namespace Wpflow.Blazor;
 
 /// <summary>
-///     Quand la couche des nodes et des edges peut être gardée telle quelle. La reconstruire coûte des centaines de
-///     millisecondes sur un grand graphe en WebAssembly : un pas de pan ne doit modifier que la transformation du calque.
+///     When the layer of the nodes and edges can be kept as it is. Rebuilding it costs hundreds of
+///     milliseconds on a large graph in WebAssembly: a pan step must only change the transform of the layer.
 /// </summary>
 public partial class FlowView
 {
-    private int _keepingCallbacks; // l'application est en train d'être prévenue d'un changement de vue
-    private readonly HashSet<string> _unresolvedEdges = new(); // sans extrémités à la dernière reconstruction
+    private int _keepingCallbacks; // the application is being notified of a view change
+    private readonly HashSet<string> _unresolvedEdges = new(); // without ends at the last rebuild
 
     /// <summary>
-    ///     Prévient l'application d'un changement de vue. Les rendus qui ont lieu pendant ce temps, dont celui que provoque un
-    ///     parent qui écoute (<c>@bind-Viewport</c>), gardent la couche ; ce qu'il change pour de bon (nodes, edges, modèles
-    ///     redéclarés, réglages) la fait refaire.
+    ///     Notifies the application of a view change. The renders that take place meanwhile, including the one caused by a
+    ///     parent that listens (<c>@bind-Viewport</c>), keep the layer; what really changes it (nodes, edges, templates
+    ///     redeclared, settings) makes it redo it.
     /// </summary>
     private async Task NotifyKeepingLayer(Func<Task> notify)
     {
@@ -33,9 +33,9 @@ public partial class FlowView
     private Edge[] _seenEdges = [];
 
     /// <summary>
-    ///     Les nodes et les edges reçus sont-ils, un à un, ceux du dernier rendu du parent ? Comparer les éléments et non les
-    ///     listes prend aussi en compte une liste que l'application modifie sur place. Les records sont immuables : la même
-    ///     référence dit le même élément.
+    ///     Are the nodes and edges received, one by one, those of the last render of the parent? Comparing the elements and not the
+    ///     lists also takes into account a list that the application modifies in place. The records are immutable: the same
+    ///     reference means the same element.
     /// </summary>
     private bool SameElements()
     {
@@ -64,11 +64,11 @@ public partial class FlowView
         }
     }
 
-    /// <summary>Décide, une fois par rendu, si la couche est refaite.</summary>
+    /// <summary>Decides, once per render, whether the layer is redone.</summary>
     private bool KeepsLayer() =>
         !_forceLayer && (_keepsNextRender || _keepingCallbacks > 0) && !(OnlyRenderVisibleElements && VisibleSetOutdated());
 
-    /// <summary>Les zones d'affichage et de maintien de la vue actuelle (virtualisation).</summary>
+    /// <summary>The display and keep zones of the current view (virtualization).</summary>
     private (Rect Show, Rect Keep) ViewZones() =>
         Virtualization.Zones(ViewportMath.GetVisibleRect(Viewport, _width, _height), Viewport.Zoom);
 
@@ -79,7 +79,7 @@ public partial class FlowView
         VirtualizationRule.OfEdge(ViewRect(e.Source), ViewRect(e.Target), zones.Show, zones.Keep);
 
     /// <summary>
-    ///     Avec la virtualisation, la vue a-t-elle assez bougé pour changer ce qui doit être affiché
+    ///     With virtualization, has the view moved enough to change what must be displayed
     ///     (<see cref="VirtualizationRule.IsOutdated" />) ?
     /// </summary>
     private bool VisibleSetOutdated()

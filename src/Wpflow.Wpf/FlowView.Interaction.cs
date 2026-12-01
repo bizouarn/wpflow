@@ -5,33 +5,33 @@ using Wpflow.Core;
 
 namespace Wpflow.Wpf;
 
-/// <summary>Un geste de connexion commence (le fil part d'un handle) : <see cref="FlowView.ConnectStarted" />.</summary>
+/// <summary>A connection gesture starts (the wire leaves a handle): <see cref="FlowView.ConnectStarted" />.</summary>
 public sealed class ConnectStartEventArgs(string nodeId, string? handleId, HandleType handleType, bool isReconnection) : EventArgs
 {
     public string NodeId { get; } = nodeId;
     public string? HandleId { get; } = handleId;
     public HandleType HandleType { get; } = handleType;
 
-    /// <summary>Vrai quand on rattrape l'extrémité d'un edge existant (reconnexion) plutôt qu'un nouveau fil.</summary>
+    /// <summary>True when the end of an existing edge is caught (reconnection) rather than a new wire.</summary>
     public bool IsReconnection { get; } = isReconnection;
 }
 
 /// <summary>
-///     Le fil est relâché : <see cref="FlowView.ConnectEnded" />. <see cref="Connection" /> est renseignée si une connexion
-///     a été réalisée ; sinon (relâché dans le vide, sur un handle refusé…) <see cref="IsValid" /> est faux et
-///     <see cref="Position" /> dit où — c'est ce qui permet « créer un node en lâchant le fil dans le vide ».
+///     The wire is released: <see cref="FlowView.ConnectEnded" />. <see cref="Connection" /> is filled in if a connection
+///     was made; otherwise (released in the void, on a refused handle…) <see cref="IsValid" /> is false and
+///     <see cref="Position" /> says where — this is what makes it possible to "create a node by releasing the wire in the void".
 /// </summary>
 public sealed class ConnectEndEventArgs(XYPosition position, string fromNodeId, string? fromHandleId, HandleType fromHandleType,
     string? toNodeId, string? toHandleId, Connection? connection) : EventArgs
 {
-    /// <summary>Position du relâchement, en coordonnées flow.</summary>
+    /// <summary>Release position, in flow coordinates.</summary>
     public XYPosition Position { get; } = position;
 
     public string FromNodeId { get; } = fromNodeId;
     public string? FromHandleId { get; } = fromHandleId;
     public HandleType FromHandleType { get; } = fromHandleType;
 
-    /// <summary>Node du handle le plus proche accepté, ou <c>null</c> si le fil est tombé dans le vide.</summary>
+    /// <summary>Node of the closest accepted handle, or <c>null</c> if the wire fell in the void.</summary>
     public string? ToNodeId { get; } = toNodeId;
 
     public string? ToHandleId { get; } = toHandleId;
@@ -46,52 +46,52 @@ public enum FlowElementKind
     Pane
 }
 
-/// <summary>Double-clic ou clic droit sur un node, un edge ou le fond.</summary>
+/// <summary>Double-click or right click on a node, an edge or the background.</summary>
 public sealed class ElementEventArgs(FlowElementKind kind, string? id, object? element, XYPosition position) : EventArgs
 {
     public FlowElementKind Kind { get; } = kind;
 
-    /// <summary>Identifiant du node ou de l'edge ; <c>null</c> pour le fond.</summary>
+    /// <summary>Id of the node or the edge; <c>null</c> for the background.</summary>
     public string? Id { get; } = id;
 
-    /// <summary>Le ViewModel (avec une source) ou le <see cref="Node" /> / <see cref="Edge" /> ; <c>null</c> pour le fond.</summary>
+    /// <summary>The ViewModel (with a source) or the <see cref="Node" /> / <see cref="Edge" />; <c>null</c> for the background.</summary>
     public object? Element { get; } = element;
 
-    /// <summary>Position du clic en coordonnées flow.</summary>
+    /// <summary>Position of the click in flow coordinates.</summary>
     public XYPosition Position { get; } = position;
 
     /// <summary>
-    ///     L'élément WPF réellement pressé (par exemple le <c>TextBlock</c> d'une colonne). Renseigné pour le clic, le
-    ///     double-clic et le menu contextuel ; <c>null</c> au survol.
+    ///     The WPF element actually pressed (for example the <c>TextBlock</c> of a column). Filled in for the click, the
+    ///     double-click and the context menu; <c>null</c> on hover.
     /// </summary>
     public DependencyObject? OriginalSource { get; init; }
 
     /// <summary>
-    ///     La valeur <see cref="FlowView.TargetDataProperty" /> la plus proche de <see cref="OriginalSource" />, cherchée sur
-    ///     lui et ses parents jusqu'au <see cref="FlowView" /> : de quoi savoir quelle partie d'un node a été visée.
-    ///     <c>null</c> sans marque, et au survol.
+    ///     The <see cref="FlowView.TargetDataProperty" /> value closest to <see cref="OriginalSource" />, searched on
+    ///     it and its parents up to the <see cref="FlowView" />: it tells which part of a node was targeted.
+    ///     <c>null</c> without a mark, and on hover.
     /// </summary>
     public object? TargetData { get; init; }
 }
 
-// Options d'interaction globales, événements de connexion, double-clic, menu contextuel et auto-défilement.
+// Global interaction options, connection events, double-click, context menu and auto-scrolling.
 public partial class FlowView
 {
     #region Options globales
 
-    /// <summary>Les nodes peuvent être déplacés (en plus de <see cref="Node.Draggable" />).</summary>
+    /// <summary>Nodes can be moved (in addition to <see cref="Node.Draggable" />).</summary>
     public static readonly DependencyProperty NodesDraggableProperty = DependencyProperty.Register(
         nameof(NodesDraggable), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>On peut démarrer ou terminer une connexion sur les handles (en plus de <see cref="Node.Connectable" />).</summary>
+    /// <summary>A connection can be started or ended on the handles (in addition to <see cref="Node.Connectable" />).</summary>
     public static readonly DependencyProperty NodesConnectableProperty = DependencyProperty.Register(
         nameof(NodesConnectable), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>Nodes et edges peuvent être sélectionnés (en plus de <see cref="Node.Selectable" />).</summary>
+    /// <summary>Nodes and edges can be selected (in addition to <see cref="Node.Selectable" />).</summary>
     public static readonly DependencyProperty ElementsSelectableProperty = DependencyProperty.Register(
         nameof(ElementsSelectable), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>Les extrémités d'un edge peuvent être rattrapées pour le reconnecter.</summary>
+    /// <summary>The ends of an edge can be caught to reconnect it.</summary>
     public static readonly DependencyProperty EdgesReconnectableProperty = DependencyProperty.Register(
         nameof(EdgesReconnectable), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
@@ -121,21 +121,21 @@ public partial class FlowView
 
     #endregion
 
-    #region Auto-défilement
+    #region Auto-scrolling
 
-    /// <summary>La vue défile quand on approche d'un bord en déplaçant des nodes.</summary>
+    /// <summary>The view scrolls when approaching an edge while moving nodes.</summary>
     public static readonly DependencyProperty AutoPanOnNodeDragProperty = DependencyProperty.Register(
         nameof(AutoPanOnNodeDrag), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>La vue défile quand on approche d'un bord en tirant une connexion.</summary>
+    /// <summary>The view scrolls when approaching an edge while dragging a connection.</summary>
     public static readonly DependencyProperty AutoPanOnConnectProperty = DependencyProperty.Register(
         nameof(AutoPanOnConnect), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>La vue défile quand on approche d'un bord en traçant un rectangle de sélection.</summary>
+    /// <summary>The view scrolls when approaching an edge while drawing a selection rectangle.</summary>
     public static readonly DependencyProperty AutoPanOnSelectionProperty = DependencyProperty.Register(
         nameof(AutoPanOnSelection), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>Vitesse maximale du défilement, en pixels par image (≈ 16 ms) ; 15 comme React Flow.</summary>
+    /// <summary>Maximum scroll speed, in pixels per frame (≈ 16 ms); 15 as in React Flow.</summary>
     public static readonly DependencyProperty AutoPanSpeedProperty = DependencyProperty.Register(
         nameof(AutoPanSpeed), typeof(double), typeof(FlowView), new PropertyMetadata(15.0));
 
@@ -164,7 +164,7 @@ public partial class FlowView
     }
 
     private DispatcherTimer? _autoPanTimer;
-    private XYPosition _mouseStartFlow; // position flow du bouton enfoncé : les gestes (déplacement, boîte) en sont indépendants du défilement automatique
+    private XYPosition _mouseStartFlow; // flow position of the pressed button: the gestures (move, box) are independent of the automatic scrolling
 
     private void StartAutoPanIfEnabled()
     {
@@ -197,7 +197,7 @@ public partial class FlowView
         Viewport = new Viewport(before.X + dx, before.Y + dy, before.Zoom);
         if (Viewport == before) return; // limite de TranslateExtent atteinte
 
-        // Le curseur n'a pas bougé mais le contenu, si : le geste est recalculé pour la nouvelle position du fond.
+        // The cursor did not move but the content did: the gesture is recomputed for the new background position.
         switch (_mode)
         {
             case Mode.DragNodes:
@@ -214,18 +214,18 @@ public partial class FlowView
 
     #endregion
 
-    #region Événements et commandes de connexion
+    #region Connection events and commands
 
-    /// <summary>Un fil est tiré depuis un handle.</summary>
+    /// <summary>A wire is dragged from a handle.</summary>
     public event EventHandler<ConnectStartEventArgs>? ConnectStarted;
 
-    /// <summary>Le fil est relâché : sur un handle (connexion faite ou refusée) ou dans le vide.</summary>
+    /// <summary>The wire is released: on a handle (connection made or refused) or in the void.</summary>
     public event EventHandler<ConnectEndEventArgs>? ConnectEnded;
 
-    /// <summary>Début d'un fil. Paramètre : <see cref="ConnectStartEventArgs" />.</summary>
+    /// <summary>Start of a wire. Parameter: <see cref="ConnectStartEventArgs" />.</summary>
     public static readonly DependencyProperty ConnectStartCommandProperty = CommandProperty(nameof(ConnectStartCommand));
 
-    /// <summary>Fin d'un fil, qu'il ait abouti ou non. Paramètre : <see cref="ConnectEndEventArgs" />.</summary>
+    /// <summary>End of a wire, whether it succeeded or not. Parameter: <see cref="ConnectEndEventArgs" />.</summary>
     public static readonly DependencyProperty ConnectEndCommandProperty = CommandProperty(nameof(ConnectEndCommand));
 
     public ICommand? ConnectStartCommand
@@ -257,7 +257,7 @@ public partial class FlowView
 
     #endregion
 
-    #region Double-clic et menu contextuel
+    #region Double-click and context menu
 
     public event EventHandler<ElementEventArgs>? NodeDoubleClick;
     public event EventHandler<ElementEventArgs>? EdgeDoubleClick;
@@ -265,20 +265,20 @@ public partial class FlowView
     public event EventHandler<ElementEventArgs>? EdgeContextMenuRequested;
     public event EventHandler<ElementEventArgs>? PaneContextMenuRequested;
 
-    /// <summary>Double-clic sur un node. Paramètre : l'élément (ViewModel ou <see cref="Node" />).</summary>
+    /// <summary>Double-click on a node. Parameter: the element (ViewModel or <see cref="Node" />).</summary>
     public static readonly DependencyProperty NodeDoubleClickCommandProperty = CommandProperty(nameof(NodeDoubleClickCommand));
 
     public static readonly DependencyProperty EdgeDoubleClickCommandProperty = CommandProperty(nameof(EdgeDoubleClickCommand));
 
-    /// <summary>Clic droit sur un node. Paramètre : l'élément. La vue ne marque pas l'événement : un <c>ContextMenu</c> WPF s'ouvre aussi.</summary>
+    /// <summary>Right click on a node. Parameter: the element. The view does not mark the event: a WPF <c>ContextMenu</c> also opens.</summary>
     public static readonly DependencyProperty NodeContextMenuCommandProperty = CommandProperty(nameof(NodeContextMenuCommand));
 
     public static readonly DependencyProperty EdgeContextMenuCommandProperty = CommandProperty(nameof(EdgeContextMenuCommand));
 
-    /// <summary>Clic droit sur le fond. Paramètre : la position en coordonnées flow (<see cref="XYPosition" />).</summary>
+    /// <summary>Right click on the background. Parameter: the position in flow coordinates (<see cref="XYPosition" />).</summary>
     public static readonly DependencyProperty PaneContextMenuCommandProperty = CommandProperty(nameof(PaneContextMenuCommand));
 
-    /// <summary>Clic droit sur une sélection de plusieurs nodes. Paramètre : la liste des éléments sélectionnés (ViewModels ou <see cref="Node" />).</summary>
+    /// <summary>Right click on a selection of several nodes. Parameter: the list of the selected elements (ViewModels or <see cref="Node" />).</summary>
     public static readonly DependencyProperty SelectionContextMenuCommandProperty = CommandProperty(nameof(SelectionContextMenuCommand));
 
     public ICommand? SelectionContextMenuCommand
@@ -318,8 +318,8 @@ public partial class FlowView
     }
 
     /// <summary>
-    ///     Marque un élément d'un modèle de node (ou d'un label d'edge) : la valeur la plus proche de l'élément cliqué arrive
-    ///     dans <see cref="ElementEventArgs.TargetData" />. Exemple : <c>flow:FlowView.TargetData="{Binding Column}"</c>.
+    ///     Marks an element of a node template (or of an edge label): the value closest to the clicked element arrives
+    ///     in <see cref="ElementEventArgs.TargetData" />. Example: <c>flow:FlowView.TargetData="{Binding Column}"</c>.
     /// </summary>
     public static readonly DependencyProperty TargetDataProperty = DependencyProperty.RegisterAttached(
         "TargetData", typeof(object), typeof(FlowView), new PropertyMetadata(null));
@@ -328,9 +328,9 @@ public partial class FlowView
     public static void SetTargetData(DependencyObject element, object? value) => element.SetValue(TargetDataProperty, value);
 
     /// <summary>
-    ///     Faux par défaut. Vrai : les commandes de clic, de double-clic et de menu contextuel reçoivent
-    ///     l'<see cref="ElementEventArgs" /> (élément, position, <see cref="ElementEventArgs.TargetData" />) au lieu de
-    ///     l'élément seul (ou de la position pour le fond).
+    ///     False by default. True: the click, double-click and context menu commands receive
+    ///     the <see cref="ElementEventArgs" /> (element, position, <see cref="ElementEventArgs.TargetData" />) instead of
+    ///     the element alone (or the position for the background).
     /// </summary>
     public static readonly DependencyProperty CommandsReceiveEventArgsProperty = DependencyProperty.Register(
         nameof(CommandsReceiveEventArgs), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
@@ -341,7 +341,7 @@ public partial class FlowView
         set => SetValue(CommandsReceiveEventArgsProperty, value);
     }
 
-    /// <summary>Les arguments d'un évènement déclenché par une pression sur <paramref name="source" />.</summary>
+    /// <summary>The arguments of an event raised by a press on <paramref name="source" />.</summary>
     private ElementEventArgs PressArgs(FlowElementKind kind, string? id, XYPosition position, DependencyObject? source)
     {
         var element = kind switch
@@ -359,7 +359,7 @@ public partial class FlowView
     private void RunElementCommand(ICommand? command, ElementEventArgs args, object? parameter) =>
         Run(command, CommandsReceiveEventArgs ? args : parameter);
 
-    /// <summary>Notifie un double-clic ou un clic droit sur l'élément désigné (ou le fond).</summary>
+    /// <summary>Notifies a double-click or a right click on the designated element (or the background).</summary>
     private void RaiseElementEvent(FlowElementKind kind, string? id, XYPosition position, bool doubleClick, DependencyObject? source)
     {
         var args = PressArgs(kind, id, position, source);
@@ -414,7 +414,7 @@ public partial class FlowView
             if (_mode == Mode.Pan) FinishPan();
             if (_rightPanMoved)
             {
-                e.Handled = true; // un glisser n'est pas un clic droit : pas de menu contextuel
+                e.Handled = true; // a drag is not a right click: no context menu
                 return;
             }
         }

@@ -5,7 +5,7 @@ using Wpflow.Wpf;
 
 namespace Consumer;
 
-/// <summary>Un fournisseur de tracé de l'application : compte ses appels pour prouver qu'il est utilisé.</summary>
+/// <summary>An application path provider: counts its calls to prove that it is used.</summary>
 public sealed class WaveEdge : IEdgePathProvider
 {
     public static int Calls { get; private set; }
@@ -32,8 +32,8 @@ internal static class Custom
 
     public static void Check(FlowView view, Action<string, bool> check)
     {
-        check("template de node de l'application utilisé", Probe.Find<TextBlock>(view).Count(t => Equals(t.Tag, "card")) == 2);
-        check("fournisseur de tracé de l'application appelé", WaveEdge.Calls > 0);
-        check("marqueur de l'application résolu", view.TryFindResource("wpflow-marker-dot") is Geometry);
+        check("application node template used", Probe.Find<TextBlock>(view).Count(t => Equals(t.Tag, "card")) == 2);
+        check("application path provider called", WaveEdge.Calls > 0);
+        check("application marker resolved", view.TryFindResource("wpflow-marker-dot") is Geometry);
     }
 }

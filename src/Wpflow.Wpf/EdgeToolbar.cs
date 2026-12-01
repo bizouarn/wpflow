@@ -6,14 +6,14 @@ using Wpflow.Core;
 namespace Wpflow.Wpf;
 
 /// <summary>
-///     Barre d'outils attachée à un edge (équivalent de <c>&lt;EdgeToolbar&gt;</c>) : visible quand l'edge est sélectionné,
-///     centrée sur son point de label. À placer dans un template de label (<c>EdgeLabelTemplate</c>,
-///     <c>wpflow-edge-label-{type}</c>) ou d'edge (<c>wpflow-edge-template-{type}</c>) : le <c>DataContext</c> est l'
-///     <see cref="Edge" /> (ou un <see cref="EdgeRenderContext" />).
+///     Toolbar attached to an edge (equivalent of <c>&lt;EdgeToolbar&gt;</c>): visible when the edge is selected,
+///     centered on its label point. To place in a label template (<c>EdgeLabelTemplate</c>,
+///     <c>wpflow-edge-label-{type}</c>) or of an edge (<c>wpflow-edge-template-{type}</c>): the <c>DataContext</c> is the
+///     <see cref="Edge" /> (or an <see cref="EdgeRenderContext" />).
 /// </summary>
 public sealed class EdgeToolbar : ContentControl
 {
-    /// <summary>Force la visibilité ; <c>null</c> = visible quand l'edge est sélectionné.</summary>
+    /// <summary>Forces the visibility; <c>null</c> = visible when the edge is selected.</summary>
     public static readonly DependencyProperty IsToolbarVisibleProperty = DependencyProperty.Register(
         nameof(IsToolbarVisible), typeof(bool?), typeof(EdgeToolbar),
         new PropertyMetadata(null, (d, _) => ((EdgeToolbar)d).UpdateVisibility()));
@@ -22,7 +22,7 @@ public sealed class EdgeToolbar : ContentControl
         nameof(ToolbarPosition), typeof(Position), typeof(EdgeToolbar),
         new PropertyMetadata(Position.Top, (d, _) => ((EdgeToolbar)d).UpdatePlacement()));
 
-    /// <summary>Distance entre le point du label et la barre.</summary>
+    /// <summary>Distance between the label point and the toolbar.</summary>
     public static readonly DependencyProperty OffsetProperty = DependencyProperty.Register(
         nameof(Offset), typeof(double), typeof(EdgeToolbar),
         new PropertyMetadata(10.0, (d, _) => ((EdgeToolbar)d).UpdatePlacement()));

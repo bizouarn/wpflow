@@ -13,7 +13,7 @@ public class CustomizationTests
 {
     internal static FlowView Realize(Action<FlowView>? configure = null, IReadOnlyList<Node>? nodes = null, IReadOnlyList<Edge>? edges = null)
     {
-        // Hors fenêtre, le style par défaut (thème) n'est pas appliqué tout seul : on le prend dans les ressources de l'application.
+        // Outside a window, the default style (theme) is not applied by itself: we take it from the application's resources.
         var flow = new FlowView { Width = 800, Height = 600, Style = (Style)Application.Current.TryFindResource(typeof(FlowView)) };
         configure?.Invoke(flow);
         flow.Measure(new Size(800, 600));
@@ -41,10 +41,10 @@ public class CustomizationTests
     {
         Sta.Run(() =>
         {
-            var flow = Realize(f => f.Resources["wpflow-node-default"] = Template("PERSONNALISÉ"));
+            var flow = Realize(f => f.Resources["wpflow-node-default"] = Template("CUSTOM"));
 
             var texts = FlowView.FindDescendants<NodeHost>(flow).SelectMany(FlowView.FindDescendants<TextBlock>).Select(t => t.Text);
-            Assert.Contains("PERSONNALISÉ", texts);
+            Assert.Contains("CUSTOM", texts);
         });
     }
 
@@ -85,7 +85,7 @@ public class CustomizationTests
             var context = Assert.IsType<EdgeRenderContext>(templated.Content);
             Assert.Equal("e", context.Edge.Id);
             Assert.StartsWith("M", context.PathData);
-            Assert.Single(FlowView.FindDescendants<EdgeVisual>(flow)); // l'autre edge garde le rendu direct
+            Assert.Single(FlowView.FindDescendants<EdgeVisual>(flow)); // the other edge keeps the direct rendering
         });
     }
 
@@ -113,7 +113,7 @@ public class CustomizationTests
 
             var visuals = FlowView.FindDescendants<EdgeVisual>(flow).ToDictionary(v => v.EdgeId);
             Assert.True(visuals["e"].HasCustomEndMarker);
-            Assert.False(visuals["f"].HasCustomEndMarker); // clé inconnue : on retombe sur MarkerEnd
+            Assert.False(visuals["f"].HasCustomEndMarker); // unknown key: falls back to MarkerEnd
         });
     }
 
@@ -137,7 +137,7 @@ public class CustomizationTests
                 edges: [new Edge("e", "a", "b", Type: "fancy"), new Edge("plain", "a", "b")]);
 
             var label = Assert.Single(FlowView.FindDescendants<EdgeLabel>(flow));
-            Assert.Equal("e", label.EdgeId); // seul le type « fancy » a un label
+            Assert.Equal("e", label.EdgeId); // only the "fancy" type has a label
         });
     }
 

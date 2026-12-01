@@ -1,5 +1,5 @@
-// Sonde ajoutée à chaque application témoin WPF : elle vérifie le FlowView de la fenêtre puis ferme l'application.
-// Résultat dans le fichier WPFLOW_PROBE ; code de sortie 0 seulement si tout passe.
+// Probe added to each WPF reference application: it checks the FlowView of the window then closes the application.
+// Result in the WPFLOW_PROBE file; exit code 0 only if everything passes.
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -26,7 +26,7 @@ internal static class Probe
         }
     }
 
-    /// <summary>À appeler dans le constructeur de la fenêtre, avant InitializeComponent.</summary>
+    /// <summary>To call in the constructor of the window, before InitializeComponent.</summary>
     public static void Watch()
     {
         PresentationTraceSources.Refresh();
@@ -45,7 +45,7 @@ internal static class Probe
             void Check(string name, bool ok)
             {
                 failed |= !ok;
-                lines.Add((ok ? "OK    " : "ECHEC ") + name);
+                lines.Add((ok ? "OK    " : "FAIL  ") + name);
             }
 
             try
@@ -53,26 +53,26 @@ internal static class Probe
                 await Task.Delay(1500);
                 var view = flow();
                 lines.Add($"INFO  runtime {Environment.Version}");
-                Check("style par défaut chargé sans rien déclarer", view.Template != null && Find<EdgeLayer>(view).Any());
-                Check($"nodes mesurés ({view.Nodes.Count})", view.Nodes.Count > 0 && view.Nodes.All(n => n.Width > 0 && n.Height > 0));
-                Check("un NodeHost par node", Find<NodeHost>(view).Count() == view.Nodes.Count);
-                Check($"edges présents ({view.Edges.Count})", view.Edges.Count > 0);
-                Check("handles affichés et dimensionnés", Find<NodeHost>(view).All(h => Find<Handle>(h).Any(x => x.ActualWidth > 0)));
+                Check("default style loaded without declaring anything", view.Template != null && Find<EdgeLayer>(view).Any());
+                Check($"nodes measured ({view.Nodes.Count})", view.Nodes.Count > 0 && view.Nodes.All(n => n.Width > 0 && n.Height > 0));
+                Check("one NodeHost per node", Find<NodeHost>(view).Count() == view.Nodes.Count);
+                Check($"edges present ({view.Edges.Count})", view.Edges.Count > 0);
+                Check("handles displayed and sized", Find<NodeHost>(view).All(h => Find<Handle>(h).Any(x => x.ActualWidth > 0)));
 
                 var png = Path.ChangeExtension(path, ".png");
-                Check("export d'image : fichier écrit", view.SaveImage(png) && new FileInfo(png).Length > 0);
-                // Chaque node doit laisser une trace à sa place dans l'image (marge de 20 px, échelle 1) : ni vide, ni décalée.
+                Check("image export: file written", view.SaveImage(png) && new FileInfo(png).Length > 0);
+                // Each node must leave a trace at its place in the image (20 px margin, scale 1): neither empty nor shifted.
                 var bitmap = view.RenderToBitmap(20)!;
                 var left = view.Nodes.Min(n => n.Position.X) - 20;
                 var top = view.Nodes.Min(n => n.Position.Y) - 20;
-                Check("export d'image : chaque node est dessiné à sa place", view.Nodes.All(n => Drawn(bitmap,
+                Check("image export: each node is drawn at its place", view.Nodes.All(n => Drawn(bitmap,
                     (int)(n.Position.X - left), (int)(n.Position.Y - top), (int)n.Width!.Value, (int)n.Height!.Value)));
 
                 var light = Color(view, "Flow.Background");
                 view.ColorMode = ColorMode.Dark;
                 await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
                 var dark = Color(view, "Flow.Background");
-                Check($"thèmes clair et sombre ({light} / {dark})", light != null && dark != null && light != dark);
+                Check($"light and dark themes ({light} / {dark})", light != null && dark != null && light != dark);
                 view.ColorMode = ColorMode.Light;
                 await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
 
@@ -92,7 +92,7 @@ internal static class Probe
         };
     }
 
-    // Vrai si la zone est dans l'image et contient au moins trois couleurs (fond du node, bordure ou texte).
+    // True if the area is within the image and contains at least three colors (background of the node, border or text).
     private static bool Drawn(System.Windows.Media.Imaging.BitmapSource bitmap, int x, int y, int width, int height)
     {
         width = Math.Min(width, bitmap.PixelWidth - x);

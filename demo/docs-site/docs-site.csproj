@@ -8,7 +8,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>DocsSite</RootNamespace>
     <IsPackable>false</IsPackable>
-    <!-- Chemin sous lequel le site est servi, appliqué à la publication : -p:SiteBaseHref=/wpflow/ -->
+    <!-- Path under which the site is served, applied at publication: -p:SiteBaseHref=/wpflow/ -->
     <SiteBaseHref>/</SiteBaseHref>
   </PropertyGroup>
 
@@ -27,14 +27,14 @@
     <EmbeddedResource Include="../../doc/**/*.md" LogicalName="repo/doc/%(RecursiveDir)%(Filename)%(Extension)" />
     <!-- Images cited by the documentation from outside doc/. -->
     <EmbeddedResource Include="../../work-doc/screenshots/demo.png" LogicalName="repo/work-doc/screenshots/demo.png" />
-    <!-- Le code affiché sous chaque exemple est celui qui s'exécute. -->
+    <!-- The code displayed under each example is the one that runs. -->
     <EmbeddedResource Include="Examples/*.razor" LogicalName="source/%(Filename)%(Extension)" />
-    <!-- Le logo, servi à la racine du site sans en garder une copie dans le dépôt. -->
+    <!-- The logo, served at the root of the site without keeping a copy in the repository. -->
     <Content Include="../../assets/logo.svg" Link="wwwroot/logo.svg" />
   </ItemGroup>
 
-  <!-- GitHub Pages : base href du dépôt, 404.html identique à index.html (les adresses profondes sont rendues par le
-       routeur Blazor) et .nojekyll (sans quoi Jekyll ignore _framework et _content). -->
+  <!-- GitHub Pages: repository base href, 404.html identical to index.html (deep addresses are rendered by the
+       Blazor router) and .nojekyll (otherwise Jekyll ignores _framework and _content). -->
   <Target Name="PreparePagesOutput" AfterTargets="Publish">
     <PropertyGroup>
       <_SiteRoot>$(PublishDir)wwwroot/</_SiteRoot>
@@ -45,7 +45,7 @@
       <_Index>$(_Index.Replace('&lt;base href=&quot;/&quot; /&gt;', '&lt;base href=&quot;$(SiteBaseHref)&quot; /&gt;'))</_Index>
     </PropertyGroup>
     <WriteLinesToFile File="$(_SiteRoot)index.html" Lines="$([MSBuild]::Escape($(_Index)))" Overwrite="true" />
-    <!-- Les versions compressées de l'ancien index.html ne correspondent plus. -->
+    <!-- The compressed versions of the old index.html no longer match. -->
     <Delete Files="$(_SiteRoot)index.html.br;$(_SiteRoot)index.html.gz" />
     <Copy SourceFiles="$(_SiteRoot)index.html" DestinationFiles="$(_SiteRoot)404.html" />
     <Touch Files="$(_SiteRoot).nojekyll" AlwaysCreate="true" />

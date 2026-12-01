@@ -4,23 +4,23 @@ using System.Text;
 
 namespace Wpflow.Core;
 
-/// <summary>Un edge à dessiner : le record et le tracé que la vue a calculé pour lui.</summary>
+/// <summary>An edge to draw: the record and the path the view computed for it.</summary>
 public sealed record SvgEdge(Edge Edge, EdgePath Path, bool MarkerStart, bool MarkerEnd);
 
 /// <summary>
-///     Dessin vectoriel simplifié d'un graphe, commun aux vues WPF et Blazor (<c>FlowView.ExportSvg</c>) : les nodes en
-///     rectangles avec leur texte, les edges avec leur tracé, leur label et leurs flèches. Un node à contenu personnalisé
-///     apparaît comme son rectangle et son <see cref="Node.Data" />.
+///     Simplified vector drawing of a graph, shared by the WPF and Blazor views (<c>FlowView.ExportSvg</c>): the nodes as
+///     rectangles with their text, the edges with their path, label and arrows. A node with custom content
+///     appears as its rectangle and its <see cref="Node.Data" />.
 /// </summary>
 public static class SvgExport
 {
     private static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
 
-    /// <param name="nodes">Les nodes affichables, en coordonnées absolues ; ceux qui ne sont pas mesurés sont ignorés.</param>
-    /// <param name="edges">Les edges affichés.</param>
-    /// <param name="dark">Palette sombre.</param>
-    /// <param name="padding">Marge autour des nodes.</param>
-    /// <param name="background">Couleur de fond (<c>null</c> : celle de la palette).</param>
+    /// <param name="nodes">The displayable nodes, in absolute coordinates; those that are not measured are ignored.</param>
+    /// <param name="edges">The displayed edges.</param>
+    /// <param name="dark">Dark palette.</param>
+    /// <param name="padding">Margin around the nodes.</param>
+    /// <param name="background">Background color (<c>null</c>: that of the palette).</param>
     public static string Build(IEnumerable<Node> nodes, IEnumerable<SvgEdge> edges, bool dark = false, double padding = 20,
         string? background = null)
     {
@@ -40,7 +40,7 @@ public static class SvgExport
         sb.Append($"<rect x=\"{F(x)}\" y=\"{F(y)}\" width=\"{F(w)}\" height=\"{F(h)}\" fill=\"{SecurityElement.Escape(bg)}\"/>");
         foreach (var (edge, path, markerStart, markerEnd) in edges)
         {
-            // Une variable CSS n'aurait pas de valeur hors de la page.
+            // A CSS variable would have no value outside the page.
             var color = edge.Style?.Stroke is { } c && !c.StartsWith("var(") ? SecurityElement.Escape(c) : edgeColor;
             sb.Append($"<path d=\"{path.Path}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"{F(edge.Style?.StrokeWidth ?? 1)}\"");
             if (edge.Animated) sb.Append(" stroke-dasharray=\"5\"");

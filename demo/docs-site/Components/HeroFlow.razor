@@ -105,12 +105,12 @@
 
     private void OnEdges(IReadOnlyList<Edge> edges)
     {
-        // Un seul câble par entrée : le dernier branché l'emporte.
+        // One wire per input: the last one plugged in wins.
         _edges = edges.GroupBy(e => e.TargetHandle).Select(g => g.Last()).ToList();
         Refresh();
     }
 
-    // Un modèle de node ne se redessine que quand son node change : tout son état passe par Node.Data.
+    // A node template only redraws when its node changes: all its state goes through Node.Data.
     private void Refresh()
     {
         bool Wired(string setting) => _edges.Any(e => e.Source == setting);

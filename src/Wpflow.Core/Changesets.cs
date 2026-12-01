@@ -1,8 +1,8 @@
 namespace Wpflow.Core;
 
 /// <summary>
-///     Différence entre deux états en liste de changes (équivalent de <c>getNodesChangeset</c> / <c>getEdgesChangeset</c>) :
-///     <c>Apply(Diff(a, b), a)</c> redonne <c>b</c> (au tri près : les ajouts vont à la fin).
+///     Difference between two states as a list of changes (equivalent of <c>getNodesChangeset</c> / <c>getEdgesChangeset</c>):
+///     <c>Apply(Diff(a, b), a)</c> gives back <c>b</c> (up to ordering: additions go at the end).
 /// </summary>
 public static class Changesets
 {
@@ -15,10 +15,10 @@ public static class Changesets
             e => new EdgeAddChange(e), (_, e, changes) => changes.Add(new EdgeReplaceChange(e.Id, e)));
 
     /// <summary>
-    ///     Le parcours commun des différences : les retraits, puis dans l'ordre de <paramref name="after" /> les ajouts et les
-    ///     éléments modifiés. <paramref name="changed" /> dit en quels changes se traduit une modification.
+    ///     The common pass over the differences: the removals, then in the order of <paramref name="after" /> the additions and the
+    ///     modified elements. <paramref name="changed" /> says which changes a modification turns into.
     /// </summary>
-    /// <param name="old">Les éléments de <paramref name="before" /> par id ; l'appelant décide du sort d'un id en double.</param>
+    /// <param name="old">The elements of <paramref name="before" /> by id; the caller decides what happens to a duplicate id.</param>
     internal static List<TChange> Walk<T, TChange>(IReadOnlyList<T> before, IReadOnlyList<T> after, Dictionary<string, T> old,
         Func<T, string> id, Func<string, TChange> removed, Func<T, TChange> added, Action<T, T, List<TChange>> changed)
         where T : class

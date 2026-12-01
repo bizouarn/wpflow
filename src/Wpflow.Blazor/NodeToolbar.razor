@@ -1,6 +1,6 @@
 @namespace Wpflow.Blazor
 
-@* Barre d'outils affichée à côté du node quand il est sélectionné (<NodeToolbar>). À placer dans le modèle du node. *@
+@* Toolbar displayed next to the node when it is selected (<NodeToolbar>). To place in the template of the node. *@
 @if (IsToolbarVisible ?? Node?.Selected ?? false)
 {
     <div class="wf-toolbar wf-toolbar-@(ToolbarPosition.ToString().ToLowerInvariant()) wf-toolbar-@(Align.ToString().ToLowerInvariant()) nodrag nopan @Class"
@@ -14,7 +14,7 @@
     [Parameter] public double Offset { get; set; } = 10;
     [Parameter] public ToolbarAlign Align { get; set; } = ToolbarAlign.Center;
 
-    /// <summary>Force la visibilité ; <c>null</c> = visible quand le node est sélectionné.</summary>
+    /// <summary>Forces the visibility; <c>null</c> = visible when the node is selected.</summary>
     [Parameter] public bool? IsToolbarVisible { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }

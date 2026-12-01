@@ -1,6 +1,6 @@
 namespace Wpflow.Core;
 
-/// <summary>Mode de connexion (<c>connectionMode</c>) : <c>Strict</c> = source vers cible uniquement ; <c>Loose</c> = tout handle vers tout handle.</summary>
+/// <summary>Connection mode (<c>connectionMode</c>): <c>Strict</c> = source to target only; <c>Loose</c> = any handle to any handle.</summary>
 public enum ConnectionMode
 {
     Strict,
@@ -9,13 +9,13 @@ public enum ConnectionMode
 
 public static class Connections
 {
-    /// <summary>Le handle de départ peut-il se connecter à un handle de type <paramref name="to" /> ?</summary>
+    /// <summary>Can the starting handle connect to a handle of type <paramref name="to" />?</summary>
     public static bool AreTypesCompatible(HandleType from, HandleType to, ConnectionMode mode) =>
         mode == ConnectionMode.Loose || from != to;
 
     /// <summary>
-    ///     Construit la connexion en l'orientant source → cible. Comme dans xyflow, l'orientation ne dépend que du type du
-    ///     handle de <b>départ</b> : un départ « target » donne une connexion inversée.
+    ///     Builds the connection, oriented source → target. As in xyflow, the orientation depends only on the type of the
+    ///     <b>starting</b> handle: a "target" start gives a reversed connection.
     /// </summary>
     public static Connection Create(string fromNode, string? fromHandle, HandleType fromType,
         string toNode, string? toHandle) =>
@@ -23,7 +23,7 @@ public static class Connections
             ? new Connection(fromNode, toNode, fromHandle, toHandle)
             : new Connection(toNode, fromNode, toHandle, fromHandle);
 
-    /// <summary>Une connexion est valide si elle est acceptée par le prédicat utilisateur (s'il y en a un).</summary>
+    /// <summary>A connection is valid if it is accepted by the user predicate (if there is one).</summary>
     public static bool IsValid(Connection connection, Func<Connection, bool>? isValidConnection) =>
         isValidConnection?.Invoke(connection) ?? true;
 }

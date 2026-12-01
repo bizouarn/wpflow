@@ -4,14 +4,14 @@ using System.Text;
 
 namespace Wpflow.Blazor;
 
-/// <summary>API d'instance (équivalent de <c>useReactFlow</c>) : viewport animé, requêtes, JSON, export d'image.</summary>
+/// <summary>Instance API (equivalent of <c>useReactFlow</c>): animated viewport, queries, JSON, image export.</summary>
 public partial class FlowView
 {
     private CancellationTokenSource? _animation;
 
     // ---------- Viewport ----------
 
-    /// <summary>Change le viewport ; avec une <paramref name="duration" />, la transition est animée (ease in-out).</summary>
+    /// <summary>Changes the viewport; with a <paramref name="duration" />, the transition is animated (ease in-out).</summary>
     public Task SetViewport(Viewport target, TimeSpan duration = default) => AnimateTo(target, duration);
 
     private async Task AnimateTo(Viewport target, TimeSpan duration)
@@ -56,7 +56,7 @@ public partial class FlowView
         Viewport = v;
         await NotifyKeepingLayer(() => ViewportChanged.InvokeAsync(v));
         await NotifyKeepingLayer(() => OnMove.InvokeAsync(v));
-        // Ici et non après le rendu : le parent s'y redessinerait plus tard, sans que la vue sache pourquoi.
+        // Here and not after the render: the parent would redraw there later, without the view knowing why.
         await RaiseStateChangeIfNeeded();
         _keepsNextRender = true;
         StateHasChanged();
@@ -83,7 +83,7 @@ public partial class FlowView
 
     public Task ZoomOut(TimeSpan duration = default) => ZoomBy(1 / ViewportMath.ZoomStep, duration);
 
-    /// <summary>Cadre les nodes (tous, ou ceux de <see cref="FitViewOptions.NodeIds" />) ; faux s'il n'y en a aucun de mesuré.</summary>
+    /// <summary>Fits the nodes (all of them, or those of <see cref="FitViewOptions.NodeIds" />); false if none is measured.</summary>
     public async Task<bool> FitView(FitViewOptions? options = null)
     {
         options ??= FitViewOptions;
@@ -92,13 +92,13 @@ public partial class FlowView
         return true;
     }
 
-    // ---------- Requêtes ----------
+    // ---------- Queries ----------
 
     public Node? GetNode(string id) => _nodeIndex.TryGetValue(id, out var n) ? n : null;
 
     public Edge? GetEdge(string id) => Edges.FirstOrDefault(e => e.Id == id);
 
-    /// <summary>Le node avec sa position absolue (coin haut gauche, coordonnées flow) à la place de la position relative.</summary>
+    /// <summary>The node with its absolute position (top-left corner, flow coordinates) in place of the relative position.</summary>
     public Node? GetInternalNode(string id) =>
         _absNodes.GetValueOrDefault(id);
 
@@ -128,20 +128,20 @@ public partial class FlowView
 
     // ---------- JSON ----------
 
-    /// <summary>Le graphe au format JSON de React Flow (<c>toObject</c>).</summary>
-    /// <remarks>Avec <see cref="NodesSource" />, <c>Node.Data</c> n'est pas écrit : donnez un sélecteur pour choisir quoi écrire.</remarks>
+    /// <summary>The graph in React Flow's JSON format (<c>toObject</c>).</summary>
+    /// <remarks>With <see cref="NodesSource" />, <c>Node.Data</c> is not written: give a selector to choose what to write.</remarks>
     public string ToJson(bool indented = true) =>
         GraphSerializer.ToJson(Nodes, Edges, Viewport, indented, _nodeSource != null ? _ => null : null);
 
-    /// <summary>Comme <see cref="ToJson(bool)" />, en écrivant <paramref name="data" /> à la place de <c>Node.Data</c>.</summary>
+    /// <summary>Like <see cref="ToJson(bool)" />, writing <paramref name="data" /> in place of <c>Node.Data</c>.</summary>
     public string ToJson(Func<Node, object?> data, bool indented = true) =>
         GraphSerializer.ToJson(Nodes, Edges, Viewport, indented, data);
 
-    /// <summary>Remplace le graphe et le viewport par ceux du JSON ; l'historique est vidé.</summary>
+    /// <summary>Replaces the graph and the viewport with those of the JSON; the history is cleared.</summary>
     public async Task LoadJson(string json)
     {
         var graph = GraphSerializer.FromJson(json);
-        // Avec une source, les collections sont vidées puis remplies par les fabriques (obligatoires).
+        // With a source, the collections are emptied then filled by the factories (required).
         _nodeSource?.Load(graph.Nodes);
         _edgeSource?.Load(graph.Edges);
         if (_edgeSource == null) await ApplyEdgeChanges(Changesets.Diff(Edges, graph.Edges));
@@ -153,8 +153,8 @@ public partial class FlowView
     // ---------- Export d'image ----------
 
     /// <summary>
-    ///     Dessin vectoriel simplifié du graphe (nodes en rectangles avec leur texte, edges et flèches) ; les nodes à contenu
-    ///     personnalisé apparaissent comme leur rectangle et leur <see cref="Node.Data" />.
+    ///     Simplified vector drawing of the graph (nodes as rectangles with their text, edges and arrows); the nodes with custom
+    ///     content appear as their rectangle and their <see cref="Node.Data" />.
     /// </summary>
     public string ExportSvg(double padding = 20, string? background = null) =>
         SvgExport.Build(Nodes.Where(n => !n.Hidden).Select(n => n with { Position = AbsolutePosition(n.Id) }),
@@ -162,9 +162,9 @@ public partial class FlowView
             Dark, padding, background);
 
     /// <summary>
-    ///     Télécharge le graphe en image (<c>png</c> ou <c>svg</c>) par le navigateur. Par défaut le rendu réel est capturé (nodes
-    ///     à contenu personnalisé, styles, thème) ; avec <paramref name="vector" />, ou si la capture échoue, c'est le dessin
-    ///     simplifié de <see cref="ExportSvg" />.
+    ///     Downloads the graph as an image (<c>png</c> or <c>svg</c>) through the browser. By default the actual rendering is captured (nodes
+    ///     with custom content, styles, theme); with <paramref name="vector" />, or if the capture fails, the simplified drawing of
+    ///     <see cref="ExportSvg" /> is used.
     /// </summary>
     public async Task SaveImage(string fileName = "flow.png", double padding = 20, double scale = 2, bool vector = false)
     {
@@ -179,7 +179,7 @@ public partial class FlowView
             }
             catch (JSException)
             {
-                // La capture du DOM n'est pas possible (contenu non sérialisable) : retour au dessin vectoriel.
+                // Capturing the DOM is not possible (non-serializable content): fall back to the vector drawing.
             }
         }
 

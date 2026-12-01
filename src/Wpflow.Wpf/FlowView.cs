@@ -12,13 +12,13 @@ namespace Wpflow.Wpf;
 
 public sealed class NodeChangesEventArgs(IReadOnlyList<NodeChange> changes) : EventArgs
 {
-    /// <summary>Les changes à appliquer. Un gestionnaire peut les remplacer (filtrer, ajouter) avant leur application : équivalent du middleware <c>useOnNodesChangeMiddleware</c>.</summary>
+    /// <summary>The changes to apply. A handler can replace them (filter, add) before they are applied: equivalent of the <c>useOnNodesChangeMiddleware</c> middleware.</summary>
     public IReadOnlyList<NodeChange> Changes { get; set; } = changes;
 }
 
 public sealed class EdgeChangesEventArgs(IReadOnlyList<EdgeChange> changes) : EventArgs
 {
-    /// <summary>Les changes à appliquer ; un gestionnaire peut les remplacer avant leur application (middleware).</summary>
+    /// <summary>The changes to apply; a handler can replace them before they are applied (middleware).</summary>
     public IReadOnlyList<EdgeChange> Changes { get; set; } = changes;
 }
 
@@ -28,10 +28,10 @@ public sealed class ConnectEventArgs(Connection connection) : EventArgs
 }
 
 /// <summary>
-///     Surface de graphe (équivalent de <c>&lt;ReactFlow&gt;</c>). Le <see cref="ContentControl.Content" /> est un overlay
-///     (MiniMap, Controls, titres…) affiché au-dessus du graphe.
-///     Par défaut (<see cref="AutoApplyChanges" />) les changements demandés par l'UI sont appliqués à
-///     <see cref="Nodes" /> / <see cref="Edges" /> ; passer à <c>false</c> pour un mode « contrôlé ».
+///     Graph surface (equivalent of <c>&lt;ReactFlow&gt;</c>). The <see cref="ContentControl.Content" /> is an overlay
+///     (MiniMap, Controls, titles…) displayed above the graph.
+///     By default (<see cref="AutoApplyChanges" />) the changes requested by the UI are applied to
+///     <see cref="Nodes" /> / <see cref="Edges" />; set it to <c>false</c> for a "controlled" mode.
 /// </summary>
 public partial class FlowView : ContentControl
 {
@@ -43,7 +43,7 @@ public partial class FlowView : ContentControl
         Connect,
         Select,
 
-        /// <summary>Pression près d'une extrémité d'edge : c'est une reconnexion si la souris s'en éloigne, sinon un clic.</summary>
+        /// <summary>Press near an end of an edge: it is a reconnection if the mouse moves away from it, otherwise a click.</summary>
         ReconnectPending
     }
 
@@ -101,7 +101,7 @@ public partial class FlowView : ContentControl
         nameof(BackgroundGap), typeof(double), typeof(FlowView),
         new PropertyMetadata(20.0, (d, _) => ((FlowView)d).ConfigureBackground()));
 
-    /// <summary>Couleur des points/lignes du fond ; <c>null</c> = couleur du thème.</summary>
+    /// <summary>Color of the background dots/lines; <c>null</c> = theme color.</summary>
     public static readonly DependencyProperty BackgroundColorProperty = DependencyProperty.Register(
         nameof(BackgroundColor), typeof(Brush), typeof(FlowView),
         new PropertyMetadata(null, (d, _) => ((FlowView)d).ConfigureBackground()));
@@ -110,21 +110,21 @@ public partial class FlowView : ContentControl
         nameof(ColorMode), typeof(ColorMode), typeof(FlowView),
         new PropertyMetadata(ColorMode.Light, (d, _) => ((FlowView)d).ApplyColorMode()));
 
-    /// <summary>Mode de connexion : <c>Strict</c> (source vers cible) ou <c>Loose</c> (n'importe quel handle).</summary>
+    /// <summary>Connection mode: <c>Strict</c> (source to target) or <c>Loose</c> (any handle).</summary>
     public static readonly DependencyProperty ConnectionModeProperty = DependencyProperty.Register(
         nameof(ConnectionMode), typeof(ConnectionMode), typeof(FlowView), new PropertyMetadata(ConnectionMode.Strict));
 
-    /// <summary>Limites de pan (<c>translateExtent</c>), en coordonnées flow ; <c>null</c> = illimité.</summary>
+    /// <summary>Pan limits (<c>translateExtent</c>), in flow coordinates; <c>null</c> = unlimited.</summary>
     public static readonly DependencyProperty TranslateExtentProperty = DependencyProperty.Register(
         nameof(TranslateExtent), typeof(Core.Rect?), typeof(FlowView),
         new PropertyMetadata(null, (d, _) => d.CoerceValue(ViewportProperty)));
 
-    /// <summary>Ne rend que les nodes et edges visibles (<c>onlyRenderVisibleElements</c>) : indispensable au-delà de ~2 000 nodes.</summary>
+    /// <summary>Only renders the visible nodes and edges (<c>onlyRenderVisibleElements</c>): essential beyond ~2,000 nodes.</summary>
     public static readonly DependencyProperty OnlyRenderVisibleElementsProperty = DependencyProperty.Register(
         nameof(OnlyRenderVisibleElements), typeof(bool), typeof(FlowView),
         new PropertyMetadata(false, (d, _) => ((FlowView)d).UpdateVirtualization()));
 
-    /// <summary>Modèle de contenu des labels d'edges (DataContext = l'<see cref="Edge" />) ; équivalent d'<c>EdgeLabelRenderer</c>.</summary>
+    /// <summary>Content template of the edge labels (DataContext = the <see cref="Edge" />); equivalent of <c>EdgeLabelRenderer</c>.</summary>
     public static readonly DependencyProperty EdgeLabelTemplateProperty = DependencyProperty.Register(
         nameof(EdgeLabelTemplate), typeof(DataTemplate), typeof(FlowView),
         new PropertyMetadata(null, (d, _) => ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
@@ -168,12 +168,12 @@ public partial class FlowView : ContentControl
         nameof(EdgeStrokeThickness), typeof(double), typeof(FlowView),
         new PropertyMetadata(1.0, (d, _) => ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
 
-    /// <summary>Largeur (en pixels écran) de la zone cliquable d'un edge, autour de son tracé.</summary>
+    /// <summary>Width (in screen pixels) of the clickable area of an edge, around its path.</summary>
     public static readonly DependencyProperty EdgeHitWidthProperty = DependencyProperty.Register(
         nameof(EdgeHitWidth), typeof(double), typeof(FlowView),
         new PropertyMetadata(10.0, (d, _) => ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
 
-    /// <summary>Écart entre un node sélectionné (à template personnalisé) et son contour.</summary>
+    /// <summary>Gap between a selected node (with a custom template) and its outline.</summary>
     public static readonly DependencyProperty SelectionOutlineGapProperty = DependencyProperty.Register(
         nameof(SelectionOutlineGap), typeof(double), typeof(FlowView),
         new PropertyMetadata(3.0, (d, _) => ((FlowView)d).InvalidateNodes()));
@@ -193,7 +193,7 @@ public partial class FlowView : ContentControl
         return style;
     }
 
-    /// <summary>Style (<c>TargetType="Path"</c>) de l'aperçu de la connexion en cours : couleur, épaisseur, pointillés.</summary>
+    /// <summary>Style (<c>TargetType="Path"</c>) of the preview of the connection in progress: color, thickness, dashes.</summary>
     public static readonly DependencyProperty ConnectionLineStyleProperty = DependencyProperty.Register(
         nameof(ConnectionLineStyle), typeof(Style), typeof(FlowView), new PropertyMetadata(DefaultConnectionLineStyle));
 
@@ -268,7 +268,7 @@ public partial class FlowView : ContentControl
         set => SetValue(SnapGridProperty, value);
     }
 
-    /// <summary>Verrouille déplacement, connexion et sélection des éléments (pan/zoom restent actifs).</summary>
+    /// <summary>Locks moving, connecting and selecting the elements (pan/zoom stay active).</summary>
     public bool IsLocked
     {
         get => (bool)GetValue(IsLockedProperty);
@@ -337,14 +337,14 @@ public partial class FlowView : ContentControl
     public event EventHandler<EdgeChangesEventArgs>? EdgeChangesRequested;
     public event EventHandler<ConnectEventArgs>? ConnectRequested;
 
-    /// <summary>Déclenché quand nodes, edges, viewport ou verrouillage changent (utilisé par MiniMap et Controls).</summary>
+    /// <summary>Raised when nodes, edges, viewport or locking change (used by MiniMap and Controls).</summary>
     public event EventHandler? StateChanged;
 
     #endregion
 
     private readonly Dictionary<string, NodeHost> _hosts = new();
-    private Dictionary<string, Node> _nodeIndex = new(); // coordonnées absolues
-    // Tels que fournis (position relative au parent) ; rempli seulement s'il y a des groupes ou une origine.
+    private Dictionary<string, Node> _nodeIndex = new(); // absolute coordinates
+    // As supplied (position relative to the parent); filled only if there are groups or an origin.
     private Dictionary<string, Node> _rawIndex = new(), _previousRaw = new();
     private bool _virtualized;
     private readonly Dictionary<string, IReadOnlyList<HandleInfo>> _handleMap = new();
@@ -363,7 +363,7 @@ public partial class FlowView : ContentControl
     private bool _fitPending;
     private Edge? _reconnecting;
     private bool _dragMoved;
-    private string? _pressedNode, _pressedEdge; // sous le bouton enfoncé : sert aux commandes de clic
+    private string? _pressedNode, _pressedEdge; // under the pressed button: used by the click commands
     private bool _pressedPane;
     private bool _flushQueued;
     private readonly Dictionary<string, (double W, double H)> _measured = new();
@@ -392,7 +392,7 @@ public partial class FlowView : ContentControl
         return _outlinePen;
     }
 
-    /// <summary>Bornes de déplacement des nodes (<c>nodeExtent</c>) ; <c>null</c> = illimité.</summary>
+    /// <summary>Movement bounds of the nodes (<c>nodeExtent</c>); <c>null</c> = unlimited.</summary>
     public static readonly DependencyProperty NodeExtentProperty = DependencyProperty.Register(
         nameof(NodeExtent), typeof(Core.Rect?), typeof(FlowView), new PropertyMetadata(null));
 
@@ -424,7 +424,7 @@ public partial class FlowView : ContentControl
         };
     }
 
-    /// <summary>Déclenché quand un objet est déposé sur la surface (glisser-déposer depuis une palette).</summary>
+    /// <summary>Raised when an object is dropped on the surface (drag and drop from a palette).</summary>
     public event EventHandler<FlowDropEventArgs>? DropRequested;
 
     protected override void OnDragOver(DragEventArgs e)
@@ -450,7 +450,7 @@ public partial class FlowView : ContentControl
         base.OnManipulationStarting(e);
     }
 
-    // Pincement à deux doigts : zoom centré sur le point de pincement (le déplacement vient des événements souris promus).
+    // Two-finger pinch: zoom centered on the pinch point (the movement comes from the promoted mouse events).
     protected override void OnManipulationDelta(ManipulationDeltaEventArgs e)
     {
         base.OnManipulationDelta(e);
@@ -463,7 +463,7 @@ public partial class FlowView : ContentControl
 
     protected override AutomationPeer OnCreateAutomationPeer() => new FlowViewAutomationPeer(this);
 
-    /// <summary>Sélectionne un node (utilisé par l'accessibilité et la navigation clavier).</summary>
+    /// <summary>Selects a node (used by accessibility and keyboard navigation).</summary>
     public void SelectNode(string id, bool additive = false) => Select([id], [], additive);
 
     public override void OnApplyTemplate()
@@ -478,7 +478,7 @@ public partial class FlowView : ContentControl
         _selectionBox = GetTemplateChild("PART_Selection") as Border;
         _portal = GetTemplateChild("PART_Portal") as Canvas;
 
-        // Un nouveau gabarit repart d'un canvas vide : les hôtes de l'ancien ne sont plus dans l'arbre.
+        // A new template starts from an empty canvas: the hosts of the old one are no longer in the tree.
         _hosts.Clear();
         _nodeIndex.Clear();
         _previousIndex.Clear();
@@ -495,17 +495,17 @@ public partial class FlowView : ContentControl
     #region Public API
 
 
-    /// <summary>Mémorise l'état courant avant une modification structurelle (déplacement, suppression, connexion).</summary>
+    /// <summary>Records the current state before a structural change (move, deletion, connection).</summary>
     internal void PushHistory()
     {
-        if (History is { } history) // historique du ViewModel : il mémorise ce qu'il veut
+        if (History is { } history) // the ViewModel's history: it records what it wants
         {
             history.Checkpoint();
             UpdateHistoryState();
             return;
         }
 
-        // Pas d'historique en mode contrôlé : il appartient à l'application, et la vue ne pourrait pas l'appliquer.
+        // No history in controlled mode: it belongs to the application, and the view could not apply it.
         if (!HistoryEnabled || !AutoApplyChanges) return;
         _history.Push(Nodes, Edges);
         UpdateHistoryState();
@@ -520,7 +520,7 @@ public partial class FlowView : ContentControl
             return;
         }
 
-        if (!AutoApplyChanges || !_history.TryUndo(Nodes, Edges, out var snapshot)) return; // en mode contrôlé, l'historique appartient à l'appelant
+        if (!AutoApplyChanges || !_history.TryUndo(Nodes, Edges, out var snapshot)) return; // in controlled mode, the history belongs to the caller
         Restore(snapshot);
         UpdateHistoryState();
     }
@@ -544,7 +544,7 @@ public partial class FlowView : ContentControl
         var (before, beforeEdges) = (Nodes, Edges);
         Nodes = state.Nodes;
         Edges = state.Edges;
-        // Avec une source de ViewModels, les records font foi pour l'historique : on reporte la différence dans les ViewModels.
+        // With a source of ViewModels, the records are authoritative for the history: the difference is reported into the ViewModels.
         _nodeSource?.WriteBack(NodeSourceAdapter.Diff(before, state.Nodes));
         _edgeSource?.WriteBack(EdgeSourceAdapter.Diff(beforeEdges, state.Edges));
     }
@@ -564,8 +564,8 @@ public partial class FlowView : ContentControl
 
     #region Sync with model
 
-    // Deux index permutés à chaque mise à jour (aucune réallocation) : l'actuel et le précédent (pour détecter ajouts,
-    // suppressions et nodes modifiés sans HashSet temporaire).
+    // Two indexes swapped on each update (no reallocation): the current and the previous one (to detect additions,
+    // removals and modified nodes without a temporary HashSet).
     private Dictionary<string, Node> _previousIndex = new();
     private Dictionary<string, int>? _depths;
     private bool _hasTree;
@@ -590,7 +590,7 @@ public partial class FlowView : ContentControl
         _hasTree = hasTree;
         _depths = _hasTree ? NodeTree.Depths(nodes) : null;
         _elevated = NodeZOrder.ElevatedSet(nodes, ZIndexMode);
-        // Avec une origine, le coin haut-gauche d'un enfant part du coin haut-gauche (déjà décalé) de son parent.
+        // With an origin, the top-left corner of a child starts from the top-left corner (already shifted) of its parent.
         var abs = !_hasTree ? null : shifted ? NodeConstraints.AbsoluteWithOrigin(nodes, origin) : NodeTree.AbsolutePositions(nodes);
         _virtualized = OnlyRenderVisibleElements;
         ComputeViewRects();
@@ -599,20 +599,20 @@ public partial class FlowView : ContentControl
         _nodeIndex.Clear();
         (_rawIndex, _previousRaw) = (_previousRaw, _rawIndex);
         _rawIndex.Clear();
-        _useRaw = _hasTree || shifted; // sans arbre ni origine, _nodeIndex contient déjà les nodes tels que fournis
+        _useRaw = _hasTree || shifted; // without a tree or an origin, _nodeIndex already contains the nodes as supplied
 
         _changedNodes.Clear();
         var added = false;
         var kept = 0;
         foreach (var node in nodes)
         {
-            // _nodeIndex contient des nodes en coordonnées absolues (edges, handles, minimap).
+            // _nodeIndex contains nodes in absolute coordinates (edges, handles, minimap).
             var existed = _previousIndex.TryGetValue(node.Id, out var before);
             var absolute = node;
             if (_useRaw)
             {
                 var position = abs != null ? abs[node.Id] : node.Position - NodeConstraints.OriginOffset(node, origin);
-                // Même node qu'au passage précédent, à la même place : la copie absolue est gardée (aucune allocation).
+                // Same node as in the previous pass, at the same place: the absolute copy is kept (no allocation).
                 absolute = existed && before!.Position == position && ReferenceEquals(_previousRaw.GetValueOrDefault(node.Id), node)
                     ? before
                     : node with { Position = position, ParentId = abs != null ? null : node.ParentId };
@@ -621,7 +621,7 @@ public partial class FlowView : ContentControl
 
             _nodeIndex[node.Id] = absolute;
 
-            // Nodes immuables : même référence (ou, avec un arbre ou une origine, même valeur) = rien n'a changé.
+            // Immutable nodes: same reference (or, with a tree or an origin, same value) = nothing changed.
             if (existed)
             {
                 kept++;
@@ -647,7 +647,7 @@ public partial class FlowView : ContentControl
             }
         }
 
-        // Ajout/retrait de node : recalcul complet ; sinon seuls les edges des nodes modifiés (et de leurs descendants).
+        // Node added/removed: full recomputation; otherwise only the edges of the modified nodes (and of their descendants).
         var structural = added || removed;
         if (_hasTree && !structural && _changedNodes.Count > 0) _changedNodes.UnionWith(NodeTree.DescendantsOf(_changedNodes, nodes));
         RefreshEdges(structural ? null : _changedNodes);
@@ -710,14 +710,14 @@ public partial class FlowView : ContentControl
 
     private VirtualizationRule.Presence PresenceOf(Node absolute)
     {
-        if (!_virtualized || absolute.Selected) return VirtualizationRule.Presence.Shown; // sans calculer son rectangle
+        if (!_virtualized || absolute.Selected) return VirtualizationRule.Presence.Shown; // without computing its rectangle
         var rect = Virtualization.AssumedRect(absolute);
         return VirtualizationRule.OfNode(false, rect, _showRect, _keepRect);
     }
 
     /// <summary>
-    ///     Met l'élément visuel d'un node en accord avec son état (créé, masqué, supprimé, à jour).
-    ///     Seul le mode virtualisé produit <see cref="VirtualizationRule.Presence.Kept" /> et <see cref="VirtualizationRule.Presence.Absent" />.
+    ///     Brings the visual element of a node in line with its state (created, hidden, removed, up to date).
+    ///     Only the virtualized mode produces <see cref="VirtualizationRule.Presence.Kept" /> and <see cref="VirtualizationRule.Presence.Absent" />.
     /// </summary>
     private void SyncHost(Node raw, Node absolute)
     {
@@ -744,9 +744,9 @@ public partial class FlowView : ContentControl
     }
 
     /// <summary>
-    ///     Virtualisation (<see cref="OnlyRenderVisibleElements" />) : seuls les nodes et edges proches de la vue ont un
-    ///     élément visuel. Appelé quand la vue ou le mode changent. Un node jamais mesuré hors zone n'est pas créé, donc
-    ///     pas mesuré, tant qu'il n'approche pas.
+    ///     Virtualization (<see cref="OnlyRenderVisibleElements" />): only the nodes and edges close to the view have a
+    ///     visual element. Called when the view or the mode changes. A node never measured outside the area is not created, so
+    ///     not measured, as long as it does not get close.
     /// </summary>
     private void UpdateVirtualization()
     {
@@ -754,23 +754,23 @@ public partial class FlowView : ContentControl
         _virtualized = OnlyRenderVisibleElements;
         ComputeViewRects();
         foreach (var absolute in _nodeIndex.Values) SyncHost(RawNode(absolute.Id) ?? absolute, absolute);
-        // Aucun node n'a changé : on ne crée que les edges qui deviennent proches, et on retire ceux qui s'éloignent.
+        // No node changed: we only create the edges that become close, and remove those that move away.
         RefreshEdges(_virtualized ? EmptySet : null);
     }
 
     private static readonly ISet<string> EmptySet = new HashSet<string>();
 
     private bool _useRaw;
-    private HashSet<string>? _elevated; // ancêtres d'un node sélectionné (ZIndexMode.Auto)
+    private HashSet<string>? _elevated; // ancestors of a selected node (ZIndexMode.Auto)
 
     private Node? RawNode(string id) => (_useRaw ? _rawIndex : _nodeIndex).GetValueOrDefault(id);
 
-    /// <summary>Nodes en coordonnées absolues (pour MiniMap et composants externes).</summary>
+    /// <summary>Nodes in absolute coordinates (for MiniMap and external components).</summary>
     public IEnumerable<Node> AbsoluteNodes => _nodeIndex.Values.Where(n => !n.Hidden);
 
     internal Core.Rect? NodeRectOf(string id) => _nodeIndex.TryGetValue(id, out var n) ? n.Rect : null;
 
-    /// <summary>Rectangle d'un node pour la virtualisation des edges : mesuré, sinon supposé.</summary>
+    /// <summary>Rectangle of a node for the virtualization of the edges: measured, otherwise assumed.</summary>
     internal Core.Rect? ViewRectOf(string id) => _nodeIndex.TryGetValue(id, out var n) ? n.Rect ?? Virtualization.AssumedRect(n) : null;
 
     #region Theme
@@ -792,7 +792,7 @@ public partial class FlowView : ContentControl
         ["Flow.MiniMapMask"] = new SolidColorBrush(Color.FromArgb(0x99, 0xf0, 0xf0, 0xf0))
     };
 
-    /// <summary>Brosse du thème courant (clé <c>Flow.*</c>), avec repli sur le thème clair.</summary>
+    /// <summary>Brush of the current theme (key <c>Flow.*</c>), falling back to the light theme.</summary>
     public Brush ThemeBrush(string key) =>
         TryFindResource(key) as Brush ?? LightFallbacks.GetValueOrDefault(key) ?? Brushes.Gray;
 
@@ -802,7 +802,7 @@ public partial class FlowView : ContentControl
     {
         var uri = new Uri(
             $"pack://application:,,,/Wpflow.Wpf;component/Themes/{(ColorMode == ColorMode.Dark ? "Dark" : "Light")}.xaml");
-        // On ne retire que notre dictionnaire : les clés Flow.* définies par l'utilisateur dans Resources restent prioritaires.
+        // We only remove our dictionary: the Flow.* keys defined by the user in Resources keep priority.
         if (_themeDictionary != null) Resources.MergedDictionaries.Remove(_themeDictionary);
         _themeDictionary = new ResourceDictionary { Source = uri };
         Resources.MergedDictionaries.Add(_themeDictionary);
@@ -813,7 +813,7 @@ public partial class FlowView : ContentControl
         RaiseStateChanged();
     }
 
-    // Le XAML peut remplacer FlowView.Resources après le constructeur : on remet alors le thème dans le nouveau dictionnaire.
+    // The XAML can replace FlowView.Resources after the constructor: the theme is then put back into the new dictionary.
     private void EnsureTheme()
     {
         if (_themeDictionary == null || !Resources.MergedDictionaries.Contains(_themeDictionary))
@@ -834,14 +834,14 @@ public partial class FlowView : ContentControl
 
     internal void RaiseStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
 
-    /// <summary>Appelé par <see cref="NodeHost" /> après mesure : met à jour dimensions et handles.</summary>
+    /// <summary>Called by <see cref="NodeHost" /> after measuring: updates dimensions and handles.</summary>
     internal void OnNodeMeasured(NodeHost host, double width, double height)
     {
         if (host.Node is not { } node) return;
         _handleMap[node.Id] = host.Handles;
         _measured[node.Id] = (width, height);
 
-        // Les mesures sont regroupées : une seule mise à jour pour N nodes (sinon coût quadratique au chargement).
+        // Measurements are grouped: a single update for N nodes (otherwise a quadratic cost on loading).
         if (_flushQueued) return;
         _flushQueued = true;
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, FlushMeasures);
@@ -873,7 +873,7 @@ public partial class FlowView : ContentControl
         FitView(null);
     }
 
-    /// <summary>Extrémités d'un edge (point d'attache et côté du handle) ; la résolution est partagée avec Blazor (<see cref="EdgeEndpoints" />).</summary>
+    /// <summary>Ends of an edge (attachment point and side of the handle); the resolution is shared with Blazor (<see cref="EdgeEndpoints" />).</summary>
     internal (XYPosition Source, Position SourcePos, XYPosition Target, Position TargetPos)? GetEdgeEnds(Edge edge)
     {
         if (edge.Hidden) return null;
@@ -889,32 +889,32 @@ public partial class FlowView : ContentControl
     #region Changes
 
     /// <summary>
-    ///     Injecte des changes de nodes, comme le ferait un geste : <see cref="NodeChangesRequested" /> est levé, puis ils sont
-    ///     appliqués (et reportés dans les ViewModels) si <see cref="AutoApplyChanges" /> est vrai. N'ajoute rien à l'historique.
+    ///     Injects node changes, as a gesture would: <see cref="NodeChangesRequested" /> is raised, then they are
+    ///     applied (and reported into the ViewModels) if <see cref="AutoApplyChanges" /> is true. Adds nothing to the history.
     /// </summary>
     public void ApplyNodeChanges(IReadOnlyList<NodeChange> changes)
     {
         if (changes.Count == 0) return;
         var args = new NodeChangesEventArgs(changes);
         NodeChangesRequested?.Invoke(this, args);
-        changes = args.Changes; // un gestionnaire peut avoir remplacé les changes (middleware)
+        changes = args.Changes; // a handler may have replaced the changes (middleware)
         if (Debug) System.Diagnostics.Trace.WriteLine($"[wpflow] {changes.Count} change(s) de nodes : {string.Join(", ", changes.Select(c => c.GetType().Name))}");
         if (!AutoApplyChanges || changes.Count == 0) return;
         Nodes = Changes.Apply(changes, Nodes);
-        _nodeSource?.WriteBack(changes); // un ViewModel qui ajuste ou refuse une valeur est relu
+        _nodeSource?.WriteBack(changes); // a ViewModel that adjusts or refuses a value is read back
         if (AnnounceSelection)
             foreach (var c in changes.OfType<NodeSelectChange>().Where(c => c.Selected))
                 if (Nodes.FirstOrDefault(x => x.Id == c.Id) is { } picked)
                     Announce(SelectionOps.AnnounceNode(picked, NodeAriaLabelProvider));
     }
 
-    /// <summary>Comme <see cref="ApplyNodeChanges" />, pour les edges.</summary>
+    /// <summary>Like <see cref="ApplyNodeChanges" />, for the edges.</summary>
     public void ApplyEdgeChanges(IReadOnlyList<EdgeChange> changes)
     {
         if (changes.Count == 0) return;
         var args = new EdgeChangesEventArgs(changes);
         EdgeChangesRequested?.Invoke(this, args);
-        changes = args.Changes; // un gestionnaire peut avoir remplacé les changes (middleware)
+        changes = args.Changes; // a handler may have replaced the changes (middleware)
         if (Debug) System.Diagnostics.Trace.WriteLine($"[wpflow] {changes.Count} change(s) d'edges : {string.Join(", ", changes.Select(c => c.GetType().Name))}");
         if (!AutoApplyChanges || changes.Count == 0) return;
         Edges = Changes.Apply(changes, Edges);
@@ -926,15 +926,15 @@ public partial class FlowView : ContentControl
 
     private void Select(IEnumerable<string> nodeIds, IEnumerable<string> edgeIds, bool additive)
     {
-        // ElementsSelectable faux : on ne peut plus que désélectionner.
+        // ElementsSelectable false: we can only deselect.
         var (nodeChanges, edgeChanges) = SelectionOps.Select(Nodes, Edges, nodeIds, edgeIds, additive, ElementsSelectable);
         ApplyNodeChanges(nodeChanges);
         ApplyEdgeChanges(edgeChanges);
     }
 
     /// <summary>
-    ///     Applique les contraintes de déplacement à une position <b>relative au parent</b> : <c>extent: parent</c>
-    ///     puis <see cref="NodeExtent" /> (évalué en coordonnées absolues).
+    ///     Applies the movement constraints to a position <b>relative to the parent</b>: <c>extent: parent</c>
+    ///     then <see cref="NodeExtent" /> (evaluated in absolute coordinates).
     /// </summary>
     private XYPosition ConstrainPosition(string id, XYPosition relative)
     {
@@ -943,7 +943,7 @@ public partial class FlowView : ContentControl
         return NodeConstraints.Constrain(node, relative, parent, NodeExtent, NodeOrigin);
     }
 
-    /// <summary>Nodes déplaçables sélectionnés ; un enfant dont un ancêtre est aussi sélectionné suit déjà son parent.</summary>
+    /// <summary>Selected draggable nodes; a child whose ancestor is also selected already follows its parent.</summary>
     private Dictionary<string, XYPosition> CollectDragStart(string? pressedId = null, bool additive = false) =>
         DragSelection.CollectStart(Nodes, NodesDraggable, ElementsSelectable, SelectNodesOnDrag, pressedId, additive);
 
@@ -952,7 +952,7 @@ public partial class FlowView : ContentControl
         if (IsLocked) return;
         var nodeIds = Nodes.Where(n => n.Selected).Select(n => n.Id).ToList();
         var edgeIds = Edges.Where(e => e.Selected).Select(e => e.Id).ToList();
-        if (BeforeDeleteAsync != null) _ = DeleteElementsAsync(nodeIds, edgeIds); // la suppression suit la réponse du contrôle asynchrone
+        if (BeforeDeleteAsync != null) _ = DeleteElementsAsync(nodeIds, edgeIds); // the deletion follows the response of the asynchronous control
         else DeleteElements(nodeIds, edgeIds);
     }
 
@@ -970,7 +970,7 @@ public partial class FlowView : ContentControl
         return null;
     }
 
-    /// <summary>Un seul parcours vers la racine : le handle (le plus proche) et le node ou l'edge qui le contient.</summary>
+    /// <summary>A single walk up to the root: the handle (the closest one) and the node or edge that contains it.</summary>
     private static (NodeHost? Host, Handle? Handle, string? EdgeId) HitTarget(DependencyObject? d)
     {
         Handle? handle = null;

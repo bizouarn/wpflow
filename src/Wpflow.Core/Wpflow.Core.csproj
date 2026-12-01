@@ -1,19 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- netstandard2.0 sert .NET Core 2.0 et suivants jusqu'à .NET 7. -->
+    <!-- netstandard2.0 serves .NET Core 2.0 and later up to .NET 7. -->
     <TargetFrameworks>net8.0;net10.0;netstandard2.0;net472</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
-    <!-- Le BCL des anciennes cibles n'est pas annoté : la nullabilité est vérifiée par le build .NET 8. -->
+    <!-- The BCL of the old targets is not annotated: nullability is checked by the .NET 8 build. -->
     <Nullable Condition="!$(TargetFramework.StartsWith('net8.0')) And !$(TargetFramework.StartsWith('net10.0'))">annotations</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>Wpflow.Core</RootNamespace>
     <PackageId>Wpflow.Core</PackageId>
-    <Description>Noyau sans UI de Wpflow : modèle de graphe, viewport, chemins d'edges, connexions, sérialisation JSON.</Description>
+    <Description>Wpflow core without UI: graph model, viewport, edge paths, connections, JSON serialization.</Description>
   </PropertyGroup>
 
-  <!-- System.Text.Json est fourni par le framework en .NET 8 ; les anciennes cibles le prennent sur NuGet. -->
+  <!-- System.Text.Json is provided by the framework in .NET 8; the old targets take it from NuGet. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.0' Or '$(TargetFramework)' == 'net472'">
     <PackageReference Include="System.Text.Json" Version="11.0.*" />
   </ItemGroup>

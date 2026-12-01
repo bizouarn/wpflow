@@ -1,6 +1,6 @@
 @namespace Wpflow.Blazor
 
-@* Poignées de redimensionnement (4 coins, 4 côtés), visibles quand le node est sélectionné. À placer dans le modèle du node. *@
+@* Resize handles (4 corners, 4 sides), visible when the node is selected. To place in the template of the node. *@
 @if (Visible)
 {
     <div class="wf-resizer" style="@AccentStyle">
@@ -28,25 +28,25 @@
     [Parameter] public double NodeMaxWidth { get; set; } = double.PositiveInfinity;
     [Parameter] public double NodeMaxHeight { get; set; } = double.PositiveInfinity;
 
-    /// <summary>Conserve le rapport largeur/hauteur pendant le redimensionnement.</summary>
+    /// <summary>Keeps the width/height ratio during the resize.</summary>
     [Parameter] public bool KeepAspectRatio { get; set; }
 
-    /// <summary>Faux : poignées masquées (<c>isVisible</c>) ; par défaut elles apparaissent quand le node est sélectionné.</summary>
+    /// <summary>False: handles hidden (<c>isVisible</c>); by default they appear when the node is selected.</summary>
     [Parameter] public bool? ShowResizer { get; set; }
 
-    /// <summary>Poignées de taille constante à l'écran quel que soit le zoom.</summary>
+    /// <summary>Handles of constant size on screen whatever the zoom.</summary>
     [Parameter] public bool AutoScale { get; set; }
 
     [Parameter] public ResizerVariant Variant { get; set; } = ResizerVariant.Handle;
 
-    /// <summary>Refuse une taille proposée.</summary>
+    /// <summary>Refuses a proposed size.</summary>
     [Parameter] public Func<ResizeDirection, Rect, bool>? ShouldResize { get; set; }
 
     [Parameter] public EventCallback<ResizeInfo> OnResizeStart { get; set; }
     [Parameter] public EventCallback<ResizeInfo> OnResize { get; set; }
     [Parameter] public EventCallback<ResizeInfo> OnResizeEnd { get; set; }
 
-    /// <summary>Couleur des poignées (CSS).</summary>
+    /// <summary>Color of the handles (CSS).</summary>
     [Parameter] public string? Accent { get; set; }
 
     private bool Visible => ShowResizer ?? Node?.Selected ?? false;

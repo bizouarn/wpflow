@@ -15,8 +15,8 @@ using static demo.Sim;
 namespace Scenarios.Wpf;
 
 /// <summary>
-///     Conditions d'intégration hostiles (ROADMAP-TESTS, lot 4), à la vraie souris : les mêmes gestes doivent viser juste
-///     quel que soit le conteneur de la vue. WPFLOW_HOSTILE=chemin.log ; WPFLOW_CONDITION=préfixe n'en joue qu'une partie.
+///     Hostile integration conditions (ROADMAP-TESTS, batch 4), with the real mouse: the same gestures must hit their target
+///     whatever the container of the view. WPFLOW_HOSTILE=path.log; WPFLOW_CONDITION=prefix plays only a part of them.
 /// </summary>
 internal static class HostileRunner
 {
@@ -32,25 +32,25 @@ internal static class HostileRunner
         _main = main;
         var conditions = new (string Name, Func<Task> Body)[]
         {
-            ("onglet rechargé", TabReload),
-            ("onglet jamais affiché", TabNeverShown),
-            ("ScrollViewer défilé", Scrolled),
-            ("Expander fermé", Collapsed),
+            ("tab reloaded", TabReload),
+            ("tab never shown", TabNeverShown),
+            ("ScrollViewer scrolled", Scrolled),
+            ("Expander collapsed", Collapsed),
             ("Viewbox", InViewbox),
             ("LayoutTransform", () => Transformed(layout: true, 0.6)),
             ("RenderTransform", () => Transformed(layout: false, 1.3)),
             ("Popup", InPopup),
-            ("fenêtre secondaire", SecondaryWindow),
+            ("secondary window", SecondaryWindow),
             ("rendu logiciel", SoftwareRendering),
             ("deux vues", TwoViews),
             ("styles implicites", ImplicitStyles),
             ("culture fr-FR", French),
-            ("exception au début d'un glisser", () => Throwing("début")),
-            ("exception à la fin d'un glisser", () => Throwing("fin")),
-            ("exception au clic", () => Throwing("clic")),
-            ("exception à la connexion demandée", () => Throwing("connexion")),
-            ("exception au début d'une connexion", () => Throwing("départ")),
-            ("cinquante fenêtres", FiftyWindows)
+            ("exception at the start of a drag", () => Throwing("start")),
+            ("exception at the end of a drag", () => Throwing("end")),
+            ("exception at the click", () => Throwing("click")),
+            ("exception at the requested connection", () => Throwing("connection")),
+            ("exception at the start of a connection", () => Throwing("connect start")),
+            ("fifty windows", FiftyWindows)
         };
 
         var only = Environment.GetEnvironmentVariable("WPFLOW_CONDITION");
@@ -66,11 +66,11 @@ internal static class HostileRunner
                 try
                 {
                     await body();
-                    Check("aucune exception non gérée", _main.Errors.Count == 0, _main.Errors.FirstOrDefault() ?? "");
+                    Check("no unhandled exception", _main.Errors.Count == 0, _main.Errors.FirstOrDefault() ?? "");
                 }
                 catch (Exception ex)
                 {
-                    Check("la condition va au bout", false, ex.ToString().ReplaceLineEndings(" "));
+                    Check("the condition runs to the end", false, ex.ToString().ReplaceLineEndings(" "));
                 }
                 finally
                 {
@@ -87,7 +87,7 @@ internal static class HostileRunner
 
     // ---------------- outils ----------------
 
-    /// <summary>Une vue et ce que l'application en reçoit.</summary>
+    /// <summary>A view and what the application receives from it.</summary>
     private sealed class Probe
     {
         public FlowView View { get; }
@@ -118,8 +118,8 @@ internal static class HostileRunner
                 View.Content = overlay;
             }
 
-            View.NodeClick += (_, e) => Last = "clic " + e.Id;
-            View.NodeDragStopped += (_, e) => Last = "glissé " + string.Join(",", e.NodeIds);
+            View.NodeClick += (_, e) => Last = "click " + e.Id;
+            View.NodeDragStopped += (_, e) => Last = "dragged " + string.Join(",", e.NodeIds);
         }
 
         public NodeHost Host(string id) => Find<NodeHost>(View).First(h => h.Node?.Id == id);
@@ -130,7 +130,7 @@ internal static class HostileRunner
 
         public Point Pane() => View.PointToScreen(new Point(View.ActualWidth * 0.12, View.ActualHeight * 0.15));
 
-        /// <summary>Pixels physiques de l'écran par unité de la vue : transformations des parents et échelle d'affichage comprises.</summary>
+        /// <summary>Physical screen pixels per unit of the view: parent transformations and display scale included.</summary>
         public double Scale() => (View.PointToScreen(new Point(100, 0)).X - View.PointToScreen(new Point(0, 0)).X) / 100;
 
         public XYPosition FlowAt(Point screen)
@@ -159,14 +159,14 @@ internal static class HostileRunner
 
     private static string Text(XYPosition p) => string.Create(CultureInfo.InvariantCulture, $"({p.X:0.#}, {p.Y:0.#})");
 
-    /// <summary>Clic, glisser d'un node, pan, molette et connexion visent juste.</summary>
+    /// <summary>Click, dragging a node, pan, wheel and connection hit their target.</summary>
     private static async Task AimRight(Probe p, string when = "")
     {
         var f = p.View;
         p.Last = "";
         await Click(Center(p.Host("b")));
-        Check(when + "le clic atteint le node visé", p.Last == "clic b", p.Last);
-        await Task.Delay(600); // le clic suivant ne doit pas faire un double-clic
+        Check(when + "the click reaches the targeted node", p.Last == "click b", p.Last);
+        await Task.Delay(600); // the next click must not make a double-click
 
         var per = p.Scale() * f.Viewport.Zoom;
         var before = p.Position("b");
@@ -174,7 +174,7 @@ internal static class HostileRunner
         await Drag(from, (from.X + 80, from.Y + 40));
         await Task.Delay(200);
         var after = p.Position("b");
-        Check(when + "le node suit la souris", Close(after.X, before.X + 80 / per, 3) && Close(after.Y, before.Y + 40 / per, 3),
+        Check(when + "the node follows the mouse", Close(after.X, before.X + 80 / per, 3) && Close(after.Y, before.Y + 40 / per, 3),
             $"attendu {Text(new XYPosition(before.X + 80 / per, before.Y + 40 / per))}, obtenu {Text(after)}");
 
         var scale = p.Scale();
@@ -182,7 +182,7 @@ internal static class HostileRunner
         var pane = p.Pane();
         await Drag(pane, (pane.X + 40, pane.Y + 24));
         await Task.Delay(200);
-        Check(when + "le fond suit la souris",
+        Check(when + "the background follows the mouse",
             Close(f.Viewport.X, viewport.X + 40 / scale, 3) && Close(f.Viewport.Y, viewport.Y + 24 / scale, 3),
             $"attendu {Text(new XYPosition(viewport.X + 40 / scale, viewport.Y + 24 / scale))}, obtenu {Text(new XYPosition(f.Viewport.X, f.Viewport.Y))}");
 
@@ -194,15 +194,15 @@ internal static class HostileRunner
         Wheel(-120);
         await Task.Delay(500);
         var still = p.FlowAt(anchor);
-        Check(when + "la molette zoome sous la souris", f.Viewport.Zoom < zoom - 0.01 && Close(still.X, under.X, 3) && Close(still.Y, under.Y, 3),
+        Check(when + "the wheel zooms under the mouse", f.Viewport.Zoom < zoom - 0.01 && Close(still.X, under.X, 3) && Close(still.Y, under.Y, 3),
             $"zoom {zoom:0.##} → {f.Viewport.Zoom:0.##}, point {Text(under)} → {Text(still)}");
 
         var edges = f.Edges.Count;
         await Drag(Center(p.Handle("a", HandleType.Source)), Tuple(Center(p.Handle("c", HandleType.Target))));
         await Task.Delay(400);
-        Check(when + "la connexion se branche", f.Edges.Count == edges + 1 && f.Edges[^1] is { Source: "a", Target: "c" },
+        Check(when + "the connection is made", f.Edges.Count == edges + 1 && f.Edges[^1] is { Source: "a", Target: "c" },
             $"{f.Edges.Count} edges");
-        Check(when + "aucun geste ne reste en cours", Mouse.Captured == null && !f.Nodes.Any(n => n.Dragging),
+        Check(when + "no gesture remains in progress", Mouse.Captured == null && !f.Nodes.Any(n => n.Dragging),
             Mouse.Captured?.ToString() ?? "");
     }
 
@@ -235,7 +235,7 @@ internal static class HostileRunner
         var probe = new Probe();
         var tabs = new TabControl();
         tabs.Items.Add(new TabItem { Header = "graphe", Content = probe.View });
-        tabs.Items.Add(new TabItem { Header = "autre", Content = new TextBlock { Text = "autre onglet" } });
+        tabs.Items.Add(new TabItem { Header = "other", Content = new TextBlock { Text = "other tab" } });
         tabs.SelectedIndex = selected;
         Show(tabs);
         return (tabs, probe);
@@ -250,14 +250,14 @@ internal static class HostileRunner
         {
             tabs.SelectedIndex = 1;
             await Settle(300);
-            // L'application continue de modifier le graphe pendant que la vue est déchargée.
+            // The application keeps modifying the graph while the view is unloaded.
             if (i == 2) p.View.Nodes = [.. p.View.Nodes, new Node("d", new XYPosition(250, 200), Data: "D")];
             tabs.SelectedIndex = 0;
             await Settle(400);
         }
 
-        Check("le viewport est gardé", p.View.Viewport == viewport, p.View.Viewport.ToString()!);
-        Check("le node ajouté pendant l'absence est affiché", AllVisible(p, out var detail), detail);
+        Check("the viewport is kept", p.View.Viewport == viewport, p.View.Viewport.ToString()!);
+        Check("the node added during the absence is displayed", AllVisible(p, out var detail), detail);
         await AimRight(p);
     }
 
@@ -267,7 +267,7 @@ internal static class HostileRunner
         await Settle();
         tabs.SelectedIndex = 0;
         await Settle(900);
-        Check("la vue est cadrée à son premier affichage", AllVisible(p, out var detail), detail);
+        Check("the view is fitted at its first display", AllVisible(p, out var detail), detail);
         await AimRight(p);
     }
 
@@ -283,7 +283,7 @@ internal static class HostileRunner
         scroll.ScrollToVerticalOffset(480);
         await Settle(600);
         await AimRight(p);
-        Check("la molette sur la vue ne fait pas défiler le parent", Close(scroll.VerticalOffset, 480, 0.5), $"défilement {scroll.VerticalOffset}");
+        Check("the wheel over the view does not scroll the parent", Close(scroll.VerticalOffset, 480, 0.5), $"scroll {scroll.VerticalOffset}");
     }
 
     private static async Task Collapsed()
@@ -295,7 +295,7 @@ internal static class HostileRunner
         await Settle();
         expander.IsExpanded = true;
         await Settle(900);
-        Check("la vue est cadrée à son ouverture", AllVisible(p, out var detail), detail);
+        Check("the view is fitted when it opens", AllVisible(p, out var detail), detail);
         await AimRight(p);
     }
 
@@ -306,7 +306,7 @@ internal static class HostileRunner
         p.View.Height = 1000;
         Show(new Viewbox { Child = p.View }, 900, 600);
         await Settle(900);
-        Check("l'échelle de la Viewbox est bien appliquée", p.Scale() < 0.8 * Dpi(p.View), $"échelle {p.Scale():0.##}");
+        Check("the scale of the Viewbox is applied", p.Scale() < 0.8 * Dpi(p.View), $"scale {p.Scale():0.##}");
         await AimRight(p);
     }
 
@@ -323,11 +323,11 @@ internal static class HostileRunner
         parent.Children.Add(p.View);
         var window = Show(parent);
         await Settle(600);
-        // La transformation arrive après la mesure et le cadrage.
+        // The transformation arrives after the measurement and the fitting.
         if (layout) parent.LayoutTransform = new ScaleTransform(factor, factor);
         else parent.RenderTransform = new ScaleTransform(factor, factor);
         await Settle(600);
-        Check("l'échelle du parent est bien appliquée", Close(p.Scale(), factor * Dpi(window), 0.01), $"échelle {p.Scale():0.##}");
+        Check("the scale of the parent is applied", Close(p.Scale(), factor * Dpi(window), 0.01), $"scale {p.Scale():0.##}");
         await AimRight(p);
     }
 
@@ -386,24 +386,24 @@ internal static class HostileRunner
 
         var (viewport, nodes, edges) = (right.View.Viewport, right.View.Nodes, right.View.Edges);
         await AimRight(left);
-        Check("les gestes à gauche ne touchent pas la vue de droite",
+        Check("the gestures on the left do not touch the view on the right",
             right.View.Viewport == viewport && ReferenceEquals(right.View.Nodes, nodes) && ReferenceEquals(right.View.Edges, edges));
 
         await Click(Center(left.Host("c")));
         await Task.Delay(600);
         await Click(Center(right.Host("a")));
         await Task.Delay(300);
-        Check("chaque vue garde sa sélection", left.View.Nodes.Count(n => n.Selected) == 1 && right.View.Nodes.Count(n => n.Selected) == 1);
+        Check("each view keeps its selection", left.View.Nodes.Count(n => n.Selected) == 1 && right.View.Nodes.Count(n => n.Selected) == 1);
         Key(VkDelete);
         await Task.Delay(400);
-        Check("Suppr n'agit que sur la vue qui a le clavier", right.View.Nodes.Count == 2 && left.View.Nodes.Count == 3,
+        Check("Delete only acts on the view that has the keyboard", right.View.Nodes.Count == 2 && left.View.Nodes.Count == 3,
             $"{left.View.Nodes.Count} / {right.View.Nodes.Count} nodes");
         Key(VkZ, ctrl: true);
         await Task.Delay(400);
-        Check("Ctrl+Z annule après la suppression du node qui avait le clavier", right.View.Nodes.Count == 3 && left.View.Nodes.Count == 3,
+        Check("Ctrl+Z undoes after the deletion of the node that had the keyboard", right.View.Nodes.Count == 3 && left.View.Nodes.Count == 3,
             $"{left.View.Nodes.Count} / {right.View.Nodes.Count} nodes");
 
-        // Le presse-papier est partagé entre les vues WPF (documenté) : coller agit sur la seule vue qui a le clavier.
+        // The clipboard is shared between the WPF views (documented): pasting only acts on the view that has the keyboard.
         await Click(Center(right.Host("a")));
         await Task.Delay(300);
         Key(VkC, ctrl: true);
@@ -412,13 +412,13 @@ internal static class HostileRunner
         await Task.Delay(600);
         Key(VkV, ctrl: true);
         await Task.Delay(500);
-        Check("coller n'agit que sur la vue qui a le clavier", left.View.Nodes.Count == 4 && right.View.Nodes.Count == 3,
+        Check("paste only acts on the view that has the keyboard", left.View.Nodes.Count == 4 && right.View.Nodes.Count == 3,
             $"{left.View.Nodes.Count} / {right.View.Nodes.Count} nodes");
 
         var (leftEdges, rightEdges) = (left.View.Edges.Count, right.View.Edges.Count);
         await Drag(Center(left.Handle("b", HandleType.Source)), Tuple(Center(right.Handle("c", HandleType.Target))));
         await Task.Delay(400);
-        Check("un fil ne se branche pas dans l'autre vue",
+        Check("a wire does not connect into the other view",
             left.View.Edges.Count == leftEdges && right.View.Edges.Count == rightEdges && Mouse.Captured == null);
     }
 
@@ -474,10 +474,10 @@ internal static class HostileRunner
             var actual = Chrome(p);
             var changed = expected.Where(e => actual.GetValueOrDefault(e.Key) != e.Value)
                 .Select(e => $"{e.Key} {e.Value} → {actual.GetValueOrDefault(e.Key)}").ToList();
-            Check("contrôles, handles et minimap gardent leur taille", changed.Count == 0, string.Join(" ; ", changed));
+            Check("controls, handles and minimap keep their size", changed.Count == 0, string.Join(" ; ", changed));
             await AimRight(p);
 
-            // Thème changé à chaud, plusieurs fois.
+            // Theme changed on the fly, several times.
             foreach (var mode in new[] { ColorMode.Dark, ColorMode.Light, ColorMode.Dark })
             {
                 p.View.ColorMode = mode;
@@ -485,12 +485,12 @@ internal static class HostileRunner
             }
 
             var background = (p.View.Background as SolidColorBrush)?.Color;
-            Check("le thème sombre est appliqué", background is { R: < 60, G: < 60, B: < 60 }, background?.ToString() ?? "pas de fond");
+            Check("the dark theme is applied", background is { R: < 60, G: < 60, B: < 60 }, background?.ToString() ?? "no background");
             p.View.Nodes = [.. new Probe().View.Nodes];
             p.View.Edges = [new Edge("e", "a", "b")];
             p.View.FitView();
             await Settle(500);
-            await AimRight(p, "après le changement de thème, ");
+            await AimRight(p, "after the theme change, ");
         }
         finally
         {
@@ -502,7 +502,7 @@ internal static class HostileRunner
     {
         var thread = Thread.CurrentThread;
         var (culture, ui) = (thread.CurrentCulture, thread.CurrentUICulture);
-        // Sans les réglages de l'utilisateur : un Windows en français peut garder le point décimal.
+        // Without the user's settings: a Windows in French may keep the decimal point.
         var french = new CultureInfo("fr-FR", false);
         CultureInfo.DefaultThreadCurrentCulture = thread.CurrentCulture = thread.CurrentUICulture = french;
         try
@@ -510,7 +510,7 @@ internal static class HostileRunner
             var p = new Probe(chrome: true);
             Show(p.View);
             await Settle(900);
-            Check("la virgule décimale est en vigueur", 1.5.ToString() == "1,5", 1.5.ToString());
+            Check("the decimal comma is in force", 1.5.ToString() == "1,5", 1.5.ToString());
             await AimRight(p);
             var json = p.View.ToJson();
             var (nodes, viewport) = (p.View.Nodes, p.View.Viewport);
@@ -518,7 +518,7 @@ internal static class HostileRunner
             p.View.Edges = [];
             p.View.LoadJson(json);
             await Settle(500);
-            Check("le JSON relu rend les mêmes positions et le même viewport",
+            Check("the JSON read back gives the same positions and the same viewport",
                 p.View.Nodes.Select(n => n.Position).SequenceEqual(nodes.Select(n => n.Position)) &&
                 Close(p.View.Viewport.X, viewport.X, 0.001) && Close(p.View.Viewport.Zoom, viewport.Zoom, 0.0001), json[..Math.Min(200, json.Length)]);
             Check("l'export en image fonctionne", p.View.RenderToBitmap() is { PixelWidth: > 100 });
@@ -546,20 +546,20 @@ internal static class HostileRunner
             throw new InvalidOperationException("Exception de l'application : " + at);
         }
 
-        p.View.NodeDragStarted += (_, _) => Throw("début");
+        p.View.NodeDragStarted += (_, _) => Throw("start");
         p.View.NodeDragStopped += (_, _) => Throw("fin");
-        p.View.NodeClick += (_, _) => Throw("clic");
+        p.View.NodeClick += (_, _) => Throw("click");
         p.View.ConnectRequested += (_, _) => Throw("connexion");
-        p.View.ConnectStarted += (_, _) => Throw("départ");
+        p.View.ConnectStarted += (_, _) => Throw("connect start");
         Show(p.View);
         await Settle(900);
 
         switch (where)
         {
-            case "clic":
+            case "click":
                 await Click(Center(p.Host("b")));
                 break;
-            case "connexion" or "départ":
+            case "connection" or "connect start":
                 await Drag(Center(p.Handle("b", HandleType.Source)), Tuple(Center(p.Handle("c", HandleType.Target))));
                 break;
             default:
@@ -570,28 +570,28 @@ internal static class HostileRunner
 
         await Settle(500);
         armed = false;
-        Check("l'exception est bien levée", thrown > 0 && _main.Errors.Count > 0, $"{thrown} levées");
+        Check("the exception is indeed raised", thrown > 0 && _main.Errors.Count > 0, $"{thrown} raised");
         _main.Errors.Clear();
-        Check("la souris n'est plus capturée", Mouse.Captured == null, Mouse.Captured?.ToString() ?? "");
+        Check("the mouse is no longer captured", Mouse.Captured == null, Mouse.Captured?.ToString() ?? "");
 
-        // Le geste est fini : un mouvement sans bouton ne déplace plus rien.
+        // The gesture is over: a movement without a button no longer moves anything.
         var (position, viewport) = (p.Position("b"), p.View.Viewport);
         MoveTo(p.Pane());
         await Task.Delay(150);
         MoveTo(p.View.PointToScreen(new Point(p.View.ActualWidth / 2, p.View.ActualHeight / 2)));
         await Task.Delay(400);
-        Check("bouger sans bouton ne déplace rien", p.Position("b") == position && p.View.Viewport == viewport);
-        Check("aucun node ne reste en cours de glisser", !p.View.Nodes.Any(n => n.Dragging));
+        Check("moving without a button moves nothing", p.Position("b") == position && p.View.Viewport == viewport);
+        Check("no node remains being dragged", !p.View.Nodes.Any(n => n.Dragging));
 
-        // Une connexion a pu être faite avant l'exception : le graphe repart de son état initial.
+        // A connection may have been made before the exception: the graph starts again from its initial state.
         p.View.Edges = [new Edge("e", "a", "b")];
         await Task.Delay(300);
         await AimRight(p, "ensuite, ");
     }
 
-    // ---------------- durée de vie ----------------
+    // ---------------- lifetime ----------------
 
-    /// <summary>Un historique du ViewModel, partagé par les vues successives du même document.</summary>
+    /// <summary>A ViewModel history, shared by the successive views of the same document.</summary>
     private sealed class SharedHistory : IFlowHistory, System.ComponentModel.INotifyPropertyChanged
     {
         public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
@@ -604,7 +604,7 @@ internal static class HostileRunner
 
     private static readonly SharedHistory History = new();
 
-    /// <summary>La sélection du document, liée à chaque vue qui l'affiche.</summary>
+    /// <summary>The selection of the document, bound to each view that displays it.</summary>
     private static readonly System.Collections.ObjectModel.ObservableCollection<object> Selection = [];
 
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
@@ -626,10 +626,10 @@ internal static class HostileRunner
         await Task.Delay(drag ? 500 : 60);
         if (drag)
         {
-            // Un glisser jusqu'au bord démarre le défilement automatique et sa minuterie.
+            // A drag up to the edge starts the automatic scrolling and its timer.
             var host = Find<NodeHost>(view).First();
             await Drag(host.PointToScreen(new Point(20, 8)), Tuple(view.PointToScreen(new Point(view.ActualWidth - 4, view.ActualHeight - 4))));
-            view.FitView(new FitViewOptions { Duration = TimeSpan.FromSeconds(5) }); // fermée pendant une transition
+            view.FitView(new FitViewOptions { Duration = TimeSpan.FromSeconds(5) }); // closed during a transition
         }
 
         window.Close();
@@ -638,13 +638,13 @@ internal static class HostileRunner
 
     private static async Task FiftyWindows()
     {
-        // Les ViewModels vivent plus longtemps que les vues : c'est le cas d'une application qui rouvre un document.
+        // The ViewModels live longer than the views: this is the case of an application that reopens a document.
         var schema = new MvvmSchema(_ => { });
         schema.Load(Schemas.Shop());
         var opened = new List<(WeakReference View, WeakReference Window)>();
         for (var i = 0; i < 50; i++) opened.Add(await OpenAndClose(schema, drag: i % 10 == 0));
 
-        // Une dernière fenêtre ailleurs : le focus et la souris ne retiennent plus les précédentes.
+        // A last window elsewhere: the focus and the mouse no longer hold the previous ones.
         var other = Show(new TextBox(), 300, 200);
         await Task.Delay(300);
         await Click(Center((TextBox)other.Content));
@@ -659,8 +659,8 @@ internal static class HostileRunner
 
         var views = opened.Count(o => o.View.IsAlive);
         var windows = opened.Count(o => o.Window.IsAlive);
-        // WPF peut garder la dernière fenêtre active quelque temps.
-        Check("les vues fermées sont libérées malgré des ViewModels encore vivants", views <= 2, $"{views} vues et {windows} fenêtres vivantes sur 50");
+        // WPF may keep the last active window for some time.
+        Check("closed views are released despite ViewModels still alive", views <= 2, $"{views} views and {windows} windows alive out of 50");
         GC.KeepAlive(schema);
     }
 }

@@ -5,7 +5,7 @@ using Wpflow.Core;
 
 namespace Wpflow.Core.Tests;
 
-/// <summary>Les ViewModels vivent souvent plus longtemps que la vue : ils ne doivent pas la retenir (ROADMAP-TESTS, lot 4).</summary>
+/// <summary>ViewModels often live longer than the view: they must not hold it (ROADMAP-TESTS, batch 4).</summary>
 public class SourceAdapterLifetimeTests
 {
     private sealed class Model : INotifyPropertyChanged
@@ -51,7 +51,7 @@ public class SourceAdapterLifetimeTests
         GC.Collect();
 
         Assert.False(view.IsAlive);
-        // L'abonnement devenu inutile part à la notification suivante.
+        // The subscription that has become useless ends at the next notification.
         source[0].X = 5;
         Assert.Equal(0, source[0].Subscribers);
         source.Add(new Model { Id = "b" });

@@ -1,7 +1,7 @@
 @namespace Wpflow.Blazor
 @implements IDisposable
 
-@* Barre d'outils d'une sélection multiple : apparaît au-dessus du rectangle englobant les nodes sélectionnés. À placer dans le calque de FlowView. *@
+@* Toolbar for a multiple selection: appears above the bounding rectangle of the selected nodes. To place in the layer of FlowView. *@
 @if (Flow != null && Visible(out var bounds))
 {
     <div class="wf-selection-toolbar nodrag nopan @Class"
@@ -11,15 +11,15 @@
 @code {
     [CascadingParameter] private FlowView? Flow { get; set; }
 
-    /// <summary>Nombre minimal de nodes sélectionnés pour l'afficher.</summary>
+    /// <summary>Minimum number of selected nodes to display it.</summary>
     [Parameter] public int MinSelected { get; set; } = 2;
 
     [Parameter] public double Offset { get; set; } = 10;
 
-    /// <summary>Avec une liste, la barre suit ces nodes et s'affiche dès que l'un d'eux est sélectionné.</summary>
+    /// <summary>With a list, the toolbar follows these nodes and is displayed as soon as one of them is selected.</summary>
     [Parameter] public IReadOnlyList<string>? NodeIds { get; set; }
 
-    /// <summary>Force la visibilité.</summary>
+    /// <summary>Forces the visibility.</summary>
     [Parameter] public bool? IsToolbarVisible { get; set; }
 
     [Parameter] public RenderFragment? ChildContent { get; set; }

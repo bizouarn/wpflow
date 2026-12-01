@@ -13,10 +13,10 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        // Tout le comportement est dans HomeViewModel ; la vue ne fait qu'ouvrir la fenêtre d'exemples qu'il demande.
+        // All the behavior is in HomeViewModel; the view only opens the examples window that it requests.
         ((HomeViewModel)DataContext).ExamplesRequested += () => new ExamplesWindow { Owner = this }.Show();
 
-        // Outil de vérification visuelle : WPFLOW_SCREENSHOT=chemin.png capture la fenêtre puis quitte.
+        // Visual check tool: WPFLOW_SCREENSHOT=path.png captures the window then quits.
         if (Environment.GetEnvironmentVariable("WPFLOW_SCREENSHOT") is { Length: > 0 } path)
         {
             var selfTest = Environment.GetEnvironmentVariable("WPFLOW_SELFTEST") == "1";

@@ -4,25 +4,25 @@ using Wpflow.Core;
 
 namespace Wpflow.Wpf;
 
-// Fond (réglages avancés) et couche de portail (contenu positionné en coordonnées flow).
+// Background (advanced settings) and portal layer (content positioned in flow coordinates).
 public partial class FlowView
 {
-    /// <summary>Rayon d'un point ou demi-longueur d'une croix du fond ; <c>null</c> = valeur par défaut (<c>size</c>).</summary>
+    /// <summary>Radius of a dot or half-length of a cross of the background; <c>null</c> = default value (<c>size</c>).</summary>
     public static readonly DependencyProperty BackgroundSizeProperty = DependencyProperty.Register(
         nameof(BackgroundSize), typeof(double?), typeof(FlowView),
         new PropertyMetadata(null, (d, _) => ((FlowView)d).ConfigureBackground()));
 
-    /// <summary>Épaisseur des lignes et des croix du fond (<c>lineWidth</c>).</summary>
+    /// <summary>Thickness of the lines and crosses of the background (<c>lineWidth</c>).</summary>
     public static readonly DependencyProperty BackgroundLineWidthProperty = DependencyProperty.Register(
         nameof(BackgroundLineWidth), typeof(double), typeof(FlowView),
         new PropertyMetadata(1.0, (d, _) => ((FlowView)d).ConfigureBackground()));
 
-    /// <summary>Décalage du fond, en unités flow (<c>offset</c>).</summary>
+    /// <summary>Offset of the background, in flow units (<c>offset</c>).</summary>
     public static readonly DependencyProperty BackgroundOffsetProperty = DependencyProperty.Register(
         nameof(BackgroundOffset), typeof(double), typeof(FlowView),
         new PropertyMetadata(0.0, (d, _) => ((FlowView)d).ConfigureBackground()));
 
-    /// <summary>Motifs superposés au fond principal (plusieurs <c>&lt;Background id="…"&gt;</c>).</summary>
+    /// <summary>Patterns layered over the main background (several <c>&lt;Background id="…"&gt;</c>).</summary>
     public static readonly DependencyProperty AdditionalBackgroundsProperty = DependencyProperty.Register(
         nameof(AdditionalBackgrounds), typeof(IReadOnlyList<BackgroundLayer>), typeof(FlowView),
         new PropertyMetadata(null, (d, _) => ((FlowView)d).ConfigureBackground()));
@@ -64,7 +64,7 @@ public partial class FlowView
         _background.Configure(layers);
     }
 
-    /// <summary>Texte UI Automation des nodes sans <see cref="Node.AriaLabel" /> (<c>ariaLabelConfig</c>) ; <c>null</c> = nom par défaut.</summary>
+    /// <summary>UI Automation text of the nodes without <see cref="Node.AriaLabel" /> (<c>ariaLabelConfig</c>); <c>null</c> = default name.</summary>
     public static readonly DependencyProperty NodeAriaLabelProviderProperty = DependencyProperty.Register(
         nameof(NodeAriaLabelProvider), typeof(Func<Node, string?>), typeof(FlowView),
         new PropertyMetadata(null, (d, _) => ((FlowView)d).OnNodesChanged()));
@@ -75,10 +75,10 @@ public partial class FlowView
         set => SetValue(NodeAriaLabelProviderProperty, value);
     }
 
-    /// <summary>Texte annoncé par les lecteurs d'écran (notification UI Automation) ; sans effet s'il n'y en a pas.</summary>
+    /// <summary>Text announced by screen readers (UI Automation notification); has no effect if there is none.</summary>
     internal void Announce(string text)
     {
-        // La notification UI Automation n'existe pas en .NET Framework 4.7.2 : aucune annonce sur cette cible.
+        // The UI Automation notification does not exist in .NET Framework 4.7.2: no announcement on this target.
 #if !NETFRAMEWORK
         System.Windows.Automation.Peers.UIElementAutomationPeer.FromElement(this)?.RaiseNotificationEvent(
             System.Windows.Automation.AutomationNotificationKind.Other,
@@ -91,13 +91,13 @@ public partial class FlowView
     private Canvas? _portal;
 
     /// <summary>
-    ///     Couche dont les enfants suivent le viewport, au-dessus des nodes (<c>ViewportPortal</c>) : placez un élément avec
-    ///     <c>Canvas.Left</c> / <c>Canvas.Top</c> en coordonnées flow, ou utilisez <see cref="AddToPortal" />.
-    ///     <c>null</c> tant que le gabarit n'est pas appliqué.
+    ///     Layer whose children follow the viewport, above the nodes (<c>ViewportPortal</c>): place an element with
+    ///     <c>Canvas.Left</c> / <c>Canvas.Top</c> in flow coordinates, or use <see cref="AddToPortal" />.
+    ///     <c>null</c> until the template is applied.
     /// </summary>
     public Canvas? PortalLayer => _portal;
 
-    /// <summary>Place <paramref name="element" /> aux coordonnées flow données ; il se déplace et se zoome avec le graphe.</summary>
+    /// <summary>Places <paramref name="element" /> at the given flow coordinates; it moves and zooms with the graph.</summary>
     public void AddToPortal(UIElement element, double x, double y)
     {
         if (_portal == null) return;

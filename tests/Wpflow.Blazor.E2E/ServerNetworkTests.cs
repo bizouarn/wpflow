@@ -3,8 +3,8 @@ using Microsoft.Playwright;
 namespace Wpflow.Blazor.E2E;
 
 /// <summary>
-///     Blazor Server loin de son serveur (ROADMAP-TESTS, lot 4) : latence, coupure puis reprise du circuit, page fermée
-///     pendant un geste. WebAssembly n'est pas concerné.
+///     Blazor Server far from its server (ROADMAP-TESTS, batch 4): latency, cut then resumption of the circuit, page closed
+///     during a gesture. WebAssembly is not concerned.
 /// </summary>
 [Collection(Isolated.Name)]
 public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(app), IClassFixture<ScenarioServerFixture>
@@ -15,7 +15,7 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
     {
         var page = await App.OpenAsync(url: proxy.Url);
         var errors = page.CollectErrors();
-        await page.WaitForTimeoutAsync(1500); // second cadrage, après le chargement asynchrone
+        await page.WaitForTimeoutAsync(1500); // second fitting, after the asynchronous loading
         return (page, errors);
     }
 
@@ -27,7 +27,7 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
         Assert.Equal(expected, (await page.Locator("#events").InnerTextAsync()).Trim());
     }
 
-    /// <summary>L'aller-retour vaut 100 ou 300 ms : le node ne saute pas pendant le glisser et finit sous la souris.</summary>
+    /// <summary>The round trip is 100 or 300 ms: the node does not jump during the drag and ends under the mouse.</summary>
     [Theory]
     [InlineData(50)]
     [InlineData(150)]
@@ -39,7 +39,7 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
         var zoom = (await page.ViewportAsync()).Zoom;
         var start = await page.NodePosAsync("orders");
 
-        // Toutes les positions affichées pendant le geste sont relevées dans la page.
+        // All the positions displayed during the gesture are recorded in the page.
         await page.EvaluateAsync("""
             () => {
                 window.seen = [];
@@ -60,38 +60,38 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
             await page.WaitForTimeoutAsync(20);
         }
 
-        await page.Mouse.UpAsync(); // relâché avant que le serveur ait répondu aux derniers mouvements
+        await page.Mouse.UpAsync(); // released before the server answered the last movements
         await page.WaitForTimeoutAsync(oneWay * 6 + 500);
 
         var end = await page.NodePosAsync("orders");
         Assert.InRange(end.X - start.X, 120 / zoom - 2, 120 / zoom + 2);
         Assert.InRange(end.Y - start.Y, 60 / zoom - 2, 60 / zoom + 2);
         var seen = await page.EvaluateAsync<double[][]>("() => window.seen");
-        Assert.True(seen.Length > 3, "le node a suivi le pointeur pendant le geste : " + seen.Length);
+        Assert.True(seen.Length > 3, "the node followed the pointer during the gesture: " + seen.Length);
         var previous = (start.X, start.Y);
         foreach (var p in seen)
         {
-            Assert.True(p[0] >= previous.X - 0.5 && p[1] >= previous.Y - 0.5, $"retour en arrière : {previous} puis ({p[0]}, {p[1]})");
+            Assert.True(p[0] >= previous.X - 0.5 && p[1] >= previous.Y - 0.5, $"step back: {previous} then ({p[0]}, {p[1]})");
             previous = (p[0], p[1]);
         }
 
-        // Double-clic : clic, double-clic, clic, comme sans latence. Un clic simple ensuite n'est ni perdu ni doublé.
+        // Double-click: click, double-click, click, as without latency. A simple click afterwards is neither lost nor doubled.
         await page.ClickAsync("#clear-events");
         await page.WaitForTimeoutAsync(oneWay * 4 + 300);
         var column = await page.CenterAsync("[data-node-id='customers'] [data-column='email'] em");
         await page.Mouse.DblClickAsync((float)column.X, (float)column.Y);
-        await ExpectEventsAsync(page, "clic customers.email > double-clic customers.email > clic customers.email", oneWay);
+        await ExpectEventsAsync(page, "click customers.email > double-click customers.email > click customers.email", oneWay);
         await page.ClickAsync("#clear-events");
         await page.WaitForTimeoutAsync(oneWay * 4 + 600);
         var note = await page.CenterAsync("[data-node-id='orders'] [data-column='note'] span");
         await page.Mouse.ClickAsync((float)note.X, (float)note.Y);
-        await ExpectEventsAsync(page, "clic orders.note", oneWay);
+        await ExpectEventsAsync(page, "click orders.note", oneWay);
         Assert.Empty(errors);
     }
 
-    /// <summary>Le réseau tombe puis revient : le circuit reprend et la vue reste utilisable, même coupée en plein geste.</summary>
-    // Ignoré : le sélecteur de la fenêtre de reconnexion ne convient pas à Blazor 10 (voir work-doc/TESTS-E2E-IGNORES.md).
-    [Theory(Skip = "Sélecteur de reconnexion incompatible avec Blazor 10 : work-doc/TESTS-E2E-IGNORES.md")]
+    /// <summary>The network drops then comes back: the circuit resumes and the view stays usable, even cut in the middle of a gesture.</summary>
+    // Skipped: the selector of the reconnection window does not suit Blazor 10 (see work-doc/TESTS-E2E-IGNORES.md).
+    [Theory(Skip = "Reconnection selector incompatible with Blazor 10: work-doc/TESTS-E2E-IGNORES.md")]
     [InlineData(false)]
     [InlineData(true)]
     public async Task The_view_survives_a_lost_connection(bool duringADrag)
@@ -111,31 +111,31 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
         proxy.Cut();
         var modal = page.Locator("#components-reconnect-modal");
         await modal.WaitForAsync(new LocatorWaitForOptions { Timeout = 20000 });
-        // Relâché pendant la coupure : le serveur n'en sait rien encore.
+        // Released during the cut: the server does not know it yet.
         if (duringADrag) await page.Mouse.UpAsync();
 
         await page.WaitForTimeoutAsync(500);
         proxy.Restore();
-        await page.UntilAsync(async () => !await modal.IsVisibleAsync(), "le circuit reprend", 60000);
+        await page.UntilAsync(async () => !await modal.IsVisibleAsync(), "the circuit resumes", 60000);
         await page.WaitForTimeoutAsync(1500);
 
-        // Aucun geste ne reste en cours : bouger sans bouton ne déplace rien.
-        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-dragging") == 0, "le geste interrompu se termine", 8000);
+        // No gesture remains in progress: moving without a button moves nothing.
+        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-dragging") == 0, "the interrupted gesture ends", 8000);
         var position = await page.NodePosAsync("orders");
         var viewport = await page.ViewportAsync();
         await page.Mouse.MoveAsync(400, 300, new MouseMoveOptions { Steps = 4 });
-        await page.Mouse.MoveAsync(1270, 790, new MouseMoveOptions { Steps = 4 }); // au bord : pas de défilement automatique
+        await page.Mouse.MoveAsync(1270, 790, new MouseMoveOptions { Steps = 4 }); // at the edge: no automatic scrolling
         await page.WaitForTimeoutAsync(600);
         Assert.Equal(position, await page.NodePosAsync("orders"));
         Assert.Equal(viewport, await page.ViewportAsync());
 
         from = await TitleAsync(page);
         await page.DragAsync(from, (from.X + 50, from.Y + 25));
-        await page.UntilAsync(async () => await page.NodePosAsync("orders") != position, "un nouveau glisser déplace le node");
-        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-dragging") == 0, "et se termine");
+        await page.UntilAsync(async () => await page.NodePosAsync("orders") != position, "a new drag moves the node");
+        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-dragging") == 0, "and ends");
     }
 
-    /// <summary>La page se ferme pendant un geste (défilement automatique en cours) : rien ne remonte dans le journal du serveur.</summary>
+    /// <summary>The page closes during a gesture (automatic scrolling in progress): nothing comes up in the server log.</summary>
     [Fact]
     public async Task Closing_the_page_during_a_gesture_leaves_no_exception_on_the_server()
     {

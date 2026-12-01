@@ -1,37 +1,37 @@
-# Écart avec xyflow (React Flow)
+# Gap with xyflow (React Flow)
 
-Comparaison de Wpflow avec l'API publique de `@xyflow/react` et `@xyflow/system` (relevé initial le 25/11/2026 : `index.ts`, `component-props.ts`, types des nodes/edges, `instance.ts`, composants additionnels ; mis à jour après chaque lot).
+Comparison of Wpflow with the public API of `@xyflow/react` and `@xyflow/system` (initial survey on 25/11/2026: `index.ts`, `component-props.ts`, node/edge types, `instance.ts`, additional components; updated after each batch).
 
-**Le relevé initial listait environ 120 écarts (P1, P2, P3) : tous sont traités, sauf ceux de la section « Écarts restants ».** Les tableaux de détail d'origine ont été supprimés ; la référence de ce qui existe est `doc/reference/` (`flowview.md`, `components.md`, `types.md`, `utils.md`, `changes.md`).
+**The initial survey listed about 120 gaps (P1, P2, P3): all are handled, except those of the section "Remaining gaps".** The original detail tables were removed; the reference for what exists is `doc/reference/` (`flowview.md`, `components.md`, `types.md`, `utils.md`, `changes.md`).
 
-Légende : ➖ sans objet en WPF · 🟡 autre forme ou partiel.
+Legend: ➖ not applicable in WPF · 🟡 other form or partial.
 
-## Ce que couvre Wpflow
+## What Wpflow covers
 
-- **Noyau** : état par « changes » (`NodeChange` / `EdgeChange`, y compris `NodeInteractionChange` pour `dragging` / `resizing`), `Changesets.Diff`, chemins d'edges (`default`, `straight`, `step`, `smoothstep`, `simplebezier`, options par edge) **comparés à la sortie réelle de `@xyflow/system` 1.0.1 sur 224 cas**, requêtes (`GetIncomers`, `GetOutgoers`, `GetConnectedEdges`, `GetNode`, `GetIntersectingNodes`, `GetNodeConnections`, `AddEdge`, `ReconnectEdge`), `GraphClipboard`, `GraphLayout` (4 directions, réduction des croisements), JSON compatible React Flow.
-- **Nodes** : tous les champs de React Flow (`hidden`, `connectable`, `deletable`, `dragHandle`, `extent`, `expandParent` dans les 4 directions, `zIndex`, `ariaLabel`, `origin` — y compris celui d'un parent —, `sourcePosition` / `targetPosition`, `initialWidth/Height`, `handles` explicites, `dragging`, `resizing`) et, en plus, `Rotation`.
-- **Edges** : `data`, `hidden`, `selectable`, `deletable`, `reconnectable`, `interactionWidth`, `zIndex`, `ariaLabel`, style, style du label, options de tracé, options de marqueur (couleur, taille, trait, `Orient`).
-- **Surface** : toutes les options d'interaction (globales, touches, boutons de pan, molette, pincement, double-clic, sélection, seuils, auto-défilement, `ConnectOnClick`, `ZIndexMode`, `PreventScrolling`…), tous les événements de clic, double-clic, menu contextuel, survol, glisser de node et de sélection, connexion et reconnexion, mouvement du viewport, molette, `FlowInitialized`, `ErrorOccurred`, `BeforeDelete` et `BeforeDeleteAsync`, middleware sur les changes (`NodeChangesRequested` modifiable), `Debug`, `ConnectionState` (`useConnection`), `NodesInitialized`, transitions animées (`SetViewport`, `SetCenter`, `FitBounds`, `FitView(options)`, `ZoomTo`), API d'instance, copier-coller, export d'image, portail, mode MVVM complet.
-- **Composants** : `Handle` (états visuels, `IsConnectable*`, validateur, `Connected`), `MiniMap`, `FlowControls`, fonds superposables, `NodeToolbar`, `EdgeToolbar`, `SelectionToolbar`, `NodeResizer`, `NodeResizeControl`, `NodeRotator`, `FlowPanel`, labels d'edges.
-- **Accessibilité** : peers UI Automation, noms configurables (`NodeAriaLabelProvider`, `EdgeAriaLabelProvider`), annonce de sélection (`AnnounceSelection`), navigation clavier.
+- **Core**: state through "changes" (`NodeChange` / `EdgeChange`, including `NodeInteractionChange` for `dragging` / `resizing`), `Changesets.Diff`, edge paths (`default`, `straight`, `step`, `smoothstep`, `simplebezier`, per-edge options) **compared with the real output of `@xyflow/system` 1.0.1 on 224 cases**, queries (`GetIncomers`, `GetOutgoers`, `GetConnectedEdges`, `GetNode`, `GetIntersectingNodes`, `GetNodeConnections`, `AddEdge`, `ReconnectEdge`), `GraphClipboard`, `GraphLayout` (4 directions, crossing reduction), React Flow compatible JSON.
+- **Nodes**: all the React Flow fields (`hidden`, `connectable`, `deletable`, `dragHandle`, `extent`, `expandParent` in the 4 directions, `zIndex`, `ariaLabel`, `origin` — including that of a parent —, `sourcePosition` / `targetPosition`, `initialWidth/Height`, explicit `handles`, `dragging`, `resizing`) and, in addition, `Rotation`.
+- **Edges**: `data`, `hidden`, `selectable`, `deletable`, `reconnectable`, `interactionWidth`, `zIndex`, `ariaLabel`, style, label style, path options, marker options (color, size, stroke, `Orient`).
+- **Surface**: all the interaction options (global, keys, pan buttons, wheel, pinch, double-click, selection, thresholds, auto-scrolling, `ConnectOnClick`, `ZIndexMode`, `PreventScrolling`…), all the events of click, double-click, context menu, hover, node and selection drag, connection and reconnection, viewport movement, wheel, `FlowInitialized`, `ErrorOccurred`, `BeforeDelete` and `BeforeDeleteAsync`, middleware on the changes (`NodeChangesRequested` modifiable), `Debug`, `ConnectionState` (`useConnection`), `NodesInitialized`, animated transitions (`SetViewport`, `SetCenter`, `FitBounds`, `FitView(options)`, `ZoomTo`), instance API, copy-paste, image export, portal, full MVVM mode.
+- **Components**: `Handle` (visual states, `IsConnectable*`, validator, `Connected`), `MiniMap`, `FlowControls`, stackable backgrounds, `NodeToolbar`, `EdgeToolbar`, `SelectionToolbar`, `NodeResizer`, `NodeResizeControl`, `NodeRotator`, `FlowPanel`, edge labels.
+- **Accessibility**: UI Automation peers, configurable names (`NodeAriaLabelProvider`, `EdgeAriaLabelProvider`), selection announcement (`AnnounceSelection`), keyboard navigation.
 
-## Écarts restants
+## Remaining gaps
 
-| Élément | Raison |
+| Item | Reason |
 |---|---|
-| `proOptions`, `width` / `height`, `attributionPosition`, `Attribution`, `ReactFlowProvider`, hooks de store (`useStore`, `useNodesState`…) | ➖ sans objet en WPF |
-| `className`, `style` CSS libres | ➖ remplacés par les ressources, les styles et les templates WPF |
-| Handles et edges d'un node tourné | 🟡 comme dans React Flow, ils restent attachés aux positions non tournées |
-| Dagre / ELK | 🟡 `GraphLayout.Layered` réduit les croisements mais n'est pas un moteur complet ; brancher un moteur externe pour les graphes complexes |
-| `isValidConnection` asynchrone | 🟡 synchrone ; `ConnectCommand.CanExecute` joue le rôle de validateur côté ViewModel |
-| `ConnectStarted` / `ConnectEnded` en connexion par clics | 🟡 `ConnectStarted` à l'appui ; la fin passe par `ClickConnectEnded` |
-| `RenderToBitmap` avec `OnlyRenderVisibleElements` | 🟡 ne rend que les éléments déjà créés |
-| `EdgeMarkerOptions.Orient` | 🟡 angle fixe en degrés (pas de `auto-start-reverse`) ; `Width` / `Height` relatifs à 12,5 |
-| Lecteurs d'écran | non vérifiables ici (voir [ROADMAP.md](ROADMAP.md)) |
+| `proOptions`, `width` / `height`, `attributionPosition`, `Attribution`, `ReactFlowProvider`, store hooks (`useStore`, `useNodesState`…) | ➖ not applicable in WPF |
+| Free CSS `className`, `style` | ➖ replaced by the resources, the styles and the WPF templates |
+| Handles and edges of a rotated node | 🟡 as in React Flow, they stay attached to the unrotated positions |
+| Dagre / ELK | 🟡 `GraphLayout.Layered` reduces crossings but is not a full engine; plug in an external engine for complex graphs |
+| Asynchronous `isValidConnection` | 🟡 synchronous; `ConnectCommand.CanExecute` plays the role of the validator on the ViewModel side |
+| `ConnectStarted` / `ConnectEnded` in click-to-connect | 🟡 `ConnectStarted` on press; the end goes through `ClickConnectEnded` |
+| `RenderToBitmap` with `OnlyRenderVisibleElements` | 🟡 only renders the elements already created |
+| `EdgeMarkerOptions.Orient` | 🟡 fixed angle in degrees (no `auto-start-reverse`); `Width` / `Height` relative to 12.5 |
+| Screen readers | not verifiable here (see [ROADMAP.md](ROADMAP.md)) |
 
-## Vérifications faites
+## Checks done
 
-- Chemins d'edges comparés à `@xyflow/system` : `tests/Wpflow.Core.Tests/XyflowReferenceTests.cs` et `xyflow-reference.json` (généré par un script Node : `npm i @xyflow/system`, puis `getBezierPath`, `getSmoothStepPath`, `getStraightPath`). `getSimpleBezierPath` n'existe pas dans cette version du paquet : `SimpleBezier` n'est vérifié que par calcul.
-- Compatibilité MVVM avec les vrais paquets CommunityToolkit.Mvvm, Prism et ReactiveUI (`MvvmFrameworksTests`).
-- Packages NuGet installés depuis une source locale dans un projet WPF tiers : build, thème, minimap et contrôles rendus.
-- Tests unitaires (noyau et WPF) et auto-tests à la vraie souris (`WPFLOW_SELFTEST=1` pour la démo, `WPFLOW_EXAMPLES=selftest` pour les exemples : survol, double-clic, connexion par clics, sélection partielle / complète, copier-coller, `PanOnScroll`, auto-défilement, `DragHandle`, `NoDrag`, `PanOnDrag`, `SelectionOnDrag`, `DefaultEdgeOptions`).
+- Edge paths compared with `@xyflow/system`: `tests/Wpflow.Core.Tests/XyflowReferenceTests.cs` and `xyflow-reference.json` (generated by a Node script: `npm i @xyflow/system`, then `getBezierPath`, `getSmoothStepPath`, `getStraightPath`). `getSimpleBezierPath` does not exist in this version of the package: `SimpleBezier` is only verified by calculation.
+- MVVM compatibility with the real CommunityToolkit.Mvvm, Prism and ReactiveUI packages (`MvvmFrameworksTests`).
+- NuGet packages installed from a local source in a third-party WPF project: build, theme, minimap and controls rendered.
+- Unit tests (core and WPF) and real-mouse self-tests (`WPFLOW_SELFTEST=1` for the demo, `WPFLOW_EXAMPLES=selftest` for the examples: hover, double-click, click-to-connect, partial / full selection, copy-paste, `PanOnScroll`, auto-scrolling, `DragHandle`, `NoDrag`, `PanOnDrag`, `SelectionOnDrag`, `DefaultEdgeOptions`).

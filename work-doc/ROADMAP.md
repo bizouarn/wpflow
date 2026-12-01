@@ -1,25 +1,25 @@
-# Roadmap — portage de xyflow vers WPF
+# Roadmap — porting xyflow to WPF
 
-Objectif : fournir en WPF l'équivalent de [xyflow](https://github.com/xyflow/xyflow) (React Flow) : un éditeur de graphes node/edge interactif. Les décisions d'architecture sont dans [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md) ; l'écart détaillé avec la bibliothèque d'origine est dans [ECART-XYFLOW.md](ECART-XYFLOW.md). Cette page ne garde que ce qui reste.
+Goal: provide in WPF the equivalent of [xyflow](https://github.com/xyflow/xyflow) (React Flow): an interactive node/edge graph editor. The architecture decisions are in [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md); the detailed gap with the original library is in [ECART-XYFLOW.md](ECART-XYFLOW.md). This page only keeps what remains.
 
-## Démo cible
+## Target demo
 
-**La démo (`demo/`) a sa propre identité** (elle ne copie plus la page d'accueil de reactflow.dev) : un « établi » sombre — marine, menthe, bleu ciel (les couleurs du logo) —, un bandeau d'accueil, et le même type d'exemple interactif : trois nodes de réglage à vrais contrôles WPF câblés (`smoothstep` animé) à un node de rendu, minimap, boutons de contrôle, pan/zoom, drag, connexions à la souris, sélection. Capture de référence : `screenshots/demo.png`. Une fonctionnalité n'est « finie » que quand elle est visible dans la démo ou couverte par un auto-test (`WPFLOW_SELFTEST=1`, `WPFLOW_EXAMPLES=selftest`).
+**The demo (`demo/`) has its own identity** (it no longer copies the reactflow.dev home page): a dark "workbench" — navy, mint, sky blue (the colors of the logo) —, a home banner, and the same kind of interactive example: three setting nodes with real, wired WPF controls (animated `smoothstep`) feeding a render node, minimap, control buttons, pan/zoom, drag, mouse connections, selection. Reference screenshot: `screenshots/demo.png`. A feature is only "done" when it is visible in the demo or covered by a self-test (`WPFLOW_SELFTEST=1`, `WPFLOW_EXAMPLES=selftest`).
 
-## Reste à faire — impossible depuis cette machine
+## Still to do — impossible from this machine
 
-| Élément | Pourquoi |
+| Item | Why |
 |---|---|
-| Lecteurs d'écran (Narrateur, NVDA) | les `AutomationPeer` sont vérifiés par code, pas avec un lecteur |
+| Screen readers (Narrator, NVDA) | the `AutomationPeer`s are checked by code, not with a reader |
 
-## Tests et usage réel
+## Tests and real use
 
-Plan des tests complémentaires : [ROADMAP-TESTS.md](ROADMAP-TESTS.md).
+Plan of the complementary tests: [ROADMAP-TESTS.md](ROADMAP-TESTS.md).
 
-## Risques à garder en tête
+## Risks to keep in mind
 
-- **Performance WPF** avec beaucoup d'éléments : mesurée (3 000 nodes en 3,4 s, 86 ms/image ; 5 000 virtualisés en 0,4 s) ; revérifier avec `WPFLOW_PERF=N` après tout changement du rendu.
-- **Mesure des nodes** : les edges attendent la mesure des handles (cycle measure/arrange asynchrone).
-- **Disposition de graphes complexes** : brancher un moteur externe ; `GraphLayout.Layered` réduit les croisements mais n'est pas dagre/ELK.
-- **Divergence de modèle** : viser la parité fonctionnelle, pas syntaxique ; l'API reste optionnelle et sans effet quand elle n'est pas utilisée.
-- **Cible** : WPF est Windows-only ; le noyau sans UI laisse la porte ouverte à un portage Avalonia.
+- **WPF performance** with many elements: measured (3,000 nodes in 3.4 s, 86 ms/frame; 5,000 virtualized in 0.4 s); check again with `WPFLOW_PERF=N` after any change to the rendering.
+- **Node measurement**: the edges wait for the measurement of the handles (asynchronous measure/arrange cycle).
+- **Layout of complex graphs**: plug in an external engine; `GraphLayout.Layered` reduces crossings but is not dagre/ELK.
+- **Model divergence**: aim for functional parity, not syntactic; the API stays optional and has no effect when it is not used.
+- **Target**: WPF is Windows-only; the UI-less core leaves the door open to an Avalonia port.

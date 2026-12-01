@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- L'éditeur de schéma témoin WPF (ROADMAP-TESTS, lot 2), piloté à la vraie souris et au clavier. -->
+  <!-- The WPF reference schema editor (ROADMAP-TESTS, batch 2), driven by the real mouse and keyboard. -->
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
@@ -15,7 +15,7 @@
     <ProjectReference Include="..\Scenarios.Shared\Scenarios.Shared.csproj" />
   </ItemGroup>
 
-  <!-- Saisie Win32 et rapport d'auto-test : les mêmes que ceux de la démo. -->
+  <!-- Win32 input and self-test report: the same as those of the demo. -->
   <ItemGroup>
     <Compile Include="..\..\demo\wpf\Sim.cs" Link="Sim.cs" />
     <Compile Include="..\..\demo\wpf\SelfTestReport.cs" Link="SelfTestReport.cs" />

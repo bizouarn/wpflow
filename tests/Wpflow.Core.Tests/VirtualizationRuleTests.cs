@@ -24,7 +24,7 @@ public class VirtualizationRuleTests
         Assert.Equal(Presence.Shown, VirtualizationRule.OfNode(true, At(4000), Show, Keep));
 
     [Theory]
-    [InlineData(-400, 400, "Shown")]   // les deux bouts au loin, mais le lien traverse la vue
+    [InlineData(-400, 400, "Shown")]   // both ends far away, but the link crosses the view
     [InlineData(115, 130, "Kept")]
     [InlineData(400, 500, "Absent")]
     public void An_edge_follows_the_box_around_its_two_nodes(double from, double to, string expected) =>

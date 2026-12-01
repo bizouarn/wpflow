@@ -2,11 +2,11 @@
 @inject NavigationManager Navigation
 
 <div class="bar">
-    <button id="load-library" @onclick="() => Open(Schemas.Library())">autre schéma</button>
+    <button id="load-library" @onclick="() => Open(Schemas.Library())">other schema</button>
     <button id="load-large" @onclick="() => Open(Schemas.Large())">200 tables</button>
     <button id="load-wide" @onclick="() => Open(Schemas.Wide())">table large</button>
     <label><input id="virtualize" type="checkbox" @bind="_virtualize" /> virtualisation</label>
-    <button id="add-column" @onclick='() => Store.AddColumn("customers", new Column("added", "int"), 1)'>ajouter une colonne</button>
+    <button id="add-column" @onclick='() => Store.AddColumn("customers", new Column("added", "int"), 1)'>add a column</button>
     <button id="remove-column" @onclick='() => Store.RemoveColumn("customers", "name")'>retirer « name »</button>
     <button id="move-column" @onclick='() => Store.MoveColumn("customers", "id", 2)'>descendre « id »</button>
     <button id="collapse" @onclick='() => Store.ToggleCollapsed("customers")'>replier « customers »</button>
@@ -14,8 +14,8 @@
     <button id="undo" @onclick="async () => await _flow!.Undo()">annuler</button>
     <button id="save" @onclick="Save">enregistrer</button>
     <button id="restore" @onclick="Restore">relire</button>
-    <button id="clear-events" @onclick="() => _events.Clear()">vider le journal</button>
-    <button id="ticks" @onclick="ToggleTicks">@(_timer == null ? "mises à jour de fond" : "arrêter les mises à jour")</button>
+    <button id="clear-events" @onclick="() => _events.Clear()">clear the log</button>
+    <button id="ticks" @onclick="ToggleTicks">@(_timer == null ? "background updates" : "stop updates")</button>
 </div>
 <div class="status">
     <span id="log">@_log</span> |
@@ -29,19 +29,19 @@
 <div class="graph">
     <FlowView @ref="_flow" @attributes="DataParameters()" EdgeTypes="_edgeTypes" NodeTemplates="_nodeTemplates"
               EdgeLabelTemplate="Label" OnlyRenderVisibleElements="_virtualize" FitViewOnInit="true" MinZoom="0.05"
-              OnNodeClick='a => Note(_log = "clic " + Describe(a))' OnNodeDoubleClick='a => Note(_log = "double-clic " + Describe(a))'
-              OnNodeContextMenu='a => Note(_menu = (a.TargetData.ContainsKey("column") ? "colonne " : "table ") + Describe(a))'
+              OnNodeClick='a => Note(_log = "click " + Describe(a))' OnNodeDoubleClick='a => Note(_log = "double-click " + Describe(a))'
+              OnNodeContextMenu='a => Note(_menu = (a.TargetData.ContainsKey("column") ? "column " : "table ") + Describe(a))'
               OnEdgeContextMenu='a => _menu = "relation " + a.Edge.Id'
-              OnPaneContextMenu='_ => _menu = "fond"'
-              OnSelectionContextMenu='_ => Note(_selectionMenu = "sélection de " + Store.Nodes.Count(n => n.Selected))'
-              OnPaneClick='_ => _log = "clic sur le fond"'
-              OnEdgeClick='a => _log = "clic relation " + a.Edge.Id'>
+              OnPaneContextMenu='_ => _menu = "background"'
+              OnSelectionContextMenu='_ => Note(_selectionMenu = "selection of " + Store.Nodes.Count(n => n.Selected))'
+              OnPaneClick='_ => _log = "click on the background"'
+              OnEdgeClick='a => _log = "click relation " + a.Edge.Id'>
         <FlowControls />
     </FlowView>
 </div>
 
 @code {
-    // Deux façons de tenir le schéma, comme en WPF : un service en mode contrôlé, ou (?mvvm=1) des ViewModels.
+    // Two ways of holding the schema, as in WPF: a service in controlled mode, or (?mvvm=1) ViewModels.
     private SchemaStore? _store;
     private MvvmSchema? _mvvm;
     private ISchemaModel Store => (ISchemaModel?)_mvvm ?? _store!;
@@ -80,7 +80,7 @@
     private FlowView? _flow;
     private bool _virtualize;
     private string _log = "", _menu = "", _selectionMenu = "", _json = "";
-    // La suite des évènements reçus, pour en vérifier l'ordre (le même qu'en WPF).
+    // The sequence of events received, to check their order (the same as in WPF).
     private readonly List<string> _events = [];
     private void Note(string what) => _events.Add(what);
     private Timer? _timer;
@@ -104,7 +104,7 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        // Chargement asynchrone : le graphe s'affiche vide, les données arrivent ensuite.
+        // Asynchronous loading: the graph is displayed empty, the data arrives afterwards.
         if (!firstRender) return;
         await Task.Delay(700);
         Store.Load(Schemas.Shop());
@@ -112,7 +112,7 @@
         if (_flow != null) await _flow.FitView();
     }
 
-    // En MVVM, une rafale de notifications ne redessine l'application qu'une fois.
+    // In MVVM, a burst of notifications only redraws the application once.
     private void Refresh()
     {
         if (_refreshQueued) return;
@@ -128,7 +128,7 @@
     private static string Describe(NodeEventArgs a) =>
         a.TargetData.TryGetValue("column", out var column) ? $"{a.Node.Id}.{column}" : a.Node.Id;
 
-    // Un autre document : l'historique de la vue ne doit pas ramener le précédent.
+    // Another document: the history of the view must not bring back the previous one.
     private void Open(Schema schema)
     {
         Store.Load(schema);
@@ -142,7 +142,7 @@
     private async Task Restore()
     {
         if (_mvvm == null) Open(Schemas.FromJson(_json));
-        else await _flow!.LoadJson(_json); // les fabriques recréent les ViewModels
+        else await _flow!.LoadJson(_json); // the factories recreate the ViewModels
     }
 
     private void ToggleTicks()
@@ -154,7 +154,7 @@
             return;
         }
 
-        // La minuterie vit hors du contexte de rendu : le service est modifié sur celui du composant.
+        // The timer lives outside the render context: the service is modified on the component's one.
         _timer = new Timer(_ => _ = InvokeAsync(() => Store.Tick(++_tick % 2 == 0 ? "customers" : "orders")), null, 30, 30);
     }
 

@@ -9,10 +9,10 @@ using Wpflow.Core;
 namespace Wpflow.Wpf;
 
 /// <summary>
-///     Poignées de redimensionnement (équivalent de <c>&lt;NodeResizer&gt;</c>), visibles quand le node est sélectionné.
-///     À placer dans le template du node, <b>avant</b> les <see cref="Handle" /> pour qu'ils restent cliquables :
+///     Resize handles (equivalent of <c>&lt;NodeResizer&gt;</c>), visible when the node is selected.
+///     To place in the node template, <b>before</b> the <see cref="Handle" />s so that they remain clickable:
 ///     <c>&lt;Grid&gt;&lt;flow:NodeResizer /&gt;&lt;Border …/&gt;&lt;flow:Handle …/&gt;&lt;/Grid&gt;</c>.
-///     Le contenu du node doit s'étirer (pas de <c>Width</c>/<c>Height</c> fixes) ; la taille initiale se donne avec
+///     The content of the node must stretch (no fixed <c>Width</c>/<c>Height</c>); the initial size is given with
 ///     <see cref="Node.FixedWidth" /> / <see cref="Node.FixedHeight" />.
 /// </summary>
 public sealed class NodeResizer : Grid
@@ -29,16 +29,16 @@ public sealed class NodeResizer : Grid
     public static readonly DependencyProperty NodeMaxHeightProperty = DependencyProperty.Register(
         nameof(NodeMaxHeight), typeof(double), typeof(NodeResizer), new PropertyMetadata(double.PositiveInfinity));
 
-    /// <summary>Conserve le rapport largeur/hauteur du node pendant le redimensionnement.</summary>
+    /// <summary>Keeps the width/height ratio of the node during the resize.</summary>
     public static readonly DependencyProperty KeepAspectRatioProperty = DependencyProperty.Register(
         nameof(KeepAspectRatio), typeof(bool), typeof(NodeResizer), new PropertyMetadata(false));
 
-    /// <summary>Affiche les poignées quand le node est sélectionné (<c>isVisible</c>) ; faux les masque.</summary>
+    /// <summary>Shows the handles when the node is selected (<c>isVisible</c>); false hides them.</summary>
     public static readonly DependencyProperty ShowResizerProperty = DependencyProperty.Register(
         nameof(ShowResizer), typeof(bool), typeof(NodeResizer), new PropertyMetadata(true));
 
-    /// <summary>Apparence : poignées aux coins (<c>Handle</c>) ou lignes sur les côtés (<c>Line</c>).</summary>
-    /// <summary>Garde les poignées à taille constante à l'écran quel que soit le zoom (<c>autoScale</c>).</summary>
+    /// <summary>Appearance: handles at the corners (<c>Handle</c>) or lines on the sides (<c>Line</c>).</summary>
+    /// <summary>Keeps the handles at a constant size on screen whatever the zoom (<c>autoScale</c>).</summary>
     public static readonly DependencyProperty AutoScaleProperty = DependencyProperty.Register(
         nameof(AutoScale), typeof(bool), typeof(NodeResizer), new PropertyMetadata(false, (d, _) => ((NodeResizer)d).ApplyScale()));
 
@@ -46,7 +46,7 @@ public sealed class NodeResizer : Grid
         nameof(Variant), typeof(ResizerVariant), typeof(NodeResizer),
         new PropertyMetadata(ResizerVariant.Handle, (d, _) => ((NodeResizer)d).ApplyVariant()));
 
-    /// <summary>Peut refuser une taille (<c>shouldResize</c>) : reçoit la poignée et le rectangle proposé ; faux = ignoré.</summary>
+    /// <summary>Can refuse a size (<c>shouldResize</c>): receives the handle and the proposed rectangle; false = ignored.</summary>
     public static readonly DependencyProperty ShouldResizeProperty = DependencyProperty.Register(
         nameof(ShouldResize), typeof(Func<ResizeDirection, Core.Rect, bool>), typeof(NodeResizer), new PropertyMetadata(null));
 
@@ -88,7 +88,7 @@ public sealed class NodeResizer : Grid
             _scaleFlow = null;
         };
 
-        // Côtés d'abord (sous les coins), puis coins.
+        // Sides first (under the corners), then corners.
         AddThumb(ResizeDirection.Top, HorizontalAlignment.Stretch, VerticalAlignment.Top, Cursors.SizeNS, true);
         AddThumb(ResizeDirection.Bottom, HorizontalAlignment.Stretch, VerticalAlignment.Bottom, Cursors.SizeNS, true);
         AddThumb(ResizeDirection.Left, HorizontalAlignment.Left, VerticalAlignment.Stretch, Cursors.SizeWE, true);
@@ -181,7 +181,7 @@ public sealed class NodeResizer : Grid
         set => SetValue(AccentProperty, value);
     }
 
-    /// <summary>Poignée donnée (utile pour les tests d'interface).</summary>
+    /// <summary>Given handle (useful for UI tests).</summary>
     public Thumb? GetThumb(ResizeDirection direction) => _thumbs.GetValueOrDefault(direction);
 
     private static ControlTemplate BuildThumbTemplate()
@@ -206,7 +206,7 @@ public sealed class NodeResizer : Grid
 
         if (isSide)
         {
-            // Bande de 8 px à cheval sur le bord, transparente (comme les lignes de React Flow).
+            // 8 px band straddling the edge, transparent (like React Flow's lines).
             thumb.Background = Brushes.Transparent;
             if (h == HorizontalAlignment.Stretch)
             {
@@ -253,7 +253,7 @@ public sealed class NodeResizer : Grid
         if (_gesture.End(dir) is { } args) ResizeEnded?.Invoke(this, args);
     }
 
-    // Handle : carrés aux coins, côtés invisibles. Line : traits sur les côtés, coins invisibles.
+    // Handle: squares at the corners, invisible sides. Line: strokes on the sides, invisible corners.
     private void ApplyVariant()
     {
         foreach (var (dir, thumb) in _thumbs)
@@ -274,7 +274,7 @@ public sealed class NodeResizer : Grid
     }
 }
 
-/// <summary>Un redimensionnement : début, en cours ou terminé (<c>onResizeStart</c>, <c>onResize</c>, <c>onResizeEnd</c>).</summary>
+/// <summary>A resize: start, in progress or end (<c>onResizeStart</c>, <c>onResize</c>, <c>onResizeEnd</c>).</summary>
 public sealed class NodeResizeEventArgs(string nodeId, ResizeDirection direction, Core.Rect startRect, Core.Rect rect) : EventArgs
 {
     public string NodeId { get; } = nodeId;
@@ -283,7 +283,7 @@ public sealed class NodeResizeEventArgs(string nodeId, ResizeDirection direction
     public Core.Rect Rect { get; } = rect;
 }
 
-/// <summary>Visible si le node est sélectionné ET si le resizer est autorisé.</summary>
+/// <summary>Visible if the node is selected AND if the resizer is allowed.</summary>
 internal sealed class SelectedAndShownConverter : IMultiValueConverter
 {
     public object Convert(object[] values, Type targetType, object parameter, System.Globalization.CultureInfo culture) =>

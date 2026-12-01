@@ -1,12 +1,12 @@
-# Consomme les paquets Wpflow comme un utilisateur : fabrique les paquets dans une source locale, cree des projets
-# neufs hors de la solution (dotnet new), installe les paquets, copie le « Demarrage rapide » du README, compile sans
+# Consumes the Wpflow packages like a user: builds the packages into a local source, creates projects
+# new outside the solution (dotnet new), installs the packages, copies the "Quick start" of the README, builds without
 # avertissement, puis execute. Aucune reference de projet.
 #
-#   ./tests/consumers/run.ps1                       # WPF et Blazor, paquets du depot
+#   ./tests/consumers/run.ps1                       # WPF and Blazor, packages of the repository
 #   ./tests/consumers/run.ps1 -Only wpf
 #   ./tests/consumers/run.ps1 -FromNuget -Version 1.1.0   # apres publication : paquets de nuget.org
 #
-# WPF : ouvre des fenetres (bureau interactif requis). Blazor : navigateur installe, WPFLOW_BROWSER_CHANNEL (chrome par defaut).
+# WPF: opens windows (interactive desktop required). Blazor: installed browser, WPFLOW_BROWSER_CHANNEL (chrome by default).
 param(
     [ValidateSet('all', 'wpf', 'blazor')][string]$Only = 'all',
     [switch]$FromNuget,
@@ -17,7 +17,7 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if ($FromNuget -and -not $Version) { throw '-FromNuget demande -Version.' }
-# Version neuve a chaque essai : impossible de tester par erreur un ancien paquet.
+# New version at each try: impossible to test an old package by mistake.
 if (-not $Version) { $Version = "99.0.0-consumer.$(Get-Date -Format 'yyyyMMddHHmmss')" }
 
 New-Item -ItemType Directory -Force $Work | Out-Null
@@ -25,7 +25,7 @@ $run = Join-Path $Work (Get-Date -Format 'yyyyMMdd-HHmmss')
 $feed = Join-Path $run 'feed'
 New-Item -ItemType Directory -Force $feed | Out-Null
 
-# Cache NuGet isole de celui du poste, garde d'un essai a l'autre pour les dependances ; les paquets Wpflow en sont retires.
+# NuGet cache isolated from that of the machine, kept from one try to the next for the dependencies; the Wpflow packages are removed from it.
 $env:NUGET_PACKAGES = Join-Path $Work 'nuget-cache'
 Get-ChildItem $env:NUGET_PACKAGES -Filter 'wpflow.*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force
 
@@ -45,7 +45,7 @@ if (-not $FromNuget) {
     }
 }
 
-# Les paquets Wpflow ne viennent QUE de la source testee.
+# The Wpflow packages come ONLY from the tested source.
 $wpflowSource = if ($FromNuget) { 'nuget.org' } else { 'local' }
 $localLine = if ($FromNuget) { '' } else { "<add key=`"local`" value=`"$feed`" />" }
 $localMap = if ($FromNuget) { '' } else { '<packageSource key="local"><package pattern="Wpflow.*" /></packageSource>' }
@@ -71,19 +71,19 @@ function Test-Scenario([string]$name, [scriptblock]$body) {
     }
     catch {
         $results.Add([pscustomobject]@{ Name = $name; Ok = $false; Note = $_.Exception.Message })
-        Write-Host "   ECHEC $($_.Exception.Message)"
+        Write-Host "   FAIL $($_.Exception.Message)"
     }
     finally { Pop-Location }
 }
 
-# Le bloc de code numero $index (a partir de 0) d'un langage dans une section « ## ... » du README.
+# The code block number $index (from 0) of a language in a "## ..." section of the README.
 function Get-ReadmeBlock([string]$section, [string]$language) {
     $readme = Read-Utf8 (Join-Path $root 'README.md')
-    # Chaines entre apostrophes : entre guillemets, « $( » serait une sous-expression PowerShell.
+    # Single-quoted strings: in double quotes, "$(" would be a PowerShell subexpression.
     $m = [regex]::Match($readme, '(?ms)^## ' + [regex]::Escape($section) + '\r?$(.*?)(?=^## |\z)')
-    if (-not $m.Success) { throw "Section « $section » introuvable dans le README." }
+    if (-not $m.Success) { throw "Section '$section' not found in the README." }
     $block = [regex]::Match($m.Groups[1].Value, "(?ms)^``````$language\r?\n(.*?)^``````")
-    if (-not $block.Success) { throw "Bloc $language introuvable dans la section « $section »." }
+    if (-not $block.Success) { throw "$language block not found in the section '$section'." }
     return $block.Groups[1].Value
 }
 
@@ -91,8 +91,8 @@ if ($Only -ne 'blazor') { . (Join-Path $PSScriptRoot 'wpf.ps1') }
 if ($Only -ne 'wpf') { . (Join-Path $PSScriptRoot 'blazor.ps1') }
 
 Write-Host ''
-$results | ForEach-Object { Write-Host ("{0,-6} {1}" -f $(if ($_.Ok) { 'OK' } else { 'ECHEC' }), $_.Name) }
+$results | ForEach-Object { Write-Host ("{0,-6} {1}" -f $(if ($_.Ok) { 'OK' } else { 'FAIL' }), $_.Name) }
 $failed = @($results | Where-Object { -not $_.Ok })
-Write-Host "$($results.Count - $failed.Count)/$($results.Count) scenarios reussis (paquets $Version depuis $wpflowSource ; dossier $run)"
+Write-Host "$($results.Count - $failed.Count)/$($results.Count) scenarios passed (packages $Version from $wpflowSource ; folder $run)"
 if ($failed.Count -gt 0 -or $results.Count -eq 0) { exit 1 }
 exit 0

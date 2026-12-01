@@ -3,10 +3,10 @@ using System.Text;
 
 namespace Wpflow.Core;
 
-/// <summary>Résultat du calcul d'un chemin : syntaxe SVG (utilisable avec <c>Geometry.Parse</c> en WPF) et centre du label.</summary>
+/// <summary>Result of a path computation: SVG syntax (usable with <c>Geometry.Parse</c> in WPF) and the center of the label.</summary>
 public sealed record EdgePath(string Path, double LabelX, double LabelY, double OffsetX, double OffsetY);
 
-/// <summary>Génération des chemins d'edges, portée de <c>getBezierPath</c>, <c>getSmoothStepPath</c>, <c>getStraightPath</c>.</summary>
+/// <summary>Edge path generation, ported from <c>getBezierPath</c>, <c>getSmoothStepPath</c>, <c>getStraightPath</c>.</summary>
 public static class EdgePaths
 {
     private static string F(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
@@ -48,7 +48,7 @@ public static class EdgePaths
         var sc = Control(sourcePosition, source, target, curvature);
         var tc = Control(targetPosition, target, source, curvature);
 
-        // Point milieu d'une bézier cubique (t = 0.5).
+        // Midpoint of a cubic bezier (t = 0.5).
         var cx = source.X * 0.125 + sc.X * 0.375 + tc.X * 0.375 + target.X * 0.125;
         var cy = source.Y * 0.125 + sc.Y * 0.375 + tc.Y * 0.375 + target.Y * 0.125;
 
@@ -56,7 +56,7 @@ public static class EdgePaths
         return new EdgePath(path, cx, cy, Math.Abs(cx - source.X), Math.Abs(cy - source.Y));
     }
 
-    /// <summary>Bézier « simple » (<c>getSimpleBezierPath</c>) : points de contrôle à mi-distance sur l'axe du handle.</summary>
+    /// <summary>"Simple" bezier (<c>getSimpleBezierPath</c>): control points at half distance on the handle's axis.</summary>
     public static EdgePath SimpleBezier(XYPosition source, Position sourcePosition, XYPosition target, Position targetPosition)
     {
         static XYPosition Ctrl(Position pos, XYPosition a, XYPosition b) =>
@@ -105,8 +105,8 @@ public static class EdgePaths
     }
 
     /// <summary>
-    ///     Points du chemin « step » (port de <c>getPoints</c> de xyflow, version récente : <c>stepPosition</c>,
-    ///     <c>centerX/centerY</c> et suppression des points alignés).
+    ///     Points of the "step" path (port of xyflow's <c>getPoints</c>, recent version: <c>stepPosition</c>,
+    ///     <c>centerX/centerY</c> and removal of aligned points).
     /// </summary>
     public static (List<XYPosition> Points, double CenterX, double CenterY, double OffsetX, double OffsetY) StepPoints(
         XYPosition source, Position sourcePosition, XYPosition target, Position targetPosition, double offset = 20,
@@ -129,7 +129,7 @@ public static class EdgePaths
 
         if (Get(sourceDir, onX) * Get(targetDir, onX) == -1)
         {
-            // Handles opposés : deux coudes, positionnés par stepPosition.
+            // Opposite handles: two bends, positioned by stepPosition.
             if (onX)
             {
                 cx = centerX ?? sourceGapped.X + (targetGapped.X - sourceGapped.X) * stepPosition;
@@ -192,7 +192,7 @@ public static class EdgePaths
             var maxX = Math.Max(Math.Abs(sourceGapPoint.X - mid.X), Math.Abs(targetGapPoint.X - mid.X));
             var maxY = Math.Max(Math.Abs(sourceGapPoint.Y - mid.Y), Math.Abs(targetGapPoint.Y - mid.Y));
 
-            // Le label se place sur le plus long segment.
+            // The label goes on the longest segment.
             if (maxX >= maxY)
             {
                 cx = (sourceGapPoint.X + targetGapPoint.X) / 2;
@@ -214,7 +214,7 @@ public static class EdgePaths
         return (path, cx, cy, defaultOx, defaultOy);
     }
 
-    // b est-il sur le segment droit a -> c (b == c inclus) ?
+    // Is b on the straight segment a -> c (b == c included)?
     private static bool IsBetween(XYPosition a, XYPosition b, XYPosition c) =>
         (a.X == b.X && b.X == c.X && (b.Y - a.Y) * (c.Y - b.Y) >= 0) ||
         (a.Y == b.Y && b.Y == c.Y && (b.X - a.X) * (c.X - b.X) >= 0);
@@ -237,7 +237,7 @@ public static class EdgePaths
         var bendSize = Math.Min(Math.Min(Dist(a, b) / 2, Dist(b, c) / 2), size);
         var (x, y) = (b.X, b.Y);
 
-        // Alignés : pas de coude.
+        // Aligned: no bend.
         if ((a.X == x && x == c.X) || (a.Y == y && y == c.Y))
         {
             sb.Append('L');
@@ -282,7 +282,7 @@ public static class EdgePaths
         AppendNumber(sb, y);
     }
 
-    /// <summary>Chemin à angles droits ; <paramref name="borderRadius" /> = 0 donne l'edge de type « step ».</summary>
+    /// <summary>Right-angled path; <paramref name="borderRadius" /> = 0 gives the "step" edge type.</summary>
     public static EdgePath SmoothStep(XYPosition source, Position sourcePosition, XYPosition target,
         Position targetPosition, double borderRadius = 5, double offset = 20, double stepPosition = 0.5,
         double? centerX = null, double? centerY = null)

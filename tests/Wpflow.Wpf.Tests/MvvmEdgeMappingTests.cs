@@ -5,7 +5,7 @@ using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Les données et les marqueurs d'un edge viennent aussi du ViewModel.</summary>
+/// <summary>The data and the markers of an edge also come from the ViewModel.</summary>
 public class MvvmEdgeMappingTests
 {
     private sealed class LinkVm : INotifyPropertyChanged

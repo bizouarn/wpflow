@@ -6,13 +6,13 @@ using Rect = System.Windows.Rect;
 
 namespace Wpflow.Wpf;
 
-/// <summary>Clic sur un node dans la <see cref="MiniMap" /> (<c>onNodeClick</c>).</summary>
+/// <summary>Click on a node in the <see cref="MiniMap" /> (<c>onNodeClick</c>).</summary>
 public sealed class MiniMapNodeClickEventArgs(Node node) : EventArgs
 {
     public Node Node { get; } = node;
 }
 
-/// <summary>Vue d'ensemble du graphe ; cliquer/glisser déplace le viewport. À placer dans le contenu (overlay) d'un <see cref="FlowView" />.</summary>
+/// <summary>Overview of the graph; clicking/dragging moves the viewport. To place in the content (overlay) of a <see cref="FlowView" />.</summary>
 public sealed class MiniMap : FrameworkElement
 {
     private static readonly Pen BorderPen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(0x30, 0, 0, 0)), 1));
@@ -41,15 +41,15 @@ public sealed class MiniMap : FrameworkElement
         Unloaded += (_, _) => Detach();
     }
 
-    /// <summary>La <see cref="FlowView" /> représentée ; par défaut, la vue qui contient la minimap. À renseigner hors de la vue : <c>Flow="{Binding ElementName=Flow}"</c>.</summary>
+    /// <summary>The <see cref="FlowView" /> represented; by default, the view that contains the minimap. To set outside the view: <c>Flow="{Binding ElementName=Flow}"</c>.</summary>
     public static readonly DependencyProperty FlowProperty = DependencyProperty.Register(
         nameof(Flow), typeof(FlowView), typeof(MiniMap), new PropertyMetadata(null, (d, _) => ((MiniMap)d).Attach()));
 
-    /// <summary>Couleur d'un node (<c>nodeColor</c>) ; <c>null</c> ou résultat <c>null</c> = couleur du thème.</summary>
+    /// <summary>Color of a node (<c>nodeColor</c>); <c>null</c> or a <c>null</c> result = theme color.</summary>
     public static readonly DependencyProperty NodeColorProperty = DependencyProperty.Register(
         nameof(NodeColor), typeof(Func<Node, Brush?>), typeof(MiniMap), new PropertyMetadata(null, Redraw));
 
-    /// <summary>Contour d'un node (<c>nodeStrokeColor</c>).</summary>
+    /// <summary>Outline of a node (<c>nodeStrokeColor</c>).</summary>
     public static readonly DependencyProperty NodeStrokeColorProperty = DependencyProperty.Register(
         nameof(NodeStrokeColor), typeof(Func<Node, Brush?>), typeof(MiniMap), new PropertyMetadata(null, Redraw));
 
@@ -59,31 +59,31 @@ public sealed class MiniMap : FrameworkElement
     public static readonly DependencyProperty NodeBorderRadiusProperty = DependencyProperty.Register(
         nameof(NodeBorderRadius), typeof(double), typeof(MiniMap), new PropertyMetadata(3.0, Redraw));
 
-    /// <summary>Dessin libre d'un node (<c>nodeComponent</c>) : reçoit le contexte, le node et son rectangle dans la minimap.</summary>
+    /// <summary>Free drawing of a node (<c>nodeComponent</c>): receives the context, the node and its rectangle in the minimap.</summary>
     public static readonly DependencyProperty NodeRendererProperty = DependencyProperty.Register(
         nameof(NodeRenderer), typeof(Action<DrawingContext, Node, Rect>), typeof(MiniMap), new PropertyMetadata(null, Redraw));
 
-    /// <summary>Voile qui masque ce qui est hors de la vue (<c>maskColor</c>) ; <c>null</c> = couleur du thème.</summary>
+    /// <summary>Veil that masks what is outside the view (<c>maskColor</c>); <c>null</c> = theme color.</summary>
     public static readonly DependencyProperty MaskColorProperty = DependencyProperty.Register(
         nameof(MaskColor), typeof(Brush), typeof(MiniMap), new PropertyMetadata(null, Redraw));
 
-    /// <summary>Glisser dans la minimap déplace la vue (<c>pannable</c>).</summary>
+    /// <summary>Dragging in the minimap moves the view (<c>pannable</c>).</summary>
     public static readonly DependencyProperty PannableProperty = DependencyProperty.Register(
         nameof(Pannable), typeof(bool), typeof(MiniMap), new PropertyMetadata(true));
 
-    /// <summary>La molette zoome la vue (<c>zoomable</c>).</summary>
+    /// <summary>The wheel zooms the view (<c>zoomable</c>).</summary>
     public static readonly DependencyProperty ZoomableProperty = DependencyProperty.Register(
         nameof(Zoomable), typeof(bool), typeof(MiniMap), new PropertyMetadata(false));
 
-    /// <summary>Le glisser déplace la vue dans le sens inverse (<c>inversePan</c>).</summary>
+    /// <summary>Dragging moves the view in the opposite direction (<c>inversePan</c>).</summary>
     public static readonly DependencyProperty InversePanProperty = DependencyProperty.Register(
         nameof(InversePan), typeof(bool), typeof(MiniMap), new PropertyMetadata(false));
 
-    /// <summary>Sensibilité de la molette (<c>zoomStep</c>) ; 10 = comme la surface.</summary>
+    /// <summary>Wheel sensitivity (<c>zoomStep</c>); 10 = like the surface.</summary>
     public static readonly DependencyProperty ZoomStepProperty = DependencyProperty.Register(
         nameof(ZoomStep), typeof(double), typeof(MiniMap), new PropertyMetadata(10.0));
 
-    /// <summary>Un node de la minimap a été cliqué (<c>onNodeClick</c>).</summary>
+    /// <summary>A node of the minimap was clicked (<c>onNodeClick</c>).</summary>
     public event EventHandler<MiniMapNodeClickEventArgs>? NodeClick;
 
     private static void Redraw(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((MiniMap)d).InvalidateVisual();
@@ -189,7 +189,7 @@ public sealed class MiniMap : FrameworkElement
         _originX = layout.X;
         _originY = layout.Y;
 
-        // Les brosses sont lues une fois : une recherche de ressource par node et par image coûterait très cher.
+        // The brushes are read once: a resource lookup per node and per frame would cost far too much.
         var nodeBrush = _flow.ThemeBrush("Flow.MiniMapNode");
         var selectedBrush = _flow.ThemeBrush("Flow.MiniMapNodeSelected");
         var color = NodeColor;

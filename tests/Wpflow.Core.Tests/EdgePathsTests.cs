@@ -42,7 +42,7 @@ public class EdgePathsTests
         var (points, cx, cy, _, _) = EdgePaths.StepPoints(
             new XYPosition(0, 0), Position.Right, new XYPosition(100, 100), Position.Left);
 
-        // Les points alignés (les « gaps » de 20 px) sont retirés, comme dans xyflow récent.
+        // Aligned points (the 20 px "gaps") are removed, as in recent xyflow.
         Assert.Equal(
             [new XYPosition(0, 0), new XYPosition(50, 0), new XYPosition(50, 100), new XYPosition(100, 100)],
             points);
@@ -95,7 +95,7 @@ public class EdgePathsTests
     [Fact]
     public void StepPoints_mixed_handles_make_a_single_bend()
     {
-        // Right -> Top : un seul coude entre les points ecartes des handles.
+        // Right -> Top: a single bend between the points moved away from the handles.
         var (points, _, _, _, _) = EdgePaths.StepPoints(
             new XYPosition(0, 0), Position.Right, new XYPosition(100, 100), Position.Top);
         Assert.Equal(new XYPosition(100, 0), points[1]);

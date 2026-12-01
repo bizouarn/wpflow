@@ -1,20 +1,20 @@
 @namespace Wpflow.Blazor
 @implements IDisposable
 
-@* Boutons zoom +, zoom −, cadrage et verrou. Placé en bas à gauche par défaut. *@
+@* Zoom in, zoom out, fit and lock buttons. Placed at the bottom left by default. *@
 <div class="wf-panel wf-controls wf-panel-@(PanelPosition.ToString().ToLowerInvariant()) @(Horizontal ? "wf-controls-horizontal" : "") nopan nodrag @Class">
     @if (ShowZoom)
     {
-        <button type="button" title="Zoom avant" aria-label="Zoom avant" @onclick="ZoomIn">+</button>
-        <button type="button" title="Zoom arrière" aria-label="Zoom arrière" @onclick="ZoomOut">−</button>
+        <button type="button" title="Zoom in" aria-label="Zoom in" @onclick="ZoomIn">+</button>
+        <button type="button" title="Zoom out" aria-label="Zoom out" @onclick="ZoomOut">−</button>
     }
     @if (ShowFitView)
     {
-        <button type="button" title="Cadrer" aria-label="Cadrer la vue" @onclick="Fit">⤢</button>
+        <button type="button" title="Fit" aria-label="Fit view" @onclick="Fit">⤢</button>
     }
     @if (ShowInteractive)
     {
-        <button type="button" title="@(Locked ? "Déverrouiller" : "Verrouiller")" aria-label="@(Locked ? "Déverrouiller" : "Verrouiller")"
+        <button type="button" title="@(Locked ? "Unlock" : "Lock")" aria-label="@(Locked ? "Unlock" : "Lock")"
                 aria-pressed="@(Locked ? "true" : "false")" class="@(Locked ? "wf-active" : "")" @onclick="ToggleLock">@(Locked ? "🔒" : "🔓")</button>
     }
     @ExtraContent
@@ -26,26 +26,26 @@
     [Parameter] public bool ShowZoom { get; set; } = true;
     [Parameter] public bool ShowFitView { get; set; } = true;
 
-    /// <summary>Affiche le bouton de verrou (<c>showInteractive</c>).</summary>
+    /// <summary>Shows the lock button (<c>showInteractive</c>).</summary>
     [Parameter] public bool ShowInteractive { get; set; } = true;
 
     [Parameter] public bool Horizontal { get; set; }
     [Parameter] public PanelPosition PanelPosition { get; set; } = PanelPosition.BottomLeft;
 
-    /// <summary>Boutons supplémentaires (<c>&lt;ControlButton&gt;</c>), après le verrou.</summary>
+    /// <summary>Additional buttons (<c>&lt;ControlButton&gt;</c>), after the lock.</summary>
     [Parameter] public RenderFragment? ExtraContent { get; set; }
 
-    /// <summary>Durée des transitions de zoom et de cadrage.</summary>
+    /// <summary>Duration of the zoom and fit transitions.</summary>
     [Parameter] public TimeSpan AnimationDuration { get; set; }
 
-    /// <summary>Options du bouton de cadrage (sinon celles de la vue).</summary>
+    /// <summary>Options of the fit button (otherwise those of the view).</summary>
     [Parameter] public FitViewOptions? FitViewOptions { get; set; }
 
     [Parameter] public EventCallback OnZoomIn { get; set; }
     [Parameter] public EventCallback OnZoomOut { get; set; }
     [Parameter] public EventCallback OnFitView { get; set; }
 
-    /// <summary>Le verrou a changé : vrai = déverrouillé (<c>onInteractiveChange</c>).</summary>
+    /// <summary>The lock changed: true = unlocked (<c>onInteractiveChange</c>).</summary>
     [Parameter] public EventCallback<bool> OnInteractiveChange { get; set; }
 
     [Parameter] public string? Class { get; set; }

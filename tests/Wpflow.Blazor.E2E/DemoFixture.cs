@@ -7,8 +7,8 @@ using Microsoft.Playwright;
 namespace Wpflow.Blazor.E2E;
 
 /// <summary>
-///     Lance la démo Blazor (processus réel) et un vrai Chrome piloté par Playwright : ces tests exercent le pont JS
-///     (<c>wpflow.js</c>) et les gestes de bout en bout, ce que bUnit ne peut pas faire. Deux hôtes : Blazor Server et WebAssembly.
+///     Starts the Blazor demo (real process) and a real Chrome driven by Playwright: these tests exercise the JS bridge
+///     (<c>wpflow.js</c>) and the gestures end to end, which bUnit cannot do. Two hosts: Blazor Server and WebAssembly.
 /// </summary>
 public abstract class DemoFixture : IAsyncLifetime
 {
@@ -17,10 +17,10 @@ public abstract class DemoFixture : IAsyncLifetime
     private readonly List<string> _log = [];
     private readonly System.Collections.Concurrent.ConcurrentBag<IBrowserContext> _contexts = [];
 
-    /// <summary>La commande qui lance la démo sur <paramref name="url" />.</summary>
+    /// <summary>The command that starts the demo on <paramref name="url" />.</summary>
     protected abstract ProcessStartInfo CreateStartInfo(string root, string config, string url);
 
-    /// <summary>Nombre d'edges tracés qui dit que l'application est prête.</summary>
+    /// <summary>Number of drawn edges that says the application is ready.</summary>
     protected virtual int ReadyEdges => 5;
 
     public string Url { get; private set; } = "";
@@ -37,7 +37,7 @@ public abstract class DemoFixture : IAsyncLifetime
         start.RedirectStandardOutput = true;
         start.RedirectStandardError = true;
         start.UseShellExecute = false;
-        start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development"; // sert les ressources statiques des bibliothèques
+        start.Environment["ASPNETCORE_ENVIRONMENT"] = "Development"; // serves the static resources of the libraries
         _server = Process.Start(start)!;
         _server.OutputDataReceived += (_, e) => { if (e.Data != null) lock (_log) _log.Add(e.Data); };
         _server.ErrorDataReceived += (_, e) => { if (e.Data != null) lock (_log) _log.Add(e.Data); };
@@ -46,15 +46,15 @@ public abstract class DemoFixture : IAsyncLifetime
         await WaitForServer();
 
         _playwright = await Playwright.CreateAsync();
-        // Un navigateur installé (aucun téléchargement) : Chrome par défaut, WPFLOW_BROWSER_CHANNEL=msedge pour Edge.
+        // An installed browser (no download): Chrome by default, WPFLOW_BROWSER_CHANNEL=msedge for Edge.
         var channel = Environment.GetEnvironmentVariable("WPFLOW_BROWSER_CHANNEL") is { Length: > 0 } c ? c : "chrome";
         Browser = await _playwright.Chromium.LaunchAsync(new BrowserTypeLaunchOptions { Channel = channel, Headless = true });
     }
 
-    /// <summary>Ferme les pages ouvertes jusqu'ici (voir <see cref="PagesTest" />).</summary>
+    /// <summary>Closes the pages opened so far (see <see cref="PagesTest" />).</summary>
     public async Task CloseContextsAsync()
     {
-        while (_contexts.TryTake(out var context)) await context.CloseAsync(); // déjà fermé par le test : sans effet
+        while (_contexts.TryTake(out var context)) await context.CloseAsync(); // already closed by the test: no effect
     }
 
     public async Task DisposeAsync()
@@ -67,8 +67,8 @@ public abstract class DemoFixture : IAsyncLifetime
             await _server.WaitForExitAsync();
         }
 
-        // La sortie du serveur : une exception de circuit Blazor Server n'apparaît que là.
-        // Un fichier par instance : plusieurs classes en parallèle ont chacune leur application.
+        // The output of the server: an exception of a Blazor Server circuit only appears there.
+        // One file per instance: several classes in parallel each have their own application.
         var name = $"{GetType().Name}-{new Uri(Url).Port}.server.log";
         lock (_log) File.WriteAllLines(Path.Combine(AppContext.BaseDirectory, name), _log);
     }
@@ -78,7 +78,7 @@ public abstract class DemoFixture : IAsyncLifetime
         using var http = new HttpClient();
         for (var i = 0; i < 150; i++)
         {
-            if (_server!.HasExited) throw new InvalidOperationException("La démo s'est arrêtée : " + string.Join("\n", _log));
+            if (_server!.HasExited) throw new InvalidOperationException("The demo stopped: " + string.Join("\n", _log));
             try
             {
                 if ((await http.GetAsync(Url)).StatusCode == HttpStatusCode.OK) return;
@@ -90,14 +90,14 @@ public abstract class DemoFixture : IAsyncLifetime
             await Task.Delay(200);
         }
 
-        throw new TimeoutException("La démo ne répond pas : " + string.Join("\n", _log));
+        throw new TimeoutException("The demo does not respond: " + string.Join("\n", _log));
     }
 
     protected static string FindRepoRoot()
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
             if (File.Exists(Path.Combine(d.FullName, "wpflow.sln"))) return d.FullName;
-        throw new DirectoryNotFoundException("wpflow.sln introuvable au-dessus de " + AppContext.BaseDirectory);
+        throw new DirectoryNotFoundException("wpflow.sln not found above " + AppContext.BaseDirectory);
     }
 
     private static int FreePort()
@@ -109,11 +109,11 @@ public abstract class DemoFixture : IAsyncLifetime
         return port;
     }
 
-    /// <summary>Ouvre la démo (taille fixe) et attend qu'elle soit interactive et mesurée (les edges sont tracés).</summary>
-    /// <param name="configure">Réglages du contexte du navigateur (échelle de l'appareil, langue…).</param>
-    /// <param name="beforeLoad">Script exécuté dans la page avant son chargement.</param>
-    /// <param name="url">Une autre adresse que celle de l'application (relais qui retarde le réseau).</param>
-    /// <param name="ready">Condition JavaScript qui dit que la page est prête (par défaut, les edges sont tracés).</param>
+    /// <summary>Opens the demo (fixed size) and waits until it is interactive and measured (the edges are drawn).</summary>
+    /// <param name="configure">Settings of the browser context (device scale, language…).</param>
+    /// <param name="beforeLoad">Script run in the page before it loads.</param>
+    /// <param name="url">Another address than that of the application (relay that delays the network).</param>
+    /// <param name="ready">JavaScript condition that says the page is ready (by default, the edges are drawn).</param>
     public async Task<IPage> OpenAsync(bool touch = false, string query = "", Action<BrowserNewContextOptions>? configure = null,
         string? beforeLoad = null, string? url = null, string? ready = null)
     {
@@ -129,14 +129,14 @@ public abstract class DemoFixture : IAsyncLifetime
         var page = await context.NewPageAsync();
         if (beforeLoad != null) await page.AddInitScriptAsync(beforeLoad);
         await page.GotoAsync((url ?? Url) + query);
-        // WebAssembly télécharge d'abord le runtime : délai large.
+        // WebAssembly downloads the runtime first: long timeout.
         await page.WaitForFunctionAsync(ready ?? "document.querySelectorAll('.wf-edge-path').length >= " + ReadyEdges, null,
             new PageWaitForFunctionOptions { Timeout = 60000 });
         await page.WaitForTimeoutAsync(300); // cadrage initial
         return page;
     }
 
-    /// <summary>Ce que le serveur a écrit jusqu'ici : une exception d'un circuit Blazor Server n'apparaît que là.</summary>
+    /// <summary>What the server has written so far: an exception of a Blazor Server circuit only appears there.</summary>
     public string ServerLog
     {
         get
@@ -146,7 +146,7 @@ public abstract class DemoFixture : IAsyncLifetime
     }
 }
 
-/// <summary>La démo hébergée par Blazor Server : les évènements du navigateur passent par le circuit SignalR.</summary>
+/// <summary>The demo hosted by Blazor Server: browser events go through the SignalR circuit.</summary>
 public class ServerFixture : DemoFixture
 {
     protected virtual string Project => Path.Combine("demo", "blazor");
@@ -155,15 +155,15 @@ public class ServerFixture : DemoFixture
     protected override ProcessStartInfo CreateStartInfo(string root, string config, string url)
     {
         var dir = Path.Combine(root, Project);
-        // La même variable que dans les csproj des hôtes Server : elle doit être définie à la construction et au test.
+        // The same variable as in the csproj of the Server hosts: it must be set at build time and at test time.
         var tfm = Environment.GetEnvironmentVariable("WPFLOW_SERVER_DEMO_TFM") is { Length: > 0 } t ? t : "net8.0";
         var dll = Path.Combine(dir, "bin", config, tfm, Assembly);
-        if (!File.Exists(dll)) throw new FileNotFoundException("L'application n'est pas construite : " + dll);
+        if (!File.Exists(dll)) throw new FileNotFoundException("The application is not built: " + dll);
         return new ProcessStartInfo("dotnet", $"\"{dll}\" --urls {url}") { WorkingDirectory = dir };
     }
 }
 
-/// <summary>La démo hébergée par Blazor WebAssembly : tout s'exécute dans le navigateur.</summary>
+/// <summary>The demo hosted by Blazor WebAssembly: everything runs in the browser.</summary>
 public class WasmFixture : DemoFixture
 {
     protected virtual string Project => Path.Combine("demo", "blazor-wasm");
@@ -177,7 +177,7 @@ public static class PageExtensions
     private static readonly Regex Translate = new(@"translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)");
     private static readonly Regex Scale = new(@"scale\((-?[\d.]+)\)");
 
-    /// <summary>Le viewport (X, Y, zoom) lu dans le style du calque.</summary>
+    /// <summary>The viewport (X, Y, zoom) read from the style of the layer.</summary>
     public static async Task<(double X, double Y, double Zoom)> ViewportAsync(this IPage page)
     {
         var style = await page.Locator(".wf-viewport").GetAttributeAsync("style") ?? "";
@@ -186,7 +186,7 @@ public static class PageExtensions
         return (Number(t.Groups[1]), Number(t.Groups[2]), Number(s.Groups[1]));
     }
 
-    /// <summary>La position absolue (flow) d'un node, lue dans son style.</summary>
+    /// <summary>The absolute position (flow) of a node, read from its style.</summary>
     public static async Task<(double X, double Y)> NodePosAsync(this IPage page, string id)
     {
         var style = await page.Locator($"[data-node-id='{id}']").GetAttributeAsync("style") ?? "";
@@ -196,13 +196,13 @@ public static class PageExtensions
 
     private static double Number(Group group) => double.Parse(group.Value, System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Les erreurs de la console et les exceptions de la page à partir de maintenant ; un test les attend vides.</summary>
+    /// <summary>The console errors and the page exceptions from now on; a test waits for them to be empty.</summary>
     public static List<string> CollectErrors(this IPage page)
     {
         var errors = new List<string>();
         page.Console += (_, m) =>
         {
-            // Le serveur de développement WebAssembly réclame parfois un fichier des outils du SDK .NET qu'il ne sert pas.
+            // The WebAssembly development server sometimes asks for a file of the .NET SDK tools that it does not serve.
             if (m.Type == "error" && !m.Location.Contains("/_framework/dotnet-browser-tools/")) errors.Add($"{m.Text} @ {m.Location}");
         };
         page.PageError += (_, e) => errors.Add(e);
@@ -224,7 +224,7 @@ public static class PageExtensions
         await page.Mouse.UpAsync();
     }
 
-    /// <summary>Attend qu'une condition devienne vraie (les mises à jour passent par le serveur ou le runtime).</summary>
+    /// <summary>Waits until a condition becomes true (updates go through the server or the runtime).</summary>
     public static async Task UntilAsync(this IPage page, Func<Task<bool>> condition, string because, int timeoutMs = 5000)
     {
         var until = DateTime.UtcNow.AddMilliseconds(timeoutMs);
@@ -234,7 +234,7 @@ public static class PageExtensions
             await page.WaitForTimeoutAsync(50);
         }
 
-        Assert.Fail("Délai dépassé : " + because);
+        Assert.Fail("Timeout exceeded: " + because);
     }
 
     public static async Task<int> CountAsync(this IPage page, string selector) => await page.Locator(selector).CountAsync();

@@ -4,7 +4,7 @@ using Scenarios;
 
 namespace Wpflow.Blazor.E2E;
 
-// La matrice est de loin la suite la plus longue : chaque hôte la joue en deux moitiés, qui passent en parallèle.
+// The matrix is by far the longest suite: each host plays it in two halves, which run in parallel.
 public sealed class ServerMatrixTests1(ScenarioServerFixture app) : MatrixTests(app), IClassFixture<ScenarioServerFixture>
 {
     [Theory]
@@ -34,14 +34,14 @@ public sealed class WasmMatrixTests2(ScenarioWasmFixture app) : MatrixTests(app)
 }
 
 /// <summary>
-///     La matrice des évènements et des gestes (<see cref="GestureMatrix" />) avec de vraies entrées du navigateur : chaque
-///     geste doit lever exactement la suite attendue, la même qu'en WPF, et ne laisser aucun geste en cours.
+///     The matrix of events and gestures (<see cref="GestureMatrix" />) with real browser inputs: each
+///     gesture must raise exactly the expected sequence, the same as in WPF, and leave no gesture in progress.
 /// </summary>
 public abstract class MatrixTests(DemoFixture app)
 {
     private const int Shards = 2;
 
-    /// <summary>La part <paramref name="shard" /> des gestes : un sur <see cref="Shards" />, aucun n'est oublié.</summary>
+    /// <summary>The part <paramref name="shard" /> of the gestures: one in <see cref="Shards" />, none is forgotten.</summary>
     public static TheoryData<string> Gestures(int shard)
     {
         var data = new TheoryData<string>();
@@ -56,26 +56,26 @@ public abstract class MatrixTests(DemoFixture app)
         var errors = page.CollectErrors();
         try
         {
-            await page.WaitForTimeoutAsync(700); // chargement, mesures et cadrage
+            await page.WaitForTimeoutAsync(700); // loading, measurements and fitting
             var player = new Player(page);
             var play = player.Plays(name);
             await play.Prepare();
-            await page.WaitForTimeoutAsync(650); // pas de double-clic avec la préparation
-            // Sur une machine chargée, les évènements de la préparation peuvent arriver en retard : ils ne doivent pas être
-            // comptés dans le geste.
+            await page.WaitForTimeoutAsync(650); // no double-click with the preparation
+            // On a loaded machine, the events of the preparation may arrive late: they must not be
+            // counted in the gesture.
             var settled = await player.QuietJournalAsync();
 
-            var whole = name.StartsWith("lifecycle."); // ces gestes contrôlent le journal depuis l'ouverture
+            var whole = name.StartsWith("lifecycle."); // these gestures check the log since the opening
             var before = whole ? 0 : settled;
             await play.Act();
             await page.WaitForTimeoutAsync(700);
             var got = gesture.Reduce((await player.JournalAsync()).Skip(before).ToList());
             var expected = gesture.ExpectedFor(blazor: true);
             Assert.True(got.SequenceEqual(expected),
-                $"{name} : attendu [{string.Join(" > ", expected)}], reçu [{string.Join(" > ", got)}]");
+                $"{name}: expected [{string.Join(" > ", expected)}], received [{string.Join(" > ", got)}]");
 
             if (name == "selection.click-one") Assert.Equal(2, await page.CountAsync(".wf-node.wf-selected"));
-            // zoomStep à 10 : un cran sur la minimap zoome comme un cran sur la surface.
+            // zoomStep at 10: a notch on the minimap zooms like a notch on the surface.
             if (name == "minimap.wheel")
                 Assert.Equal(Wpflow.Core.ViewportMath.WheelZoomFactor(Player.Notch), await player.ZoomAsync(), 3);
             await player.AssertNothingInProgressAsync();
@@ -96,7 +96,7 @@ public abstract class MatrixTests(DemoFixture app)
         public async Task<IReadOnlyList<string>> JournalAsync() =>
             ((await page.Locator("#journal").TextContentAsync()) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
-        /// <summary>La longueur du journal, une fois qu'il n'a plus changé pendant 400 ms (5 s au plus).</summary>
+        /// <summary>The length of the log, once it has not changed for 400 ms (5 s at most).</summary>
         public async Task<int> QuietJournalAsync()
         {
             var count = (await JournalAsync()).Count;
@@ -112,15 +112,15 @@ public abstract class MatrixTests(DemoFixture app)
         }
 
         /// <summary>
-        ///     Le <c>deltaY</c> d'un cran de molette vers le haut : mesuré dans Chrome sous Windows avec un vrai
-        ///     <c>WM_MOUSEWHEEL</c> de ±120 (3 lignes par cran, échelle 100 %).
+        ///     The <c>deltaY</c> of a wheel notch upwards: measured in Chrome under Windows with a real
+        ///     <c>WM_MOUSEWHEEL</c> of ±120 (3 lines per notch, 100% scale).
         /// </summary>
         public const int Notch = -100;
 
         public Task<double> ZoomAsync() => page.EvaluateAsync<double>(
             "() => new DOMMatrix(getComputedStyle(document.querySelector('.wf-viewport')).transform).a");
 
-        /// <summary>Souris relâchée, la bouger ne doit plus rien déplacer.</summary>
+        /// <summary>Mouse released, moving it must no longer move anything.</summary>
         public async Task AssertNothingInProgressAsync()
         {
             const string state = "() => [document.querySelector('.wf-viewport')?.getAttribute('style'), " +
@@ -135,7 +135,7 @@ public abstract class MatrixTests(DemoFixture app)
             Assert.Equal(0, await page.CountAsync(".wf-selection-box"));
         }
 
-        // ---------------- les points visés ----------------
+        // ---------------- the targeted points ----------------
 
         private async Task<(double X, double Y)> Flow(double x, double y)
         {
@@ -149,7 +149,7 @@ public abstract class MatrixTests(DemoFixture app)
 
         private static string NodeSelector(string node) => $"[data-node-id='{node}']";
 
-        // Sur le titre des tables ; les deux autres nodes sont visés à leur quart haut, loin de leurs poignées.
+        // On the title of the tables; the two other nodes are targeted at their upper quarter, far from their handles.
         private async Task<(double X, double Y)> Title(string node)
         {
             if (node is not ("box" or "grip")) return await At(NodeSelector(node) + " .title");
@@ -167,8 +167,8 @@ public abstract class MatrixTests(DemoFixture app)
         private Task<(double X, double Y)> Into() => Handle("lines", "id", "target");
 
         /// <summary>
-        ///     Un point du tracé de la relation <c>r-lines</c> (la seconde) : à une fraction de sa longueur, ou, en pixels, après
-        ///     son départ (positif) ou avant son arrivée (négatif).
+        ///     A point of the path of the relation <c>r-lines</c> (the second one): at a fraction of its length, or, in pixels, after
+        ///     its start (positive) or before its arrival (negative).
         /// </summary>
         private async Task<(double X, double Y)> OnEdge(double fraction = 0.3, double pixels = 0)
         {
@@ -184,7 +184,7 @@ public abstract class MatrixTests(DemoFixture app)
             return (p[0], p[1]);
         }
 
-        // ---------------- les actions de base ----------------
+        // ---------------- the basic actions ----------------
 
         private Task Move((double X, double Y) p, int steps = 1) =>
             Mouse.MoveAsync((float)p.X, (float)p.Y, new MouseMoveOptions { Steps = steps });
@@ -220,7 +220,7 @@ public abstract class MatrixTests(DemoFixture app)
         private async Task DragBy((double X, double Y) from, double dx, double dy, MouseButton button = MouseButton.Left) =>
             await Drag(from, By(from, dx, dy), button);
 
-        /// <summary>Un glisser qui revient à son point de départ : ce n'est pas un clic.</summary>
+        /// <summary>A drag that comes back to its starting point: it is not a click.</summary>
         private Task ThereAndBack((double X, double Y) from) => Drag(from, By(from, 60, 30), whileHeld: async () =>
         {
             await Move(from, 6);
@@ -228,8 +228,8 @@ public abstract class MatrixTests(DemoFixture app)
         });
 
         /// <summary>
-        ///     Le relâchement n'arrive jamais (boîte de dialogue, autre application) : le mouvement suivant n'a plus de bouton
-        ///     enfoncé. Envoyé par le protocole de Chrome : c'est une entrée du navigateur, pas un évènement fabriqué.
+        ///     The release never arrives (dialog box, other application): the next movement no longer has a button
+        ///     pressed. Sent through the Chrome protocol: it is a browser input, not a fabricated event.
         /// </summary>
         private async Task Interrupted((double X, double Y) from, (double X, double Y) to)
         {
@@ -268,7 +268,7 @@ public abstract class MatrixTests(DemoFixture app)
             }
         }
 
-        // ---------------- les gestes ----------------
+        // ---------------- the gestures ----------------
 
         public Play Plays(string name)
         {
@@ -417,10 +417,10 @@ public abstract class MatrixTests(DemoFixture app)
                         new() { TargetPosition = new() { X = (float)(blank.X - graph.X), Y = (float)(blank.Y - graph.Y) } });
                 }),
 
-                "controls.zoom-in" => ControlButton("Zoom avant"),
-                "controls.zoom-out" => ControlButton("Zoom arrière"),
-                "controls.fit" => ControlButton("Cadrer"),
-                "controls.lock" => ControlButton("Verrouiller"),
+                "controls.zoom-in" => ControlButton("Zoom in"),
+                "controls.zoom-out" => ControlButton("Zoom out"),
+                "controls.fit" => ControlButton("Fit"),
+                "controls.lock" => ControlButton("Lock"),
                 "minimap.node-click" => P(async () =>
                 {
                     var box = await page.Locator(".wf-minimap-node").Nth(1).BoundingBoxAsync()
@@ -457,7 +457,7 @@ public abstract class MatrixTests(DemoFixture app)
                 "locked.node.click" or "no-elements-selectable.node.click" or "node-not-selectable.click" => ClickOrders(),
                 "locked.delete.key" => P(() => page.Keyboard.PressAsync("Delete")),
                 "no-zoom-on-double-click.pane" => P(async () => await DoubleClick(await Blank())),
-                _ => throw new InvalidOperationException("geste non joué en Blazor : " + name)
+                _ => throw new InvalidOperationException("gesture not played in Blazor: " + name)
             };
         }
     }

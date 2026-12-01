@@ -6,10 +6,10 @@ using Path = System.Windows.Shapes.Path;
 
 namespace Wpflow.Wpf;
 
-// Connexions (aperçu, accroche, validation, reconnexion) et rectangle de sélection.
+// Connections (preview, snapping, validation, reconnection) and the selection rectangle.
 public partial class FlowView
 {
-    private ContentControl? _connectionHost; // rendu libre de l'aperçu (ConnectionLineTemplate)
+    private ContentControl? _connectionHost; // free rendering of the preview (ConnectionLineTemplate)
     private readonly List<Handle> _statusHandles = new();
     private HandleRef? _statusTarget;
     private bool? _statusValid;
@@ -19,7 +19,7 @@ public partial class FlowView
         if (_connectFrom is { } from) UpdateConnectionLine(from, mouseFlow);
     }
 
-    /// <summary>Redessine l'aperçu d'une connexion partie de <paramref name="from" />, accrochée au handle le plus proche s'il y en a un.</summary>
+    /// <summary>Redraws the preview of a connection starting from <paramref name="from" />, snapped to the closest handle if there is one.</summary>
     private void UpdateConnectionLine(HandleRef from, XYPosition mouseFlow)
     {
         if (_connectionPath == null || !_nodeIndex.TryGetValue(from.NodeId, out var node)) return;
@@ -32,7 +32,7 @@ public partial class FlowView
         var endSide = ViewLogic.Opposite(startSide);
         if (target != null && _nodeIndex.TryGetValue(target.NodeId, out var targetNode))
         {
-            end = GraphUtils.GetHandleCenter(targetNode, target.Info); // le fil s'accroche au handle
+            end = GraphUtils.GetHandleCenter(targetNode, target.Info); // the wire snaps to the handle
             endSide = GraphUtils.GetHandleSide(targetNode, target.Info.Position);
         }
 
@@ -66,10 +66,10 @@ public partial class FlowView
         }
     }
 
-    /// <summary>Efface l'aperçu, l'état de connexion et les états visuels des handles.</summary>
+    /// <summary>Clears the preview, the connection state and the visual states of the handles.</summary>
     private void ClearConnectionLine()
     {
-        if (_clickConnect != null) return; // une connexion par clics reste affichée jusqu'au second clic
+        if (_clickConnect != null) return; // a click-to-connect stays displayed until the second click
         if (_connectionPath != null) _connectionPath.Data = null;
         if (_connectionHost != null)
         {
@@ -81,7 +81,7 @@ public partial class FlowView
         ApplyHandleStatus(null, null, null);
     }
 
-    /// <summary>Marque les handles concernés (origine, cible valide ou refusée) ; ne fait rien tant que la cible ne change pas.</summary>
+    /// <summary>Marks the handles concerned (origin, valid or refused target); does nothing as long as the target does not change.</summary>
     private void ApplyHandleStatus(HandleRef? origin, HandleRef? target, bool? valid)
     {
         if (origin != null && _statusHandles.Count > 0 && _statusTarget == target && _statusValid == valid) return;
@@ -101,7 +101,7 @@ public partial class FlowView
         _statusHandles.Add(handle);
     }
 
-    /// <summary>Termine le geste : réalise la connexion si possible, puis notifie <see cref="ConnectEnded" /> (réussie ou non).</summary>
+    /// <summary>Ends the gesture: makes the connection if possible, then notifies <see cref="ConnectEnded" /> (successful or not).</summary>
     private void FinishConnection(XYPosition mouseFlow)
     {
         if (_connectFrom is not { } from) return;
@@ -111,12 +111,12 @@ public partial class FlowView
         RaiseConnectEnded(from, target, connection, mouseFlow);
     }
 
-    /// <summary>Handle accepté le plus proche de la souris (dans <see cref="ConnectionRadius" />), ou <c>null</c>.</summary>
+    /// <summary>Accepted handle closest to the mouse (within <see cref="ConnectionRadius" />), or <c>null</c>.</summary>
     private HandleRef? FindCandidate(HandleRef from, XYPosition mouseFlow) =>
         ConnectionSearch.FindCandidate(from, mouseFlow, ConnectionRadius, ConnectionMode,
             _handleMap, NodeLookup);
 
-    /// <summary>La connexion est-elle permise (doublon, validateurs de la vue et des handles) ?</summary>
+    /// <summary>Is the connection allowed (duplicate, validators of the view and of the handles)?</summary>
     private bool Validate(HandleRef from, HandleRef target, out Connection connection) =>
         ConnectionSearch.Validate(from, target, Edges, _reconnecting?.Id, IsValidConnection, out connection);
 
@@ -145,18 +145,18 @@ public partial class FlowView
 
         if (ConnectCommand is { } command)
         {
-            if (!command.CanExecute(connection)) return null; // le ViewModel refuse (validateur)
+            if (!command.CanExecute(connection)) return null; // the ViewModel refuses (validator)
             if (_reconnecting == null)
             {
                 PushHistory();
-                command.Execute(connection); // c'est lui qui ajoute le lien
+                command.Execute(connection); // it is the one that adds the link
                 return connection;
             }
         }
 
         if (_reconnecting is { } old)
         {
-            // Reconnexion : l'edge garde son identité, seules ses extrémités changent.
+            // Reconnection: the edge keeps its identity, only its ends change.
             PushHistory();
             ApplyEdgeChanges([new EdgeReplaceChange(old.Id, old with
             {
@@ -191,7 +191,7 @@ public partial class FlowView
                 .Select(h => new HandleRef(nodeId, h)).FirstOrDefault()
             : null;
 
-    /// <summary>Si la pression tombe près d'une extrémité de l'edge, prépare la reconnexion de cette extrémité.</summary>
+    /// <summary>If the press falls near an end of the edge, prepares the reconnection of that end.</summary>
     private void PrepareReconnect(string edgeId, XYPosition mouseFlow)
     {
         var edge = Edges.FirstOrDefault(e => e.Id == edgeId);
@@ -206,7 +206,7 @@ public partial class FlowView
         _mode = Mode.ReconnectPending;
     }
 
-    /// <summary>La souris s'est éloignée du point pressé : la reconnexion préparée commence.</summary>
+    /// <summary>The mouse moved away from the pressed point: the prepared reconnection starts.</summary>
     private void BeginReconnect()
     {
         if (_pendingReconnect is not var (edge, fixedEnd)) return;
@@ -218,18 +218,18 @@ public partial class FlowView
         SetConnecting(true);
         StartAutoPanIfEnabled();
         RaiseConnectStarted(fixedEnd, true);
-        if (_mode == Mode.Connect) // un gestionnaire a pu interrompre le geste
+        if (_mode == Mode.Connect) // a handler may have interrupted the gesture
             ReconnectStarted?.Invoke(this,
                 new ElementEventArgs(FlowElementKind.Edge, edge.Id, EdgeElement(edge.Id), _mouseStartFlow));
     }
 
-    /// <summary>Zone du rectangle de sélection en cours, en coordonnées flow.</summary>
+    /// <summary>Area of the selection rectangle in progress, in flow coordinates.</summary>
     private Core.Rect SelectionArea(Point pos) => SelectionOps.Area(_mouseStartFlow, ScreenToFlow(pos));
 
     private void UpdateSelectionBox(Point pos)
     {
         if (_selectionBox == null) return;
-        var origin = FlowToScreen(_mouseStartFlow);// le point de départ suit le fond quand la vue défile
+        var origin = FlowToScreen(_mouseStartFlow); // the start point follows the background when the view scrolls
         var x = Math.Min(origin.X, pos.X);
         var y = Math.Min(origin.Y, pos.Y);
         var w = Math.Abs(pos.X - origin.X);
@@ -244,7 +244,7 @@ public partial class FlowView
         {
             _selectionStarted = true;
             SelectionStarted?.Invoke(this, new SelectionBoxEventArgs(rect));
-            if (_mode != Mode.Select) return; // un gestionnaire a interrompu le geste
+            if (_mode != Mode.Select) return; // a handler interrupted the gesture
         }
 
         var (picked, pickedEdges) = SelectionOps.Box(rect, _nodeIndex.Values, Edges, SelectionMode);

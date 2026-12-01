@@ -1,6 +1,6 @@
 namespace Wpflow.Core;
 
-/// <summary>Handle (point de connexion) d'un node, positionné relativement au coin du node.</summary>
+/// <summary>Handle (connection point) of a node, positioned relative to the corner of the node.</summary>
 public sealed record HandleInfo(
     string? Id,
     HandleType Type,
@@ -20,7 +20,7 @@ public enum HandleType
     Target
 }
 
-/// <summary>Node immuable. Toute modification passe par des <see cref="NodeChange" />.</summary>
+/// <summary>Immutable node. Every modification goes through a <see cref="NodeChange" />.</summary>
 public sealed record Node(
     string Id,
     XYPosition Position,
@@ -53,13 +53,13 @@ public sealed record Node(
     bool Dragging = false,
     bool Resizing = false)
 {
-    /// <summary>Rectangle du node en coordonnées flow ; <c>null</c> tant que le node n'a pas été mesuré.</summary>
+    /// <summary>Rectangle of the node in flow coordinates; <c>null</c> until the node has been measured.</summary>
     public Rect? Rect => Width is { } w && Height is { } h ? new Rect(Position.X, Position.Y, w, h) : null;
 }
 
 /// <summary>
-///     Edge immuable entre deux nodes. <c>MarkerEndKey</c> / <c>MarkerStartKey</c> désignent un marqueur personnalisé
-///     (ressource <c>wpflow-marker-{clé}</c>) et l'emportent sur <c>MarkerEnd</c> / <c>MarkerStart</c>.
+///     Immutable edge between two nodes. <c>MarkerEndKey</c> / <c>MarkerStartKey</c> designate a custom marker
+///     (resource <c>wpflow-marker-{key}</c>) and take precedence over <c>MarkerEnd</c> / <c>MarkerStart</c>.
 /// </summary>
 public sealed record Edge(
     string Id,
@@ -89,7 +89,7 @@ public sealed record Edge(
     EdgeMarkerOptions? MarkerEndOptions = null,
     EdgeMarkerOptions? MarkerStartOptions = null);
 
-/// <summary>Marqueur de fin d'edge (équivalent de <c>MarkerType</c>).</summary>
+/// <summary>End marker of an edge (equivalent of <c>MarkerType</c>).</summary>
 public enum EdgeMarker
 {
     None,
@@ -97,20 +97,20 @@ public enum EdgeMarker
     ArrowClosed
 }
 
-/// <summary>Connexion en cours de création ou terminée.</summary>
+/// <summary>A connection being created or completed.</summary>
 public sealed record Connection(string Source, string Target, string? SourceHandle, string? TargetHandle);
 
-/// <summary>Trait d'un edge (équivalent de <c>edge.style</c>) ; les couleurs sont des chaînes CSS/WPF (<c>#rrggbb</c>, nom de couleur).</summary>
+/// <summary>Stroke of an edge (equivalent of <c>edge.style</c>); colors are CSS/WPF strings (<c>#rrggbb</c>, color name).</summary>
 public sealed record EdgeStyleOptions(string? Stroke = null, double? StrokeWidth = null, IReadOnlyList<double>? DashArray = null);
 
-/// <summary>Apparence du label d'un edge (<c>labelStyle</c>, <c>labelShowBg</c>, <c>labelBgStyle</c>…).</summary>
+/// <summary>Appearance of the label of an edge (<c>labelStyle</c>, <c>labelShowBg</c>, <c>labelBgStyle</c>…).</summary>
 public sealed record EdgeLabelOptions(string? Foreground = null, string? Background = null, bool ShowBackground = true,
     double? FontSize = null, double? Padding = null, double? CornerRadius = null);
 
-/// <summary>Options de tracé par edge (<c>pathOptions</c>) : <c>curvature</c> (bézier), <c>borderRadius</c>, <c>offset</c>, <c>stepPosition</c> (step / smoothstep).</summary>
+/// <summary>Path options per edge (<c>pathOptions</c>): <c>curvature</c> (bezier), <c>borderRadius</c>, <c>offset</c>, <c>stepPosition</c> (step / smoothstep).</summary>
 public sealed record EdgePathOptions(double? Curvature = null, double? BorderRadius = null, double? Offset = null,
     double? StepPosition = null);
 
-/// <summary>Options d'un marqueur d'edge : couleur, taille (12,5 = flèche par défaut), épaisseur du trait et <c>Orient</c> (angle fixe en degrés ; <c>null</c> = orienté selon le côté du handle, comme <c>orient="auto"</c>).</summary>
+/// <summary>Options of an edge marker: color, size (12.5 = default arrow), stroke width and <c>Orient</c> (fixed angle in degrees; <c>null</c> = oriented along the side of the handle, like <c>orient="auto"</c>).</summary>
 public sealed record EdgeMarkerOptions(string? Color = null, double? Width = null, double? Height = null,
     double? StrokeWidth = null, double? Orient = null);

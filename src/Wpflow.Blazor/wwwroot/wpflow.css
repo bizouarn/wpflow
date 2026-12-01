@@ -1,4 +1,4 @@
-/* Wpflow.Blazor : styles par défaut. Tout se redéfinit via les variables --wf-* sur .wf-flow (ou un parent). */
+/* Wpflow.Blazor: default styles. Everything can be redefined through the --wf-* variables on .wf-flow (or a parent). */
 .wf-flow {
     --wf-bg: #f8f8f8;
     --wf-dot: #91919a;
@@ -51,7 +51,7 @@
 
 .wf-background { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; pointer-events: none; }
 .wf-viewport { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
-/* « max-width: none » : le calque parent est de taille nulle, un « svg { max-width: 100% } » global effacerait les edges. */
+/* "max-width: none": the parent layer has a null size, a global "svg { max-width: 100% }" would erase the edges. */
 .wf-edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; max-width: none; max-height: none; overflow: visible; pointer-events: none; }
 
 .wf-edge-path { fill: none; stroke: var(--wf-edge); stroke-width: 1; }
@@ -59,7 +59,7 @@
 .wf-edge.wf-selected .wf-edge-path { stroke: var(--wf-edge-selected); }
 .wf-edge-animated .wf-edge-path { stroke-dasharray: 5; animation: wf-dash .5s linear infinite; }
 @keyframes wf-dash { to { stroke-dashoffset: -10; } }
-/* Au-dessus des nodes, élevés compris. */
+/* Above the nodes, elevated ones included. */
 .wf-connection-layer { z-index: 100000; }
 .wf-connection-line { fill: none; stroke: var(--wf-connect); stroke-width: 1.5; pointer-events: none; }
 .wf-connection-line.wf-invalid { stroke: #b1b1b7; stroke-dasharray: 4; }
@@ -81,7 +81,7 @@
     border: 1px solid var(--wf-node-border);
 }
 .wf-node.wf-selected .wf-node-default { border-color: var(--wf-node-selected); }
-/* « height: 100% » : le cadre remplit un groupe dimensionné (FixedHeight) ; sans hauteur imposée, il reste ajusté au contenu. */
+/* "height: 100%": the frame fills a sized group (FixedHeight); without an imposed height, it stays fitted to the content. */
 .wf-node-group {
     height: 100%; min-width: 120px; min-height: 80px; box-sizing: border-box; font-size: 11px; padding: 4px 8px;
     background: rgba(240, 240, 240, .25); border: 1px solid var(--wf-node-border); color: var(--wf-node-text);
@@ -91,7 +91,7 @@
     position: absolute; width: 8px; height: 8px; box-sizing: border-box; border-radius: 100%;
     background: var(--wf-handle-bg); border: 1px solid var(--wf-handle); cursor: crosshair; z-index: 2;
 }
-.wf-handle::before { content: ""; position: absolute; inset: -6px; } /* zone de clic élargie */
+.wf-handle::before { content: ""; position: absolute; inset: -6px; } /* enlarged click area */
 .wf-handle-top { left: 50%; top: 0; transform: translate(-50%, -50%); }
 .wf-handle-bottom { left: 50%; bottom: 0; transform: translate(-50%, 50%); }
 .wf-handle-left { top: 50%; left: 0; transform: translate(-50%, -50%); }
@@ -117,16 +117,16 @@
 .wf-controls button:last-child { border-bottom: 0; }
 .wf-controls button:hover { filter: brightness(.94); }
 .wf-minimap { right: 0; bottom: 0; background: var(--wf-minimap-bg); border: 1px solid rgba(0, 0, 0, .19); border-radius: 4px; box-sizing: content-box; box-shadow: 0 0 6px rgba(0, 0, 0, .15); overflow: hidden; }
-/* La taille est aussi donnée en CSS : les attributs width/height cèdent devant un « svg { width: … } » de l'application. */
+/* The size is also given in CSS: the width/height attributes yield to an application's "svg { width: … }". */
 .wf-minimap svg { display: block; width: 100%; height: 100%; max-width: none; max-height: none; cursor: pointer; }
 
-/* ---- Accessibilité ---- */
+/* ---- Accessibility ---- */
 .wf-sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .wf-node:focus-visible, .wf-flow:focus-visible { outline: 2px solid var(--wf-node-selected); outline-offset: 2px; }
 .wf-edge:focus-visible .wf-edge-path { stroke: var(--wf-edge-selected); }
 .wf-edge:focus { outline: none; }
 
-/* ---- Verrou, état des nodes et des edges ---- */
+/* ---- Lock, state of the nodes and edges ---- */
 .wf-locked .wf-node { cursor: default; }
 .wf-flow { --wf-resize-accent: #3367d9; }
 .wf-node.wf-dragging { cursor: grabbing; }
@@ -134,7 +134,7 @@
 .wf-connection-line.wf-valid-line { stroke: #55dd99; }
 .wf-edge-label-custom { background: transparent; padding: 0; font-size: inherit; }
 
-/* ---- Panneaux (FlowPanel, contrôles, minimap) ---- */
+/* ---- Panels (FlowPanel, controls, minimap) ---- */
 .wf-panel-topleft { left: 0; top: 0; right: auto; bottom: auto; }
 .wf-panel-topcenter { left: 50%; top: 0; transform: translateX(-50%); right: auto; bottom: auto; }
 .wf-panel-topright { right: 0; top: 0; left: auto; bottom: auto; }

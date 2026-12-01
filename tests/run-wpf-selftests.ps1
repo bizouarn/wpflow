@@ -1,12 +1,12 @@
-# Auto-tests WPF a la vraie souris : demo principale, fenetre d'exemples, spike de performance, editeur de schema temoin, matrice des gestes, conditions hostiles.
-# Demande un bureau interactif et deverrouille ; ne pas toucher la souris ni le clavier pendant l'execution.
-# Code de sortie : 0 si tout passe ; 1 si un run echoue (ligne ECHEC, exception, delai, code de sortie non nul, journal vide).
+# WPF self-tests with the real mouse: main demo, examples window, performance spike, reference schema editor, gesture matrix, hostile conditions.
+# Requires an interactive, unlocked desktop; do not touch the mouse or the keyboard while it runs.
+# Exit code: 0 if everything passes; 1 if a run fails (FAIL line, exception, timeout, non-zero exit code, empty log).
 param(
     [string]$Configuration = 'Release',
     [string]$Output = (Join-Path $PSScriptRoot '..\artifacts\selftest'),
     [int]$PerfNodes = 500,
     [switch]$NoBuild,
-    [string[]]$Only    # noms des runs a executer (demo, examples, perf, scenarios, matrix, hostile) ; tous par defaut
+    [string[]]$Only    # names of the runs to execute (demo, examples, perf, scenarios, matrix, hostile); all by default
 )
 
 $ErrorActionPreference = 'Stop'
@@ -14,7 +14,7 @@ $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 if (-not $NoBuild) {
     foreach ($project in 'demo\wpf\demo.csproj', 'tests\Scenarios.Wpf\Scenarios.Wpf.csproj') {
         dotnet build (Join-Path $root $project) -c $Configuration -v q --nologo
-        if ($LASTEXITCODE -ne 0) { Write-Host 'Build en echec.'; exit 1 }
+        if ($LASTEXITCODE -ne 0) { Write-Host 'Build failed.'; exit 1 }
     }
 }
 
@@ -22,7 +22,7 @@ $exe = Join-Path $root "demo\wpf\bin\$Configuration\net10.0-windows\demo.exe"
 New-Item -ItemType Directory -Force $Output | Out-Null
 $Output = (Resolve-Path $Output).Path
 
-# TimeoutSeconds est une securite au-dessus du delai interne de la demo.
+# TimeoutSeconds is a safety net above the internal timeout of the demo.
 $scenariosExe = Join-Path $root "tests\Scenarios.Wpf\bin\$Configuration\net10.0-windows\Scenarios.Wpf.exe"
 $runs = @(
     @{ Name = 'demo';     Log = 'demo.log';        TimeoutSeconds = 180; Env = @{ WPFLOW_SELFTEST = '1' } }
@@ -32,13 +32,13 @@ $runs = @(
     @{ Name = 'matrix';    Log = 'matrix.log';     TimeoutSeconds = 600; Env = @{ WPFLOW_MATRIX = (Join-Path $Output 'matrix.log') }; Exe = $scenariosExe }
     @{ Name = 'hostile';    Log = 'hostile.log';    TimeoutSeconds = 600; Env = @{ WPFLOW_HOSTILE = (Join-Path $Output 'hostile.log') }; Exe = $scenariosExe }
 )
-# Les variables qui choisissent un auto-test : une seule doit etre definie a la fois.
+# The variables that choose a self-test: only one must be defined at a time.
 $modes = 'WPFLOW_SELFTEST', 'WPFLOW_EXAMPLES', 'WPFLOW_PERF', 'WPFLOW_SCENARIOS', 'WPFLOW_MATRIX', 'WPFLOW_HOSTILE'
 function Clear-Variables([string[]]$names) { foreach ($v in $names) { Remove-Item "Env:$v" -ErrorAction SilentlyContinue } }
 
 $failed = @()
 if ($Only) { $runs = @($runs | Where-Object { $Only -contains $_.Name }) }
-if ($runs.Count -eq 0) { Write-Host "Aucun run ne correspond a : $Only"; exit 1 }
+if ($runs.Count -eq 0) { Write-Host "No run matches: $Only"; exit 1 }
 foreach ($run in $runs) {
     Write-Host "== $($run.Name)"
     $log = Join-Path $Output $run.Log
@@ -49,22 +49,22 @@ foreach ($run in $runs) {
 
     $program = if ($run.Exe) { $run.Exe } else { $exe }
     $process = Start-Process $program -PassThru
-    $null = $process.Handle # sans cela, ExitCode reste vide apres WaitForExit
+    $null = $process.Handle # without this, ExitCode stays empty after WaitForExit
     $reason = $null
     if (-not $process.WaitForExit($run.TimeoutSeconds * 1000)) {
         $process.Kill()
         $reason = "delai de $($run.TimeoutSeconds) s depasse"
     }
-    elseif ($process.ExitCode -ne 0) { $reason = "code de sortie $($process.ExitCode)" }
+    elseif ($process.ExitCode -ne 0) { $reason = "exit code $($process.ExitCode)" }
 
     $lines = @()
     if (Test-Path $log) { $lines = @(Get-Content $log -Encoding UTF8) }
-    $bad = @($lines | Where-Object { $_ -cmatch '^(ECHEC|ERROR|WATCHDOG)' })
+    $bad = @($lines | Where-Object { $_ -cmatch '^(FAIL|ERROR|WATCHDOG)' })
     if ($bad.Count -gt 0 -and -not $reason) { $reason = "$($bad.Count) ligne(s) en echec" }
-    if ($lines.Count -eq 0 -and -not $reason) { $reason = 'journal vide ou absent' }
+    if ($lines.Count -eq 0 -and -not $reason) { $reason = 'log empty or missing' }
 
     if ($reason) {
-        Write-Host "   ECHEC : $reason"
+        Write-Host "   FAIL : $reason"
         $bad | ForEach-Object { Write-Host "   $_" }
         $failed += $run.Name
     }
@@ -76,5 +76,5 @@ foreach ($run in $runs) {
 
 Clear-Variables ($modes + 'WPFLOW_SCREENSHOT')
 if ($failed.Count -gt 0) { Write-Host "Auto-tests en echec : $($failed -join ', ')"; exit 1 }
-Write-Host 'Tous les auto-tests WPF passent.'
+Write-Host 'All the WPF self-tests pass.'
 exit 0

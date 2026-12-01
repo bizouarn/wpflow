@@ -6,7 +6,7 @@
     <flow:FlowView x:Name="Flow" FitViewOnInit="True" FitViewPadding="0.2" EdgeHitWidth="16" SelectionOutlineGap="6"
                    SelectionOutlineThickness="2">
         <flow:FlowView.Resources>
-            <!-- Un node « default » entièrement redéfini : une bande de couleur et le texte du node. -->
+            <!-- A fully redefined "default" node: a color band and the text of the node. -->
             <DataTemplate x:Key="wpflow-node-default">
                 <Grid>
                     <Border Tag="custom-default" Background="{DynamicResource Flow.NodeBackground}" CornerRadius="0"
@@ -22,7 +22,7 @@
                 </Grid>
             </DataTemplate>
 
-            <!-- Handles en losange : un style implicite avec un gabarit (et une taille) pour tous les handles du flow. -->
+            <!-- Diamond handles: an implicit style with a template (and a size) for all the handles of the flow. -->
             <Style TargetType="flow:Handle">
                 <Setter Property="Width" Value="14" />
                 <Setter Property="Height" Value="14" />
@@ -39,10 +39,10 @@
                 </Setter>
             </Style>
 
-            <!-- Type d'edge « wave » : seulement la géométrie, le rendu reste celui de la bibliothèque. -->
+            <!-- "wave" edge type: only the geometry, the rendering stays that of the library. -->
             <demo:WaveEdge x:Key="wpflow-edge-wave" />
 
-            <!-- Type d'edge « pulse » : rendu entièrement par un template (DataContext = EdgeRenderContext). -->
+            <!-- "pulse" edge type: rendered entirely by a template (DataContext = EdgeRenderContext). -->
             <DataTemplate x:Key="wpflow-edge-template-pulse">
                 <Canvas>
                     <Path Data="{Binding Geometry}" Stroke="{Binding Stroke}" StrokeThickness="9" Opacity="0.22"
@@ -56,11 +56,11 @@
                 </Border>
             </DataTemplate>
 
-            <!-- Marqueurs personnalisés : une géométrie dont la pointe est en (0,0) et qui regarde vers +x. -->
+            <!-- Custom markers: a geometry whose tip is at (0,0) and which looks towards +x. -->
             <Geometry x:Key="wpflow-marker-dot">M-8,0 A4,4 0 1 1 0,0 A4,4 0 1 1 -8,0 Z</Geometry>
             <Geometry x:Key="wpflow-marker-diamond">M-12,0 L-6,-5 L0,0 L-6,5 Z</Geometry>
 
-            <!-- Aperçu de la connexion en cours. -->
+            <!-- Preview of the connection in progress. -->
             <Style x:Key="AccentConnectionLine" TargetType="Path">
                 <Setter Property="Stroke" Value="#1B86D6" />
                 <Setter Property="StrokeThickness" Value="2.5" />

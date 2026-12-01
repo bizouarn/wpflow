@@ -6,17 +6,17 @@ using Wpflow.Core;
 
 namespace Wpflow.Wpf;
 
-/// <summary>Élément de la couche d'edges qui appartient à un edge (tracé ou label) : sert à retrouver l'edge sous la souris.</summary>
+/// <summary>Element of the edge layer that belongs to an edge (path or label): used to find the edge under the mouse.</summary>
 internal interface IEdgePart
 {
     string EdgeId { get; }
     string? LastAria { get; set; }
 }
 
-/// <summary>Forme d'un marqueur personnalisé (ressource <c>wpflow-marker-{clé}</c>) : orientée comme les flèches intégrées (pointe en (0,0), vers +x).</summary>
+/// <summary>Shape of a custom marker (resource <c>wpflow-marker-{key}</c>): oriented like the built-in arrows (tip at (0,0), towards +x).</summary>
 internal sealed record MarkerShape(Geometry Geometry, bool Filled)
 {
-    /// <summary>Remplie si toutes ses figures sont fermées (un cercle, un losange) ; une polyligne ouverte reste un trait.</summary>
+    /// <summary>Filled if all its figures are closed (a circle, a diamond); an open polyline remains a stroke.</summary>
     public static MarkerShape From(Geometry geometry)
     {
         var figures = geometry.GetFlattenedPathGeometry().Figures;
@@ -25,9 +25,9 @@ internal sealed record MarkerShape(Geometry Geometry, bool Filled)
 }
 
 /// <summary>
-///     Tracé d'un edge : chemin, zone de clic élargie, flèches et animation, le tout dessiné dans <c>OnRender</c>.
-///     Un seul élément visuel par edge (contre un <c>Canvas</c> et cinq enfants auparavant), ce qui compte quand
-///     le graphe en contient des milliers.
+///     Drawing of an edge: path, enlarged click area, arrows and animation, all drawn in <c>OnRender</c>.
+///     A single visual element per edge (instead of a <c>Canvas</c> and five children before), which matters when
+///     the graph contains thousands of them.
 /// </summary>
 internal sealed class EdgeVisual : FrameworkElement, IEdgePart
 {
@@ -55,13 +55,13 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
     public string EdgeId { get; }
     public string? LastAria { get; set; }
 
-    /// <summary>Chemin SVG actuellement dessiné (utilisé par les tests).</summary>
+    /// <summary>SVG path currently drawn (used by the tests).</summary>
     internal string? PathData => _lastUpdate?.Path;
 
-    /// <summary>Vrai si une forme personnalisée remplace la flèche de fin.</summary>
+    /// <summary>True if a custom shape replaces the end arrow.</summary>
     internal bool HasCustomEndMarker => _markerEnd.Custom != null;
 
-    /// <summary>Trait effectivement utilisé (utilisé par les tests).</summary>
+    /// <summary>Stroke actually used (used by the tests).</summary>
     internal Pen? LinePen => _linePen;
 
     internal double HitWidth => _hitPen?.Thickness ?? 0;
@@ -72,7 +72,7 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
         return f;
     }
 
-    /// <summary>Met à jour le tracé ; ne fait rien (ni parsing, ni redessin) si rien n'a changé.</summary>
+    /// <summary>Updates the path; does nothing (no parsing, no redraw) if nothing changed.</summary>
     public void Update(Edge edge, EdgePath path, XYPosition start, Position startSide, XYPosition end, Position endSide,
         EdgeStyle style, MarkerShape? startShape, MarkerShape? endShape)
     {
@@ -94,7 +94,7 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
                 ? DefaultHitPen
                 : Frozen(new Pen(Brushes.Transparent, hitWidth));
 
-        // Trait propre à l'edge (edge.style) : couleur, épaisseur, pointillés ; un edge sélectionné garde la couleur de sélection.
+        // The edge's own stroke (edge.style): color, thickness, dashes; a selected edge keeps the selection color.
         var thickness = edge.Style?.StrokeWidth ?? style.Thickness;
         var own = edge.Style?.Stroke is { } color ? EdgeColors.Parse(color) : null;
         _stroke = edge.Selected ? style.SelectedStroke : own ?? style.Stroke;
@@ -114,7 +114,7 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
         InvalidateVisual();
     }
 
-    // Une flèche reprend la couleur de l'edge, sauf couleur propre (options du marqueur) ou couleur par défaut de la vue.
+    // An arrow takes the color of the edge, unless it has its own color (marker options) or the view's default color.
     private Marker MakeMarker(EdgeMarker kind, MarkerShape? custom, EdgeMarkerOptions? options, EdgeStyle style,
         double thickness, XYPosition at, Position side, bool canReuseLinePen)
     {
@@ -128,11 +128,11 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
         }
         else
         {
-            pen = new Pen(fill, markerThickness) { LineJoin = PenLineJoin.Round }; // la plupart des edges n'en ont pas
+            pen = new Pen(fill, markerThickness) { LineJoin = PenLineJoin.Round }; // most edges have none
             if (pen.CanFreeze) pen.Freeze();
         }
         var transform = options?.Orient is { } angle ? FixedTransform(at, angle) : ArrowTransform(at, side);
-        // Taille : 12,5 (valeur par défaut de xyflow) correspond à la flèche telle que dessinée.
+        // Size: 12.5 (xyflow's default value) matches the arrow as drawn.
         var (sx, sy) = EdgeMarkerMath.Scale(options);
         if (sx != 1 || sy != 1) transform = Matrix.Multiply(new Matrix(sx, 0, 0, sy, 0, 0), transform);
         return new Marker(kind, custom, Frozen(new MatrixTransform(transform)), fill, pen);
@@ -146,7 +146,7 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
         return m;
     }
 
-    /// <summary>Une flèche pointe vers le node : sens opposé au côté où le handle est attaché.</summary>
+    /// <summary>An arrow points towards the node: direction opposite to the side where the handle is attached.</summary>
     internal static Matrix ArrowTransform(XYPosition at, Position side)
     {
         var m = Matrix.Identity;
@@ -164,8 +164,8 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
             return;
         }
 
-        // Pointillés qui défilent de la source vers la cible (comme les edges animés de React Flow).
-        if (_dash == null) // l'animation continue d'un rafraîchissement à l'autre au lieu de repartir de zéro
+        // Dashes that scroll from the source to the target (like React Flow's animated edges).
+        if (_dash == null) // the animation continues from one refresh to the next instead of restarting from zero
         {
             _dash = new DashStyle([5, 5], 0);
             _dash.BeginAnimation(DashStyle.OffsetProperty,
@@ -178,7 +178,7 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
     protected override void OnRender(DrawingContext dc)
     {
         if (_geometry == null || _linePen == null) return;
-        dc.DrawGeometry(null, _hitPen, _geometry); // large et transparent : sert au clic
+        dc.DrawGeometry(null, _hitPen, _geometry); // wide and transparent: used for clicks
         dc.DrawGeometry(null, _linePen, _geometry);
         DrawMarker(dc, _markerEnd);
         DrawMarker(dc, _markerStart);
@@ -206,14 +206,14 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
 }
 
 /// <summary>
-///     Contexte d'un edge rendu par un template (<c>wpflow-edge-template-{type}</c>) : c'est le <c>DataContext</c> du template.
-///     Le chemin est déjà calculé (par le fournisseur du type) ; le template n'a qu'à le dessiner.
+///     Context of an edge rendered by a template (<c>wpflow-edge-template-{type}</c>): it is the <c>DataContext</c> of the template.
+///     The path is already computed (by the type's provider); the template only has to draw it.
 /// </summary>
 public sealed record EdgeRenderContext(Edge Edge, Geometry Geometry, string PathData, Point Start, Point End,
     Position StartSide, Position EndSide, Point LabelPosition, bool IsSelected, bool IsAnimated, Brush Stroke,
     double StrokeThickness);
 
-/// <summary>Edge dessiné par un <c>DataTemplate</c> : plus souple que <see cref="EdgeVisual" />, mais un vrai arbre visuel par edge.</summary>
+/// <summary>Edge drawn by a <c>DataTemplate</c>: more flexible than <see cref="EdgeVisual" />, but a real visual tree per edge.</summary>
 internal sealed class EdgeTemplateVisual : ContentControl, IEdgePart
 {
     private string? _pathData;
@@ -251,7 +251,7 @@ internal sealed class EdgeTemplateVisual : ContentControl, IEdgePart
     }
 }
 
-/// <summary>Label d'un edge : texte simple ou contenu issu d'un template, centré sur le tracé.</summary>
+/// <summary>Label of an edge: plain text or content from a template, centered on the path.</summary>
 internal sealed class EdgeLabel : Border, IEdgePart
 {
     private readonly TextBlock _text = new() { FontSize = 10 };
@@ -262,7 +262,7 @@ internal sealed class EdgeLabel : Border, IEdgePart
     {
         EdgeId = edgeId;
         CornerRadius = new CornerRadius(2);
-        Panel.SetZIndex(this, 1); // au-dessus des edges
+        Panel.SetZIndex(this, 1); // above the edges
         SizeChanged += (_, _) => Place();
     }
 
@@ -273,7 +273,7 @@ internal sealed class EdgeLabel : Border, IEdgePart
     {
         if (template != null)
         {
-            // Contenu libre (équivalent d'EdgeLabelRenderer) : le DataContext est l'edge.
+            // Free content (equivalent of EdgeLabelRenderer): the DataContext is the edge.
             _custom.ContentTemplate = template;
             _custom.Content = edge;
             Child = _custom;
@@ -303,15 +303,15 @@ internal sealed class EdgeLabel : Border, IEdgePart
     }
 }
 
-/// <summary>Couche regroupant les éléments d'edges (un par <see cref="Edge" />) et leurs <see cref="EdgeLabel" />.</summary>
+/// <summary>Layer grouping the edge elements (one per <see cref="Edge" />) and their <see cref="EdgeLabel" />.</summary>
 public sealed class EdgeLayer : Canvas
 {
-    private readonly Dictionary<string, FrameworkElement> _visuals = new(); // EdgeVisual ou EdgeTemplateVisual
+    private readonly Dictionary<string, FrameworkElement> _visuals = new(); // EdgeVisual or EdgeTemplateVisual
     private readonly Dictionary<string, EdgeLabel> _labels = new();
     private readonly HashSet<string> _seen = new();
     private readonly List<string> _stale = new();
 
-    /// <summary>Ce que les ressources de la vue définissent pour un type d'edge ; résolu une seule fois par rafraîchissement.</summary>
+    /// <summary>What the view's resources define for an edge type; resolved only once per refresh.</summary>
     private sealed record TypeInfo(IEdgePathProvider Provider, DataTemplate? Template, DataTemplate? Label);
 
     private sealed class Resolver(FlowView flow)
@@ -339,15 +339,15 @@ public sealed class EdgeLayer : Canvas
     }
 
     /// <summary>
-    ///     Met à jour les edges. Avec <paramref name="touchedNodes" />, seuls les edges reliés à ces nodes (ou sans visuel
-    ///     existant) sont recalculés ; sans, tous les edges le sont et les visuels obsolètes sont supprimés.
-    ///     Avec <paramref name="show" /> et <paramref name="keep" /> (virtualisation), un edge n'existe que s'il touche la
-    ///     zone <paramref name="keep" /> et n'est affiché que s'il touche <paramref name="show" />.
+    ///     Updates the edges. With <paramref name="touchedNodes" />, only the edges connected to these nodes (or without a visual)
+    ///     existing one) are recomputed; without it, all edges are, and obsolete visuals are removed.
+    ///     With <paramref name="show" /> and <paramref name="keep" /> (virtualization), an edge exists only if it touches the
+    ///     <paramref name="keep" /> area, and is displayed only if it touches <paramref name="show" />.
     /// </summary>
     internal void Refresh(FlowView flow, ISet<string>? touchedNodes = null, Core.Rect? show = null,
         Core.Rect? keep = null)
     {
-        // Brosses lues une fois pour tous les edges : une recherche de ressource par edge coûterait trop cher.
+        // Brushes read once for all the edges: a resource lookup per edge would cost too much.
         var style = new EdgeStyle(
             flow.EdgeStroke ?? flow.ThemeBrush("Flow.Edge"), flow.ThemeBrush("Flow.EdgeSelected"), flow.EdgeStrokeThickness,
             flow.ThemeBrush("Flow.NodeBackground"), flow.ThemeBrush("Flow.NodeText"), flow.EdgeHitWidth,
@@ -376,7 +376,7 @@ public sealed class EdgeLayer : Canvas
                 var presence = VirtualizationRule.OfEdge(a, b, shown, kept);
                 if (presence == VirtualizationRule.Presence.Absent)
                 {
-                    Remove(edge.Id); // trop loin : pas d'élément visuel du tout
+                    Remove(edge.Id); // too far: no visual element at all
                     continue;
                 }
 
@@ -399,7 +399,7 @@ public sealed class EdgeLayer : Canvas
             var info = resolver.Type(edge.Type);
             var path = info.Provider.GetPath(new EdgeGeometry(s, sp, t, tp, edge));
 
-            // Le type a changé de mode de rendu (tracé direct <-> template) : on repart d'un nouvel élément.
+            // The type changed its rendering mode (direct path <-> template): we start again with a new element.
             if (exists && (visual is EdgeTemplateVisual) != (info.Template != null))
             {
                 RemoveVisual(edge.Id);
@@ -448,7 +448,7 @@ public sealed class EdgeLayer : Canvas
         if (_labels.TryGetValue(id, out var label) && label.Visibility != visibility) label.Visibility = visibility;
     }
 
-    // Les labels sont créés à la demande : la plupart des edges n'en ont pas.
+    // Labels are created on demand: most edges have none.
     private void UpdateLabel(Edge edge, EdgePath path, EdgeStyle style, DataTemplate? template)
     {
         if (template == null && string.IsNullOrEmpty(edge.Label))
@@ -479,14 +479,14 @@ public sealed class EdgeLayer : Canvas
     }
 }
 
-/// <summary>Brosses et réglages d'affichage des edges, résolus une seule fois par rafraîchissement (et non par edge).</summary>
+/// <summary>Brushes and display settings of the edges, resolved only once per refresh (and not per edge).</summary>
 internal sealed record EdgeStyle(Brush Stroke, Brush SelectedStroke, double Thickness, Brush LabelBackground,
     Brush LabelForeground, double HitWidth, Brush? MarkerColor = null, bool ElevateSelected = false)
 {
     public const double DefaultHitWidth = 10;
 }
 
-/// <summary>Conversion des couleurs textuelles d'un <see cref="Edge" /> (<c>#rrggbb</c>, noms) en brosses figées, mises en cache.</summary>
+/// <summary>Conversion of the text colors of an <see cref="Edge" /> (<c>#rrggbb</c>, names) into frozen, cached brushes.</summary>
 internal static class EdgeColors
 {
     private static readonly Dictionary<string, Brush?> Cache = new();
@@ -508,7 +508,7 @@ internal static class EdgeColors
             }
             catch (FormatException)
             {
-                // couleur inconnue : on retombe sur la couleur par défaut
+                // unknown color: falls back to the default color
             }
 
             return Cache[color] = brush;

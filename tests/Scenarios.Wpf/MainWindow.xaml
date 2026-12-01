@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:flow="clr-namespace:Wpflow.Wpf;assembly=Wpflow.Wpf"
         xmlns:s="clr-namespace:Scenarios;assembly=Scenarios.Shared"
-        Title="Éditeur de schéma témoin" Width="1360" Height="820" WindowStartupLocation="CenterScreen">
+        Title="Reference schema editor" Width="1360" Height="820" WindowStartupLocation="CenterScreen">
     <Window.Resources>
         <s:RelationPath x:Key="wpflow-edge-relation" />
 
@@ -13,7 +13,7 @@
                     <Border Tag="title" Height="24" Background="#e8eef7">
                         <Border.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="Entrée de menu WPF" Click="OnTemplateMenu" />
+                                <MenuItem Header="WPF menu entry" Click="OnTemplateMenu" />
                             </ContextMenu>
                         </Border.ContextMenu>
                         <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
@@ -34,7 +34,7 @@
                                     <flow:Handle Type="Source" Position="Right" HandleId="{Binding Name}" />
                                 </Grid>
                                 <DataTemplate.Triggers>
-                                    <!-- Table repliée : les lignes ne prennent plus de place, leurs handles se superposent sous le titre. -->
+                                    <!-- Collapsed table: the rows take no space any more, their handles overlap under the title. -->
                                     <DataTrigger Binding="{Binding DataContext.Data.Collapsed, RelativeSource={RelativeSource AncestorType=flow:NodeHost}}" Value="True">
                                         <Setter TargetName="Row" Property="Height" Value="0" />
                                         <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
@@ -55,7 +55,7 @@
                                 </Style.Triggers>
                             </Style>
                         </StackPanel.Style>
-                        <Button Tag="w-button" Content="clics 0" Click="OnWidgetButton" />
+                        <Button Tag="w-button" Content="clicks 0" Click="OnWidgetButton" />
                         <CheckBox Tag="w-check" Content="case" Margin="0,3" />
                         <ComboBox Tag="w-combo" SelectedIndex="0">
                             <ComboBoxItem Content="a" />
@@ -64,8 +64,8 @@
                         </ComboBox>
                         <TextBox Tag="w-text" Margin="0,3" Text="champ" />
                         <ListBox Tag="w-list" Height="54" flow:FlowView.NoWheel="True">
-                            <ListBoxItem Content="élément 1" /><ListBoxItem Content="élément 2" /><ListBoxItem Content="élément 3" />
-                            <ListBoxItem Content="élément 4" /><ListBoxItem Content="élément 5" /><ListBoxItem Content="élément 6" />
+                            <ListBoxItem Content="item 1" /><ListBoxItem Content="item 2" /><ListBoxItem Content="item 3" />
+                            <ListBoxItem Content="item 4" /><ListBoxItem Content="item 5" /><ListBoxItem Content="item 6" />
                         </ListBox>
                         <ScrollViewer Tag="w-scroll" Height="40" Margin="0,3" flow:FlowView.NoWheel="True">
                             <TextBlock Text="ligne 1&#10;ligne 2&#10;ligne 3&#10;ligne 4&#10;ligne 5&#10;ligne 6&#10;ligne 7&#10;ligne 8" />
@@ -81,7 +81,7 @@
             </Border>
         </DataTemplate>
 
-        <!-- Les deux nodes de la matrice des évènements : redimensionnement, barre d'outils, handles avec leur évènement. -->
+        <!-- The two nodes of the matrix of events: resizing, toolbar, handles with their event. -->
         <DataTemplate x:Key="wpflow-node-sizable">
             <Grid>
                 <flow:NodeResizer ResizeStarted="OnResizeStarted" Resizing="OnResizing" ResizeEnded="OnResizeEnded" />
@@ -98,7 +98,7 @@
         <DataTemplate x:Key="wpflow-node-grip">
             <Grid>
                 <Border Tag="title" Background="White" BorderBrush="#999999" BorderThickness="1">
-                    <TextBlock Text="poignée libre" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Text="free handle" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <flow:NodeResizeControl HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="#3367d9"
                                         ResizeStarted="OnControlResizeStarted" Resizing="OnControlResizing"

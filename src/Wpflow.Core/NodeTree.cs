@@ -1,19 +1,19 @@
 namespace Wpflow.Core;
 
 /// <summary>
-///     Hiérarchie de nodes (<c>parentId</c>) : la <see cref="Node.Position" /> d'un enfant est relative à son parent.
-///     Ces utilitaires calculent les positions absolues (coordonnées flow).
+///     Node hierarchy (<c>parentId</c>): the <see cref="Node.Position" /> of a child is relative to its parent.
+///     These utilities compute absolute positions (flow coordinates).
 /// </summary>
 public static class NodeTree
 {
-    /// <summary>Position absolue de chaque node. Un parent introuvable ou un cycle font traiter le node comme une racine.</summary>
+    /// <summary>Absolute position of each node. A parent that cannot be found, or a cycle, makes the node be treated as a root.</summary>
     public static Dictionary<string, XYPosition> AbsolutePositions(IEnumerable<Node> nodes)
     {
         var byId = new Dictionary<string, Node>();
         foreach (var n in nodes) byId[n.Id] = n;
 
         var result = new Dictionary<string, XYPosition>(byId.Count);
-        var visiting = new HashSet<string>(); // vidé pour chaque node : un seul ensemble au lieu d'un par node
+        var visiting = new HashSet<string>(); // cleared for each node: one set instead of one per node
         foreach (var n in byId.Values)
         {
             visiting.Clear();
@@ -36,7 +36,7 @@ public static class NodeTree
         return pos;
     }
 
-    /// <summary>Profondeur dans la hiérarchie (0 pour une racine) ; sert à ordonner l'empilement (parents sous leurs enfants).</summary>
+    /// <summary>Depth in the hierarchy (0 for a root); used to order the stacking (parents below their children).</summary>
     public static Dictionary<string, int> Depths(IEnumerable<Node> nodes)
     {
         var byId = new Dictionary<string, Node>();
@@ -62,15 +62,15 @@ public static class NodeTree
         return result;
     }
 
-    /// <summary>Identifiants de tous les descendants (enfants, petits-enfants…) d'un node.</summary>
+    /// <summary>Ids of all descendants (children, grandchildren…) of a node.</summary>
     public static HashSet<string> Descendants(string id, IEnumerable<Node> nodes)
     {
         var result = DescendantsOf([id], nodes);
-        result.Remove(id); // un cycle ne doit pas faire de ce node son propre descendant
+        result.Remove(id); // a cycle must not make this node its own descendant
         return result;
     }
 
-    /// <summary>Ancêtres d'un node (parent, grand-parent…), du plus proche au plus lointain ; un cycle est coupé.</summary>
+    /// <summary>Ancestors of a node (parent, grandparent…), from the nearest to the farthest; a cycle is cut.</summary>
     public static List<string> Ancestors(string id, IEnumerable<Node> nodes)
     {
         var byId = new Dictionary<string, Node>();
@@ -86,7 +86,7 @@ public static class NodeTree
         return result;
     }
 
-    /// <summary>Descendants d'un ensemble de nodes en un seul parcours (l'index parent → enfants n'est construit qu'une fois).</summary>
+    /// <summary>Descendants of a set of nodes in a single pass (the parent → children index is built only once).</summary>
     public static HashSet<string> DescendantsOf(IEnumerable<string> ids, IEnumerable<Node> nodes)
     {
         var children = nodes.Where(n => n.ParentId != null).ToLookup(n => n.ParentId!, n => n.Id);
@@ -100,8 +100,8 @@ public static class NodeTree
     }
 
     /// <summary>
-    ///     Contraint la position (relative) d'un enfant à l'intérieur de son parent quand <see cref="Node.ExtentParent" /> est actif
-    ///     (<c>extent: 'parent'</c>). Sans taille de parent connue, la position est renvoyée telle quelle.
+    ///     Constrains the (relative) position of a child inside its parent when <see cref="Node.ExtentParent" /> is active
+    ///     (<c>extent: 'parent'</c>). Without a known parent size, the position is returned as is.
     /// </summary>
     public static XYPosition ClampToParent(Node child, XYPosition relativePosition, Node? parent)
     {

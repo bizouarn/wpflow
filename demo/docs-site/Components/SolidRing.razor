@@ -16,13 +16,13 @@
     protected override async Task OnAfterRenderAsync(bool firstRender) =>
         await Js.InvokeVoidAsync("wpsite.ring", _canvas, Solids, Color, Pyramids, Zoom / 100d);
 
-    // Même graine et même tirage que la démo WPF : les solides sont identiques.
+    // Same seed and same draw as the WPF demo: the solids are identical.
     private static double[][] CreateSolids()
     {
         var rng = new Random(11);
         return Enumerable.Range(0, 72).Select(_ =>
         {
-            // Point d'une boule de rayon 1 : l'écart du solide autour du cercle porteur.
+            // Point of a unit-radius sphere: the offset of the solid around the carrier circle.
             double x, y, z;
             do
             {

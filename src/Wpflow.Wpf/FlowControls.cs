@@ -5,7 +5,7 @@ using System.Windows.Controls.Primitives;
 
 namespace Wpflow.Wpf;
 
-/// <summary>Boutons de zoom, de cadrage et de verrouillage (équivalent de <c>&lt;Controls&gt;</c>).</summary>
+/// <summary>Zoom, fit and lock buttons (equivalent of <c>&lt;Controls&gt;</c>).</summary>
 public sealed class FlowControls : Control
 {
     private FlowView? _flow;
@@ -27,7 +27,7 @@ public sealed class FlowControls : Control
         Unloaded += (_, _) => Detach();
     }
 
-    /// <summary>La <see cref="FlowView" /> pilotée ; par défaut, la vue qui contient ce contrôle. À renseigner pour un contrôle placé hors de la vue : <c>Flow="{Binding ElementName=Flow}"</c>.</summary>
+    /// <summary>The <see cref="FlowView" /> controlled; by default, the view that contains this control. To set for a control placed outside the view: <c>Flow="{Binding ElementName=Flow}"</c>.</summary>
     public static readonly DependencyProperty FlowProperty = DependencyProperty.Register(
         nameof(Flow), typeof(FlowView), typeof(FlowControls), new PropertyMetadata(null, (d, _) => ((FlowControls)d).Attach()));
 
@@ -37,7 +37,7 @@ public sealed class FlowControls : Control
     public static readonly DependencyProperty ShowFitViewProperty = DependencyProperty.Register(
         nameof(ShowFitView), typeof(bool), typeof(FlowControls), new PropertyMetadata(true, (d, _) => ((FlowControls)d).ApplyOptions()));
 
-    /// <summary>Affiche le bouton de verrouillage (<c>showInteractive</c>).</summary>
+    /// <summary>Shows the lock button (<c>showInteractive</c>).</summary>
     public static readonly DependencyProperty ShowInteractiveProperty = DependencyProperty.Register(
         nameof(ShowInteractive), typeof(bool), typeof(FlowControls), new PropertyMetadata(true, (d, _) => ((FlowControls)d).ApplyOptions()));
 
@@ -45,15 +45,15 @@ public sealed class FlowControls : Control
         nameof(Orientation), typeof(Orientation), typeof(FlowControls),
         new PropertyMetadata(Orientation.Vertical, (d, _) => ((FlowControls)d).ApplyOptions()));
 
-    /// <summary>Boutons supplémentaires (<c>ControlButton</c>), placés avant le verrou.</summary>
+    /// <summary>Additional buttons (<c>ControlButton</c>), placed before the lock.</summary>
     public static readonly DependencyProperty ExtraContentProperty = DependencyProperty.Register(
         nameof(ExtraContent), typeof(object), typeof(FlowControls), new PropertyMetadata(null));
 
-    /// <summary>Durée des transitions de zoom et de cadrage ; zéro = immédiat.</summary>
+    /// <summary>Duration of the zoom and fit transitions; zero = immediate.</summary>
     public static readonly DependencyProperty AnimationDurationProperty = DependencyProperty.Register(
         nameof(AnimationDuration), typeof(TimeSpan), typeof(FlowControls), new PropertyMetadata(TimeSpan.Zero));
 
-    /// <summary>Options du bouton de cadrage ; <c>null</c> = <see cref="FlowView.FitViewOptions" />.</summary>
+    /// <summary>Options of the fit button; <c>null</c> = <see cref="FlowView.FitViewOptions" />.</summary>
     public static readonly DependencyProperty FitViewOptionsProperty = DependencyProperty.Register(
         nameof(FitViewOptions), typeof(FitViewOptions), typeof(FlowControls), new PropertyMetadata(null));
 
@@ -61,7 +61,7 @@ public sealed class FlowControls : Control
     public event EventHandler? ZoomedOut;
     public event EventHandler? FitViewClicked;
 
-    /// <summary>Le verrou a été basculé ; l'argument est l'état « interactif » (vrai = déverrouillé).</summary>
+    /// <summary>The lock was toggled; the argument is the "interactive" state (true = unlocked).</summary>
     public event EventHandler<bool>? InteractiveChanged;
 
     public FlowView? Flow

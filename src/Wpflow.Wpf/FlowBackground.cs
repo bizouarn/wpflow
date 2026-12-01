@@ -6,19 +6,19 @@ using Rect = System.Windows.Rect;
 namespace Wpflow.Wpf;
 
 /// <summary>
-///     Un motif de fond (<c>&lt;Background id="…" variant gap size lineWidth offset color /&gt;</c>). On en superpose plusieurs
-///     avec <see cref="FlowView.AdditionalBackgrounds" />, par exemple une grille fine et une grille large.
+///     A background pattern (<c>&lt;Background id="…" variant gap size lineWidth offset color /&gt;</c>). Several can be layered
+///     with <see cref="FlowView.AdditionalBackgrounds" />, for example a fine grid and a wide grid.
 /// </summary>
-/// <param name="Variant">Points, lignes ou croix.</param>
-/// <param name="Gap">Écart entre deux motifs, en unités flow.</param>
-/// <param name="Color">Couleur ; <c>null</c> = couleur du thème.</param>
-/// <param name="Size">Rayon d'un point ou demi-longueur d'une croix ; <c>null</c> = 1,1 (points) / 3 (croix).</param>
-/// <param name="LineWidth">Épaisseur des lignes et des croix.</param>
-/// <param name="Offset">Décalage du motif, en unités flow.</param>
+/// <param name="Variant">Dots, lines or crosses.</param>
+/// <param name="Gap">Gap between two patterns, in flow units.</param>
+/// <param name="Color">Color; <c>null</c> = theme color.</param>
+/// <param name="Size">Radius of a dot or half-length of a cross; <c>null</c> = 1.1 (dots) / 3 (crosses).</param>
+/// <param name="LineWidth">Thickness of the lines and crosses.</param>
+/// <param name="Offset">Offset of the pattern, in flow units.</param>
 public sealed record BackgroundLayer(BackgroundVariant Variant = BackgroundVariant.Dots, double Gap = 20,
     Brush? Color = null, double? Size = null, double LineWidth = 1, double Offset = 0);
 
-/// <summary>Fond de la surface (points / lignes / croix) qui suit le viewport grâce à des <c>DrawingBrush</c> en tuiles.</summary>
+/// <summary>Background of the surface (dots / lines / crosses) that follows the viewport thanks to tiled <c>DrawingBrush</c>es.</summary>
 public sealed class FlowBackground : FrameworkElement
 {
     private sealed class Tile(DrawingBrush? brush, MatrixTransform? transform)
@@ -81,7 +81,7 @@ public sealed class FlowBackground : FrameworkElement
                 break;
         }
 
-        // Rectangle invisible de la taille de la tuile pour que le motif ne soit pas rogné.
+        // Invisible rectangle the size of the tile so that the pattern is not clipped.
         drawing.Children.Insert(0, new GeometryDrawing(Brushes.Transparent, null,
             new RectangleGeometry(new Rect(-g / 2, -g / 2, g, g))));
 

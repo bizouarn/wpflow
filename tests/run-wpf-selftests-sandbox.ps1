@@ -1,21 +1,21 @@
-# Les auto-tests WPF a la vraie souris, sans deranger : ils tournent dans le Bac a sable Windows, qui a son propre bureau,
-# donc sa propre souris et son propre clavier. La fenetre du bac a sable est placee hors des ecrans sans prendre le focus ;
-# elle apparait une seconde au demarrage. Ne pas la reduire (« Win+D » comme « Win+M » reduit tout) : un bureau distant
-# reduit ne recoit plus de saisie.
+# The WPF self-tests with the real mouse, without disturbing anyone: they run in the Windows Sandbox, which has its own desktop,
+# so its own mouse and its own keyboard. The sandbox window is placed off the screens without taking the focus;
+# it appears for a second at startup. Do not minimize it ("Win+D" as well as "Win+M" minimize everything): a minimized remote desktop
+# no longer receives any input.
 #
-#   ./tests/run-wpf-selftests-sandbox.ps1                  # tous les auto-tests
-#   ./tests/run-wpf-selftests-sandbox.ps1 -Only matrix     # un seul (demo, examples, perf, scenarios, matrix, hostile)
+#   ./tests/run-wpf-selftests-sandbox.ps1                  # all the self-tests
+#   ./tests/run-wpf-selftests-sandbox.ps1 -Only matrix     # a single one (demo, examples, perf, scenarios, matrix, hostile)
 #
-# Demande la fonctionnalite « Bac a sable Windows » et la commande wsb (Windows 11 24H2). Le bac a sable est coupe du
-# reseau et ne voit que trois dossiers : les binaires copies et le runtime .NET (lecture seule), et le dossier des journaux.
-# Les resultats et le code de sortie sont ceux de run-wpf-selftests.ps1. Les temps de l'essai « perf » ne sont pas
-# comparables a ceux du poste (machine virtuelle).
+# Requires the "Windows Sandbox" feature and the wsb command (Windows 11 24H2). The sandbox is cut off from the
+# network and only sees three folders: the copied binaries and the .NET runtime (read-only), and the folder of the logs.
+# The results and the exit code are those of run-wpf-selftests.ps1. The timings of the "perf" run are not
+# comparable to those of the machine (virtual machine).
 param(
     [string]$Configuration = 'Release',
     [string]$Output = (Join-Path $PSScriptRoot '..\artifacts\selftest'),
     [int]$PerfNodes = 500,
     [switch]$NoBuild,
-    [string]$Only,                 # un seul nom de run ; tous par defaut
+    [string]$Only,                 # a single run name; all by default
     [int]$MemoryMB = 6144,
     [int]$TimeoutMinutes = 40
 )
@@ -24,21 +24,21 @@ $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 
 if (-not (Get-Command wsb -ErrorAction SilentlyContinue)) {
-    Write-Host 'Commande wsb introuvable : activez le Bac a sable Windows (Windows 11 24H2).'; exit 1
+    Write-Host 'wsb command not found: enable Windows Sandbox (Windows 11 24H2).'; exit 1
 }
 function Get-Sandboxes { @(((wsb list --raw) -join '' | ConvertFrom-Json).WindowsSandboxEnvironments | Where-Object { $_ }) }
-# Une seule instance a la fois, et celle qui tourne n'est pas a nous : on ne l'arrete jamais.
-if ((Get-Sandboxes).Count -gt 0) { Write-Host 'Un Bac a sable Windows tourne deja : fermez-le puis relancez.'; exit 1 }
+# Only one instance at a time, and the one running is not ours: we never stop it.
+if ((Get-Sandboxes).Count -gt 0) { Write-Host 'A Windows Sandbox is already running: close it, then run again.'; exit 1 }
 
 $projects = @{ 'demo\wpf' = 'demo.csproj'; 'tests\Scenarios.Wpf' = 'Scenarios.Wpf.csproj' }
 if (-not $NoBuild) {
     foreach ($folder in $projects.Keys) {
         dotnet build (Join-Path $root "$folder\$($projects[$folder])") -c $Configuration -v q --nologo
-        if ($LASTEXITCODE -ne 0) { Write-Host 'Build en echec.'; exit 1 }
+        if ($LASTEXITCODE -ne 0) { Write-Host 'Build failed.'; exit 1 }
     }
 }
 
-# Chemins sous le depot : le bac a sable refuse les noms courts de Windows (ceux de %TEMP% en sont parfois).
+# Paths under the repository: the sandbox refuses Windows short names (those of %TEMP% sometimes are).
 $work = Join-Path $root 'artifacts\sandbox'
 $stage = Join-Path $work 'stage'
 Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
@@ -85,11 +85,11 @@ public static class SandboxWindow {
 
 $started = (wsb start --raw --config $config) -join ''
 try { $id = ($started | ConvertFrom-Json).Id } catch { $id = $null }
-if (-not $id) { Write-Host "Le Bac a sable n'a pas demarre : $started"; exit 1 }
+if (-not $id) { Write-Host "The Windows Sandbox did not start: $started"; exit 1 }
 
 $code = 1
 try {
-    # Ouvrir la session (les tests demandent un bureau), puis ecarter la fenetre : la notre porte notre identifiant.
+    # Open the session (the tests need a desktop), then move the window aside: ours carries our identifier.
     $previous = [SandboxWindow]::GetForegroundWindow()
     $null = Start-Process wsb -ArgumentList "connect --id $id" -WindowStyle Hidden -PassThru
     $window = [IntPtr]::Zero
@@ -99,17 +99,17 @@ try {
             Where-Object { $_.CommandLine -like "*$id*" } | Select-Object -First 1
         if ($mine) { $window = (Get-Process -Id $mine.ProcessId).MainWindowHandle }
     }
-    if ($window -eq [IntPtr]::Zero) { throw 'La fenetre du Bac a sable reste introuvable.' }
+    if ($window -eq [IntPtr]::Zero) { throw 'The Windows Sandbox window remains not found.' }
     $screens = [System.Windows.Forms.SystemInformation]::VirtualScreen
     function Hide-Window {
-        [void][SandboxWindow]::ShowWindow($window, 4) # affichee sans activation
-        # A droite de tous les ecrans, a une taille fixe : c'est la resolution du bureau des tests. 0x10 : sans activation.
+        [void][SandboxWindow]::ShowWindow($window, 4) # shown without activation
+        # To the right of all the screens, at a fixed size: this is the resolution of the test desktop. 0x10: without activation.
         [void][SandboxWindow]::SetWindowPos($window, [IntPtr]1, $screens.Right + 200, 0, 1920, 1080, 0x10)
     }
     Hide-Window
     [void][SandboxWindow]::SetForegroundWindow($previous)
 
-    # La session met quelques secondes a s'ouvrir : jusque-la, exec echoue.
+    # The session takes a few seconds to open: until then, exec fails.
     $ready = $false
     for ($i = 0; $i -lt 60 -and -not $ready; $i++) {
         Start-Sleep 2
@@ -118,9 +118,9 @@ try {
         $ready = $LASTEXITCODE -eq 0
         $ErrorActionPreference = 'Stop'
     }
-    if (-not $ready) { throw "La session du Bac a sable ne s'est pas ouverte." }
+    if (-not $ready) { throw "The Windows Sandbox session did not open." }
     Hide-Window
-    Write-Host "Auto-tests en cours dans le Bac a sable $id (fenetre hors ecran). Journaux : $Output"
+    Write-Host "Self-tests running in the Windows Sandbox $id (window off screen). Logs: $Output"
     $runner = Start-Process wsb -WindowStyle Hidden -PassThru -ArgumentList `
         "exec --id $id -r ExistingLogin -c `"powershell.exe -NoProfile -ExecutionPolicy Bypass -File C:\stage\in-sandbox.ps1`""
 
@@ -130,7 +130,7 @@ try {
         Start-Sleep 5
         $lines = @(Get-Content $console -ErrorAction SilentlyContinue)
         if ($lines.Count -gt $shown) { $lines[$shown..($lines.Count - 1)] | Write-Host; $shown = $lines.Count }
-        if (-not (@(Get-Sandboxes).Id -contains $id)) { throw "Le Bac a sable $id s'est arrete avant la fin." }
+        if (-not (@(Get-Sandboxes).Id -contains $id)) { throw "The Windows Sandbox $id stopped before the end." }
     }
     if (-not (Test-Path $done)) { throw "Delai de $TimeoutMinutes minutes depasse." }
     Start-Sleep 1
@@ -138,11 +138,11 @@ try {
     if ($lines.Count -gt $shown) { $lines[$shown..($lines.Count - 1)] | Write-Host }
     $code = [int](Get-Content $done)
 }
-catch { Write-Host "ECHEC : $($_.Exception.Message)" }
+catch { Write-Host "FAIL : $($_.Exception.Message)" }
 finally {
     $ErrorActionPreference = 'Continue'
     wsb stop --id $id 2>&1 | Out-Null
-    # La fenetre, hors ecran, survivrait a l'arret : on ferme la notre, et elle seule.
+    # The window, off screen, would survive the stop: we close ours, and only ours.
     Get-CimInstance Win32_Process -Filter "Name='WindowsSandboxRemoteSession.exe'" |
         Where-Object { $_.CommandLine -like "*$id*" } |
         ForEach-Object { Stop-Process -Id $_.ProcessId -Force -Confirm:$false -ErrorAction SilentlyContinue }

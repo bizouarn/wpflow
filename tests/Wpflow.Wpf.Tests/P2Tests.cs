@@ -8,7 +8,7 @@ using Rect = System.Windows.Rect;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Lot P2 / P3 : API d'instance, nodes et edges cachés, origine, copier-coller, options de composants.</summary>
+/// <summary>Batch P2 / P3: instance API, hidden nodes and edges, origin, copy-paste, component options.</summary>
 public class P2Tests
 {
     private static Node N(string id, double x, double y, bool selected = false) =>
@@ -128,7 +128,7 @@ public class P2Tests
             var flow = Flow([N("a", 100, 100)], [], f => f.NodeOrigin = new XYPosition(0.5, 0.5));
             var abs = flow.GetInternalNode("a")!;
             Assert.Equal(new XYPosition(50, 80), abs.Position); // 100 - 0,5 × 100 ; 100 - 0,5 × 40
-            Assert.Equal(new XYPosition(100, 100), flow.GetNode("a")!.Position); // la position stockée reste le point d'ancrage
+            Assert.Equal(new XYPosition(100, 100), flow.GetNode("a")!.Position); // the stored position remains the anchor point
         });
     }
 
@@ -201,7 +201,7 @@ public class P2Tests
         });
     }
 
-    // ---- événements de connexion / options ----
+    // ---- connection events / options ----
 
     [Fact]
     public void Default_edge_options_are_stored_on_the_view()
@@ -210,7 +210,7 @@ public class P2Tests
         {
             var flow = Flow(configure: f => f.DefaultEdgeOptions = new Edge("", "", "", Type: "smoothstep", Animated: true));
             var connection = new Connection("a", "c", null, null);
-            // Même chemin que le geste de connexion : l'edge est fabriqué à partir des options par défaut.
+            // Same path as the connection gesture: the edge is made from the default options.
             var result = flow.Edges;
             Assert.NotNull(flow.DefaultEdgeOptions);
             Assert.Equal("smoothstep", flow.DefaultEdgeOptions!.Type);
@@ -239,7 +239,7 @@ public class P2Tests
         {
             var inits = 0;
             var flow = Flow(configure: f => f.FlowInitialized += (_, _) => inits++);
-            Assert.True(flow.NodesInitialized); // les nodes de test portent déjà leur taille
+            Assert.True(flow.NodesInitialized); // the test nodes already carry their size
             Assert.True(inits <= 1);
         });
     }
@@ -420,7 +420,7 @@ public class P2Tests
         });
     }
 
-    /// <summary>L'export montre le graphe entier quelle que soit la vue : défaut vu dans une application consommatrice (image blanche).</summary>
+    /// <summary>The export shows the whole graph whatever the view: defect seen in a consuming application (white image).</summary>
     [Fact]
     public void RenderToBitmap_does_not_depend_on_the_viewport()
     {
@@ -430,7 +430,7 @@ public class P2Tests
             flow.Viewport = new Viewport(0, 0, 1);
             flow.UpdateLayout();
             var reference = Pixels(flow);
-            // L'image n'est pas vide : le graphe est bien dessiné.
+            // The image is not empty: the graph is indeed drawn.
             Assert.True(reference.Distinct().Count() > 4);
 
             flow.Viewport = new Viewport(420, 260, 1.7);
@@ -482,7 +482,7 @@ public class FinishingTests
             Assert.Equal(System.Windows.Visibility.Collapsed, toolbar.Visibility);
 
             flow.SelectNode("a");
-            Assert.Equal(System.Windows.Visibility.Collapsed, toolbar.Visibility); // un seul node
+            Assert.Equal(System.Windows.Visibility.Collapsed, toolbar.Visibility); // a single node
             flow.SelectNode("b", additive: true);
             Assert.Equal(System.Windows.Visibility.Visible, toolbar.Visibility);
             toolbar.MinSelected = 3;
@@ -495,14 +495,14 @@ public class FinishingTests
     {
         Sta.Run(() =>
         {
-            var flow = CustomizationTests.Realize(f => f.NodeAriaLabelProvider = n => $"Étape {n.Id}", nodes:
+            var flow = CustomizationTests.Realize(f => f.NodeAriaLabelProvider = n => $"Step {n.Id}", nodes:
             [
                 new Node("a", new XYPosition(0, 0), Width: 100, Height: 40),
                 new Node("b", new XYPosition(200, 0), Width: 100, Height: 40, AriaLabel: "propre")
             ], edges: []);
             var names = FlowView.FindDescendants<NodeHost>(flow)
                 .ToDictionary(h => h.Node!.Id, h => System.Windows.Automation.AutomationProperties.GetName(h));
-            Assert.Equal("Étape a", names["a"]);
+            Assert.Equal("Step a", names["a"]);
             Assert.Equal("propre", names["b"]);
         });
     }
@@ -537,7 +537,7 @@ public class LastMileTests
                 N("g", 200, 200, 200, 100) with { Origin = new XYPosition(0.5, 0.5), Type = "group" },
                 N("c", 10, 10, parent: "g")
             ], edges: []);
-            // Le coin du groupe est (200 - 100, 200 - 50) ; l'enfant s'y ajoute.
+            // The corner of the group is (200 - 100, 200 - 50); the child is added to it.
             Assert.Equal(new XYPosition(100, 150), flow.GetInternalNode("g")!.Position);
             Assert.Equal(new XYPosition(110, 160), flow.GetInternalNode("c")!.Position);
         });
@@ -571,10 +571,10 @@ public class LastMileTests
             flow.ExpandParents(["c"]);
 
             var g = flow.GetNode("g")!;
-            Assert.Equal(new XYPosition(70, 80), g.Position); // le parent recule de (30, 20)
+            Assert.Equal(new XYPosition(70, 80), g.Position); // the parent moves back by (30, 20)
             Assert.Equal((230.0, 120.0), (g.FixedWidth, g.FixedHeight));
-            Assert.Equal(new XYPosition(0, 0), flow.GetNode("c")!.Position); // l'enfant touche maintenant le coin
-            Assert.Equal(sibling, flow.GetInternalNode("s")!.Position); // le frère n'a pas bougé à l'écran
+            Assert.Equal(new XYPosition(0, 0), flow.GetNode("c")!.Position); // the child now touches the corner
+            Assert.Equal(sibling, flow.GetInternalNode("s")!.Position); // the sibling did not move on screen
         });
     }
 
@@ -591,8 +591,8 @@ public class LastMileTests
             flow.UpdateLayout();
             Assert.Equal(System.Windows.Media.Transform.Identity, host.RenderTransform);
 
-            Assert.Equal(0, NodeRotator.AngleTo(new XYPosition(0, 0), new XYPosition(0, -50)), 6); // au-dessus : 0°
-            Assert.Equal(90, NodeRotator.AngleTo(new XYPosition(0, 0), new XYPosition(50, 0)), 6); // à droite : 90°
+            Assert.Equal(0, NodeRotator.AngleTo(new XYPosition(0, 0), new XYPosition(0, -50)), 6); // above: 0°
+            Assert.Equal(90, NodeRotator.AngleTo(new XYPosition(0, 0), new XYPosition(50, 0)), 6); // to the right: 90°
             Assert.Equal(180, NodeRotator.AngleTo(new XYPosition(0, 0), new XYPosition(0, 50)), 6);
         });
     }
@@ -606,9 +606,9 @@ public class LastMileTests
             var toolbar = new SelectionToolbar { Flow = flow, NodeIds = ["a", "b"], Content = "x" };
             Assert.Equal(System.Windows.Visibility.Collapsed, toolbar.Visibility);
             flow.SelectNode("c");
-            Assert.Equal(System.Windows.Visibility.Collapsed, toolbar.Visibility); // c n'est pas dans la liste
+            Assert.Equal(System.Windows.Visibility.Collapsed, toolbar.Visibility); // c is not in the list
             flow.SelectNode("a");
-            Assert.Equal(System.Windows.Visibility.Visible, toolbar.Visibility); // un seul suffit avec une liste
+            Assert.Equal(System.Windows.Visibility.Visible, toolbar.Visibility); // one is enough with a list
             toolbar.IsToolbarVisible = false;
             Assert.Equal(System.Windows.Visibility.Collapsed, toolbar.Visibility);
         });
@@ -658,7 +658,7 @@ public class PartialRowsTests
         Sta.Run(() =>
         {
             var flow = CustomizationTests.Realize(nodes: [N("a", 0, 0)], edges: []);
-            // Middleware : un node ne descend jamais sous y = 0.
+            // Middleware: a node never goes below y = 0.
             flow.NodeChangesRequested += (_, e) =>
                 e.Changes = e.Changes.Select(c => c is NodePositionChange p ? p with { Position = new XYPosition(p.Position.X, Math.Max(0, p.Position.Y)) } : c).ToList();
             flow.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(50, -80))]);
@@ -666,7 +666,7 @@ public class PartialRowsTests
 
             flow.NodeChangesRequested += (_, e) => e.Changes = [];
             flow.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(999, 999))]);
-            Assert.Equal(new XYPosition(50, 0), flow.GetNode("a")!.Position); // changes supprimés
+            Assert.Equal(new XYPosition(50, 0), flow.GetNode("a")!.Position); // changes removed
         });
     }
 
@@ -687,7 +687,7 @@ public class PartialRowsTests
 
             var auto = CustomizationTests.Realize(f => f.ZIndexMode = FlowZIndexMode.Auto, Set(true), []);
             int Z(string id) => Panel.GetZIndex(FlowView.FindDescendants<NodeHost>(auto).Single(h => h.Node!.Id == id));
-            Assert.True(Z("g") >= 1000 && Z("c") > Z("g")); // le parent suit son enfant sélectionné, l'enfant reste au-dessus
+            Assert.True(Z("g") >= 1000 && Z("c") > Z("g")); // the parent follows its selected child, the child stays above
             Assert.True(Z("o") < 1000);
         });
     }
@@ -714,10 +714,10 @@ public class PartialRowsTests
     {
         Sta.Run(() =>
         {
-            var flow = CustomizationTests.Realize(f => f.EdgeAriaLabelProvider = e => $"de {e.Source} vers {e.Target}",
+            var flow = CustomizationTests.Realize(f => f.EdgeAriaLabelProvider = e => $"from {e.Source} to {e.Target}",
                 nodes: [N("a", 0, 0), N("b", 300, 100)], edges: [new Edge("e", "a", "b")]);
             var visual = FlowView.FindDescendants<EdgeVisual>(flow).Single();
-            Assert.Equal("de a vers b", System.Windows.Automation.AutomationProperties.GetName(visual));
+            Assert.Equal("from a to b", System.Windows.Automation.AutomationProperties.GetName(visual));
         });
     }
 }

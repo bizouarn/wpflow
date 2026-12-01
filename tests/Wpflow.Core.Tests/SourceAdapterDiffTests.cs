@@ -3,8 +3,8 @@ using Wpflow.Core;
 namespace Wpflow.Core.Tests;
 
 /// <summary>
-///     Les changes qui restaurent un état d'Undo/Redo dans les ViewModels : plus fins que ceux de <see cref="Changesets" />
-///     (position, sélection et taille séparées), et un id en double ne les fait pas échouer.
+///     The changes that restore an Undo/Redo state in the ViewModels: finer than those of <see cref="Changesets" />
+///     (position, selection and size separated), and a duplicate id does not make them fail.
 /// </summary>
 public class SourceAdapterDiffTests
 {

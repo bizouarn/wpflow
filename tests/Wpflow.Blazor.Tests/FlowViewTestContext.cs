@@ -7,8 +7,8 @@ using Wpflow.Core;
 namespace Wpflow.Blazor.Tests;
 
 /// <summary>
-///     Socle des tests de <see cref="FlowView" /> sans navigateur : le pont JS est simulé (mode souple) et les callbacks que
-///     JS appellerait (<c>OnMeasured</c>, <c>OnPointerMove</c>…) sont invoqués directement.
+///     Foundation of the <see cref="FlowView" /> tests without a browser: the JS bridge is simulated (soft mode) and the callbacks that
+///     JS would call (<c>OnMeasured</c>, <c>OnPointerMove</c>…) are invoked directly.
 /// </summary>
 public abstract class FlowViewTestContext : BunitContext
 {
@@ -22,7 +22,7 @@ public abstract class FlowViewTestContext : BunitContext
         JSInterop.SetupModule("./_content/Wpflow.Blazor/wpflow.js").Mode = JSRuntimeMode.Loose;
     }
 
-    /// <summary>La vue rendue et l'état que son parent reçoit par <c>@bind-Nodes</c> / <c>@bind-Edges</c>.</summary>
+    /// <summary>The rendered view and the state its parent receives through <c>@bind-Nodes</c> / <c>@bind-Edges</c>.</summary>
     protected sealed class Harness
     {
         public IRenderedComponent<FlowView> Cut = default!;
@@ -35,7 +35,7 @@ public abstract class FlowViewTestContext : BunitContext
         public Node Node(string id) => Nodes.Single(n => n.Id == id);
     }
 
-    /// <summary>Rend les nodes et edges donnés (par défaut <see cref="A" />, <see cref="B" /> et <see cref="AB" />).</summary>
+    /// <summary>Renders the given nodes and edges (by default <see cref="A" />, <see cref="B" /> and <see cref="AB" />).</summary>
     protected Harness RenderHarness(IReadOnlyList<Node>? nodes, IReadOnlyList<Edge>? edges,
         Action<Harness, ComponentParameterCollectionBuilder<FlowView>>? configure, bool fit)
     {
@@ -52,7 +52,7 @@ public abstract class FlowViewTestContext : BunitContext
         return h;
     }
 
-    /// <summary>La mesure d'un node, avec un handle cible en haut et un handle source en bas, au milieu.</summary>
+    /// <summary>The measurement of a node, with a target handle at the top and a source handle at the bottom, in the middle.</summary>
     protected static MeasuredNode Measured(string id, double width = 100, double height = 40) => new()
     {
         Id = id, Width = width, Height = height,
@@ -63,7 +63,7 @@ public abstract class FlowViewTestContext : BunitContext
         ]
     };
 
-    /// <summary>Simule le pont JS : conteneur 800×600 en (0,0), puis la mesure des nodes donnés (tous par défaut).</summary>
+    /// <summary>Simulates the JS bridge: 800×600 container at (0,0), then the measurement of the given nodes (all by default).</summary>
     protected static async Task Measure(IRenderedComponent<FlowView> cut, params string[] ids)
     {
         await cut.InvokeAsync(() => cut.Instance.OnRootRect(0, 0, 800, 600));

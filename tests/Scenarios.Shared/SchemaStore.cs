@@ -2,7 +2,7 @@ using Wpflow.Core;
 
 namespace Scenarios;
 
-/// <summary>Ce que les scénarios demandent au détenteur du schéma : le service (mode contrôlé) ou des ViewModels (MVVM).</summary>
+/// <summary>What the scenarios ask of the holder of the schema: the service (controlled mode) or ViewModels (MVVM).</summary>
 public interface ISchemaModel
 {
     IReadOnlyList<Node> Nodes { get; }
@@ -21,8 +21,8 @@ public interface ISchemaModel
 }
 
 /// <summary>
-///     Le service qui détient l'état (mode contrôlé) : la vue propose des changes, lui les applique ou les refuse.
-///     <see cref="Changed" /> signale toute modification, y compris celles venues d'ailleurs que la vue.
+///     The service that holds the state (controlled mode): the view proposes changes, it applies or refuses them.
+///     <see cref="Changed" /> reports any change, including those coming from somewhere other than the view.
 /// </summary>
 public sealed class SchemaStore : ISchemaModel
 {
@@ -31,7 +31,7 @@ public sealed class SchemaStore : ISchemaModel
     public IReadOnlyList<Node> Nodes { get; private set; } = [];
     public IReadOnlyList<Edge> Edges { get; private set; } = [];
 
-    /// <summary>Les refus, du plus ancien au plus récent.</summary>
+    /// <summary>The refusals, from the oldest to the most recent.</summary>
     public IReadOnlyList<string> Refused => _refused;
 
     public event Action? Changed;
@@ -55,7 +55,7 @@ public sealed class SchemaStore : ISchemaModel
             switch (change)
             {
                 case NodePositionChange p when IsLocked(p.Id):
-                    Refuse($"déplacement de {p.Id}");
+                    Refuse($"move of {p.Id}");
                     break;
                 case NodeRemoveChange r when IsLocked(r.Id):
                     Refuse($"suppression de {r.Id}");
@@ -71,10 +71,10 @@ public sealed class SchemaStore : ISchemaModel
 
     public void Apply(IReadOnlyList<EdgeChange> changes)
     {
-        // Les relations d'une table verrouillée ne partent pas avec une suppression refusée.
+        // The relations of a locked table do not leave with a refused deletion.
         var accepted = changes.Where(c => c is not EdgeRemoveChange r ||
                                           Edges.FirstOrDefault(e => e.Id == r.Id) is not { } e || !(IsLocked(e.Source) || IsLocked(e.Target))).ToList();
-        if (accepted.Count != changes.Count) Refuse("suppression d'une relation verrouillée");
+        if (accepted.Count != changes.Count) Refuse("deletion of a locked relation");
         Edges = Changes.Apply(accepted, Edges);
         Changed?.Invoke();
     }
@@ -148,6 +148,6 @@ public sealed class SchemaStore : ISchemaModel
         Update(table, t => t with { Columns = t.Columns.Select(c => c.Name == oldName ? c with { Name = newName } : c).ToList() });
     }
 
-    /// <summary>Mise à jour venue d'une minuterie : le nombre de lignes d'une table change.</summary>
+    /// <summary>Update coming from a timer: the number of rows of a table changes.</summary>
     public void Tick(string table) => Update(table, t => t with { Rows = t.Rows + 1 });
 }

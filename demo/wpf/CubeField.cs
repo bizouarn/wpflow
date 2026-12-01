@@ -5,10 +5,10 @@ using System.Windows.Media;
 namespace demo;
 
 /// <summary>
-///     Anneau de cubes/pyramides en 3D (projection orthographique, faces triées, ombrées et cernées), animé en continu :
-///     l'anneau tourne dans son plan et chaque solide pivote et flotte.
-///     La couleur, la forme et le zoom viennent de <see cref="DemoState" /> (valeurs « effectives », donc seulement si
-///     les nodes correspondants sont reliés).
+///     Ring of cubes/pyramids in 3D (orthographic projection, sorted faces, shaded and outlined), animated continuously:
+///     the ring turns in its plane and each solid rotates and floats.
+///     The color, the shape and the zoom come from <see cref="DemoState" /> ("effective" values, so only if
+///     the matching nodes are connected).
 /// </summary>
 public sealed class CubeField : FrameworkElement
 {
@@ -20,7 +20,7 @@ public sealed class CubeField : FrameworkElement
 
     private readonly (double X, double Y, double Z, double Phase, double Speed, double Size)[] _solids;
     private readonly DateTime _start = DateTime.UtcNow;
-    private double _zoom = DemoState.DefaultZoom; // zoom lissé (suit EffectiveZoom avec une inertie)
+    private double _zoom = DemoState.DefaultZoom; // smoothed zoom (follows EffectiveZoom with inertia)
     private DateTime _last = DateTime.UtcNow;
 
     public CubeField()
@@ -28,7 +28,7 @@ public sealed class CubeField : FrameworkElement
         var rng = new Random(11);
         _solids = Enumerable.Range(0, Count).Select(_ =>
         {
-            // Point d'une boule de rayon 1 : l'écart du solide autour du cercle porteur.
+            // Point of a unit-radius sphere: the offset of the solid around the carrier circle.
             double x, y, z;
             do
             {
@@ -40,7 +40,7 @@ public sealed class CubeField : FrameworkElement
             return (x, y, z, rng.NextDouble() * Math.PI * 2, 0.4 + rng.NextDouble() * 0.9, 0.07 + rng.NextDouble() * 0.06);
         }).ToArray();
 
-        // L'abonnement à l'état et à la boucle de rendu ne vit que tant que le contrôle est dans l'arbre (pas de fuite quand le node disparaît).
+        // The subscription to the state and to the render loop only lives as long as the control is in the tree (no leak when the node disappears).
         Loaded += (_, _) =>
         {
             CompositionTarget.Rendering += OnFrame;
@@ -59,10 +59,10 @@ public sealed class CubeField : FrameworkElement
         set => SetValue(StateProperty, value);
     }
 
-    /// <summary>Angle de rotation courant du nuage (radians) ; croît avec le temps, utile pour vérifier l'animation.</summary>
+    /// <summary>Current rotation angle of the cloud (radians); grows with time, useful to check the animation.</summary>
     public double Angle => (DateTime.UtcNow - _start).TotalSeconds * 0.45;
 
-    /// <summary>Zoom actuellement affiché (lissé).</summary>
+    /// <summary>Zoom currently displayed (smoothed).</summary>
     public double DisplayedZoom => _zoom;
 
     private static void OnStateChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
@@ -77,7 +77,7 @@ public sealed class CubeField : FrameworkElement
 
     private void OnFrame(object? sender, EventArgs e)
     {
-        // Inertie du zoom : on se rapproche de la cible à chaque image (indépendant de la cadence).
+        // Zoom inertia: we move closer to the target at each frame (independent of the frame rate).
         var now = DateTime.UtcNow;
         var dt = Math.Min((now - _last).TotalSeconds, 0.1);
         _last = now;
@@ -90,7 +90,7 @@ public sealed class CubeField : FrameworkElement
             (byte)Math.Clamp(c.R * factor, 0, 255), (byte)Math.Clamp(c.G * factor, 0, 255),
             (byte)Math.Clamp(c.B * factor, 0, 255)));
 
-    // Arête sombre (la couleur du fond) : les solides restent lisibles quand ils se recouvrent.
+    // Dark edge (the background color): the solids stay readable when they overlap.
     private static readonly Pen Outline = CreateOutline();
 
     private static Pen CreateOutline()
@@ -113,7 +113,7 @@ public sealed class CubeField : FrameworkElement
         public V RotZ(double a) => new(X * Math.Cos(a) - Y * Math.Sin(a), X * Math.Sin(a) + Y * Math.Cos(a), Z);
     }
 
-    // Faces d'un cube (indices de sommets, sens anti-horaire vu de l'extérieur).
+    // Faces of a cube (vertex indices, counter-clockwise seen from the outside).
     private static readonly int[][] CubeFaces =
     [
         [0, 1, 2, 3], [5, 4, 7, 6], [4, 0, 3, 7], [1, 5, 6, 2], [3, 2, 6, 7], [4, 5, 1, 0]
@@ -138,17 +138,17 @@ public sealed class CubeField : FrameworkElement
         var verts = cube ? CubeVerts : PyramidVerts;
         var faces = cube ? CubeFaces : PyramidFaces;
 
-        // Le zoom joue sur l'échelle de la « caméra » : nuage et solides grossissent ensemble.
+        // The zoom acts on the scale of the "camera": the cloud and the solids grow together.
         var scale = Math.Min(ActualWidth, ActualHeight) * (0.10 + _zoom * 0.34);
         var cx = ActualWidth / 2;
         var cy = ActualHeight / 2 - 2;
         var spin = t * 0.45;
-        const double tilt = 0.75; // l'anneau est vu de trois quarts
+        const double tilt = 0.75; // the ring is seen three-quarters
         var light = new V(-0.4, 0.8, 0.6);
         var lightLen = Math.Sqrt(light.Dot(light));
         light = light * (1 / lightLen);
 
-        // Position monde de chaque solide : sur un anneau épais, en rotation, avec une légère flottaison verticale.
+        // World position of each solid: on a thick ring, rotating, with a slight vertical floating.
         var items = _solids.Select((s, index) =>
         {
             var around = index * Math.PI * 2 / Count;
@@ -157,13 +157,13 @@ public sealed class CubeField : FrameworkElement
                 Math.Sin(around) * radius + s.Z * 0.2);
             p = p.RotY(spin).RotX(tilt);
             return (S: s, P: p);
-        }).OrderBy(i => i.P.Z); // les plus lointains d'abord
+        }).OrderBy(i => i.P.Z); // the farthest first
 
         foreach (var (s, p) in items)
         {
             var own = t * s.Speed + s.Phase;
             var size = s.Size * 1.5;
-            // Sommets : rotation propre, puis celle du nuage, puis translation.
+            // Vertices: own rotation, then that of the cloud, then translation.
             var world = verts.Select(v => (v * size).RotY(own).RotZ(own * 0.6).RotY(spin).RotX(tilt) + p * 1).ToArray();
 
             foreach (var face in faces)
@@ -175,7 +175,7 @@ public sealed class CubeField : FrameworkElement
                 var len = Math.Sqrt(n.Dot(n));
                 if (len < 1e-9) continue;
                 n = n * (1 / len);
-                if (n.Z <= 0) continue; // face dos à la caméra
+                if (n.Z <= 0) continue; // face turned away from the camera
 
                 var brightness = 0.55 + 0.6 * Math.Max(0, n.Dot(light));
                 var geo = new StreamGeometry();

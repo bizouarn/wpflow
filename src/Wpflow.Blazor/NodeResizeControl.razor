@@ -1,6 +1,6 @@
 @namespace Wpflow.Blazor
 
-@* Poignée de redimensionnement libre : placez-la où vous voulez dans le modèle du node, avec la direction qu'elle pilote. *@
+@* Free resize handle: place it wherever you want in the template of the node, with the direction it drives. *@
 <div class="wf-resize-control wf-resize-@(Direction.ToString().ToLowerInvariant()) nodrag @Class" style="@Style"
      @onpointerdown="Down" @onpointerdown:stopPropagation>@ChildContent</div>
 

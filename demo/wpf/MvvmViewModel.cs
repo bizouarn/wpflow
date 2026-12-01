@@ -7,7 +7,7 @@ using Wpflow.Wpf;
 
 namespace demo;
 
-/// <summary>Base minimale d'un objet observable.</summary>
+/// <summary>Minimal base of an observable object.</summary>
 public abstract class Observable : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -20,7 +20,7 @@ public abstract class Observable : INotifyPropertyChanged
     }
 }
 
-/// <summary>ViewModel d'un node : le graphe lit et écrit ces propriétés, sans code-behind.</summary>
+/// <summary>ViewModel of a node: the graph reads and writes these properties, without code-behind.</summary>
 public sealed class TaskVm : Observable
 {
     private string _title = "";
@@ -29,7 +29,7 @@ public sealed class TaskVm : Observable
 
     public string Id { get; init; } = "";
 
-    /// <summary>Type de node : choisit le template <c>wpflow-node-task</c>.</summary>
+    /// <summary>Node type: chooses the template <c>wpflow-node-task</c>.</summary>
     public string Kind => "task";
 
     public string Title
@@ -71,8 +71,8 @@ public sealed class LinkVm
 }
 
 /// <summary>
-///     ViewModel de l'onglet MVVM : la vue (<c>MvvmExample.xaml</c>) n'a aucun code-behind. Tout passe par des collections,
-///     des commandes et le <see cref="IFlowController" /> que le contrôle remet par liaison.
+///     ViewModel of the MVVM tab: the view (<c>MvvmExample.xaml</c>) has no code-behind. Everything goes through collections,
+///     commands and the <see cref="IFlowController" /> that the control hands over through a binding.
 /// </summary>
 public sealed class MvvmViewModel : Observable
 {
@@ -111,7 +111,7 @@ public sealed class MvvmViewModel : Observable
         FitCommand = new ParamCommand(_ => Flow?.FitView());
         CenterLastCommand = new ParamCommand(_ => Flow?.CenterOn(Tasks.LastOrDefault()?.Id ?? ""), _ => Tasks.Count > 0);
 
-        // Commandes que le contrôle exécute à notre place (voir MvvmExample.xaml).
+        // Commands that the control executes on our behalf (see MvvmExample.xaml).
         ConnectCommand = new ParamCommand(p => AddLink((Connection)p!), CanConnect);
         NodesDeleteCommand = new ParamCommand(p => DeleteTasks((IReadOnlyList<object>)p!));
         NodeClickCommand = new ParamCommand(p => Hint = $"clicked \"{((TaskVm)p!).Title}\"");
@@ -123,17 +123,17 @@ public sealed class MvvmViewModel : Observable
     public ObservableCollection<TaskVm> Tasks { get; }
     public ObservableCollection<LinkVm> Links { get; }
 
-    /// <summary>Mise à jour par la vue (nodes sélectionnés) ; le ViewModel peut aussi y ajouter des éléments pour sélectionner.</summary>
+    /// <summary>Updated by the view (selected nodes); the ViewModel can also add elements to it to select them.</summary>
     public ObservableCollection<TaskVm> Selection { get; } = new();
 
-    /// <summary>Remis par le contrôle (<c>Controller</c>, liaison <c>OneWayToSource</c>) : permet de piloter la vue sans la connaître.</summary>
+    /// <summary>Handed over by the control (<c>Controller</c>, <c>OneWayToSource</c> binding): lets it drive the view without knowing it.</summary>
     public IFlowController? Flow
     {
         get => _flow;
         set => Set(ref _flow, value);
     }
 
-    /// <summary>Zoom de la vue, lié en <c>TwoWay</c> (le curseur de la barre d'outils et la molette se suivent).</summary>
+    /// <summary>Zoom of the view, bound in <c>TwoWay</c> (the toolbar slider and the wheel follow each other).</summary>
     public double Zoom
     {
         get => _zoom;
@@ -146,7 +146,7 @@ public sealed class MvvmViewModel : Observable
         private set => Set(ref _summary, value);
     }
 
-    /// <summary>Dernier événement signalé par les commandes de clic, de déplacement et de connexion.</summary>
+    /// <summary>Last event reported by the click, move and connection commands.</summary>
     public string Hint
     {
         get => _hint;
@@ -170,8 +170,8 @@ public sealed class MvvmViewModel : Observable
         Tasks.Add(new TaskVm { Id = n.ToString(), Title = $"Task {n}", X = x, Y = y });
     }
 
-    // Règle métier : on ne se connecte pas à la première tâche, et pas deux fois le même lien. Le contrôle refuse la
-    // connexion quand CanExecute est faux : c'est le validateur côté ViewModel.
+    // Business rule: we do not connect to the first task, nor twice the same link. The control refuses the
+    // connection when CanExecute is false: that is the validator on the ViewModel side.
     private bool CanConnect(object? p) =>
         p is Connection c && c.Target != "1" && !Links.Any(l => l.Source == c.Source && l.Target == c.Target);
 

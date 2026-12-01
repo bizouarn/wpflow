@@ -1,18 +1,18 @@
-// API du BCL absentes de .NET Framework 4.7.2 et de .NET Standard 2.0, réécrites en internal sous leur nom d'origine : le
-// code appelant est le même pour toutes les cibles, et la version .NET 8 (rien de ce fichier n'y est compilé) garde les
-// API natives. Compilé dans Wpflow.Core et lié dans Wpflow.Wpf.
+// BCL APIs missing from .NET Framework 4.7.2 and .NET Standard 2.0, rewritten as internal under their original name: the
+// calling code is the same for all targets, and the .NET 8 version (nothing in this file is compiled there) keeps the
+// native APIs. Compiled into Wpflow.Core and linked into Wpflow.Wpf.
 #if NETFRAMEWORK || NETSTANDARD2_0
 #nullable enable
 
 namespace System.Runtime.CompilerServices
 {
-    // Demandé par le compilateur pour les accesseurs « init » des records.
+    // Required by the compiler for the "init" accessors of records.
     internal static class IsExternalInit { }
 }
 
 namespace System
 {
-    // Demandé par le compilateur pour « liste[^1] ».
+    // Required by the compiler for "list[^1]".
     internal readonly struct Index
     {
         private readonly int _value;
@@ -77,7 +77,7 @@ namespace System.Linq
             IEnumerable<TSecond> second) => first.Zip(second, (a, b) => (a, b));
 
 #if NETSTANDARD2_0
-        // Présent dans .NET Framework 4.7.2, absent de .NET Standard 2.0.
+        // Present in .NET Framework 4.7.2, absent from .NET Standard 2.0.
         public static Collections.Generic.HashSet<T> ToHashSet<T>(this IEnumerable<T> source) => new(source);
 #endif
     }

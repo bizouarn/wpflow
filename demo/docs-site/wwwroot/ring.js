@@ -1,5 +1,5 @@
-// L'anneau de solides du rendu : port de CubeField.cs (démo WPF), mêmes calculs, dessiné sur un canvas.
-// L'animation tourne ici, sans aller-retour avec .NET ; Blazor ne transmet que les réglages.
+// The ring of solids of the rendering: port of CubeField.cs (WPF demo), same computations, drawn on a canvas.
+// The animation runs here, without a round trip with .NET; Blazor only passes the settings.
 (() => {
     const rings = new WeakMap();
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -24,7 +24,7 @@
         const width = canvas.clientWidth, height = canvas.clientHeight;
         if (width <= 0 || height <= 0) return;
 
-        // La taille à l'écran tient compte du zoom de la vue : le dessin reste net.
+        // The size on screen takes the zoom of the view into account: the drawing stays sharp.
         const screen = canvas.getBoundingClientRect().width / width * window.devicePixelRatio || 1;
         const pixelWidth = Math.round(width * screen), pixelHeight = Math.round(height * screen);
         if (canvas.width !== pixelWidth || canvas.height !== pixelHeight) {
@@ -51,7 +51,7 @@
             const position = [Math.cos(around) * radius, y * 0.4 + Math.sin(t * speed + phase) * 0.12,
                 Math.sin(around) * radius + z * 0.2];
             return { phase, speed, size, p: rotX(rotY(position, spin), tilt) };
-        }).sort((a, b) => a.p[2] - b.p[2]); // les plus lointains d'abord
+        }).sort((a, b) => a.p[2] - b.p[2]); // the farthest first
 
         for (const { phase, speed, size, p } of items) {
             const own = t * speed + phase;
@@ -67,7 +67,7 @@
                 const v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]];
                 const n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]];
                 const size3 = Math.hypot(...n);
-                if (size3 < 1e-9 || n[2] <= 0) continue; // face dos à la caméra
+                if (size3 < 1e-9 || n[2] <= 0) continue; // face turned away from the camera
 
                 const lit = (n[0] * light[0] + n[1] * light[1] + n[2] * light[2]) / size3;
                 const brightness = 0.55 + 0.6 * Math.max(0, lit);
@@ -90,7 +90,7 @@
                 return;
             }
 
-            // Inertie du zoom, indépendante de la cadence.
+            // Zoom inertia, independent of the frame rate.
             const dt = Math.min(Math.max(now - last, 0) / 1000, 0.1);
             last = now;
             ring.shownZoom = reduced.matches ? ring.zoom : ring.shownZoom + (ring.zoom - ring.shownZoom) * (1 - Math.exp(-8 * dt));
@@ -101,7 +101,7 @@
     }
 
     window.wpsite = window.wpsite || {};
-    // solids : [x, y, z, phase, vitesse, taille] ; zoom entre 0 et 1.
+    // solids: [x, y, z, phase, speed, size]; zoom between 0 and 1.
     window.wpsite.ring = (canvas, solids, color, pyramids, zoom) => {
         let ring = rings.get(canvas);
         if (!ring) {

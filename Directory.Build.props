@@ -1,18 +1,18 @@
 <Project>
   <PropertyGroup>
-    <!-- Remplacée par la version du tag (v1.2.3) dans le workflow de release. -->
+    <!-- Replaced by the version of the tag (v1.2.3) in the release workflow. -->
     <Version>1.1.0</Version>
-    <!-- Validation de paquet : au « dotnet pack », une API retirée par rapport à la version de référence (publiée sur
-         nuget.org) fait échouer la construction. À avancer après chaque publication. -->
+    <!-- Package validation: at "dotnet pack", an API removed from the reference version (published on
+         nuget.org) makes the build fail. To advance after each publication. -->
     <EnablePackageValidation>true</EnablePackageValidation>
     <PackageValidationBaselineVersion>1.1.0</PackageValidationBaselineVersion>
     <Authors>bizouarn</Authors>
     <Copyright>Copyright (c) bizouarn</Copyright>
     <Product>Wpflow</Product>
-    <Description>Éditeur de graphes node/edge interactif pour WPF.</Description>
+    <Description>Interactive node/edge graph editor for WPF.</Description>
     <PackageTags>wpf;diagram;graph;node-editor;flow;xyflow;reactflow</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <!-- Icône de nuget.org, commune aux trois paquets : rendue en 256 × 256 depuis assets/logo.svg. -->
+    <!-- nuget.org icon, shared by the three packages: rendered at 256 × 256 from assets/logo.svg. -->
     <PackageIcon>icon.png</PackageIcon>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/bizouarn/wpflow</PackageProjectUrl>

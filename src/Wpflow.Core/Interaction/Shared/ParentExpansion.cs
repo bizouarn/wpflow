@@ -1,27 +1,27 @@
-// Compilé dans Wpflow.Core et, par lien, dans les deux vues (voir ViewLogic.cs).
+// Compiled into Wpflow.Core and, through a link, into both views (see ViewLogic.cs).
 
 namespace Wpflow.Core;
 
 /// <summary>
-///     <c>expandParent</c> : un enfant <see cref="Node.ExpandParent" /> qui dépasse de son parent l'agrandit. À droite et en bas,
-///     seule la taille change ; à gauche et en haut, le parent recule et ses enfants sont recalés pour ne pas bouger à l'écran.
+///     <c>expandParent</c>: a child with <see cref="Node.ExpandParent" /> that overflows its parent enlarges it. On the right and at the bottom,
+///     only the size changes; on the left and at the top, the parent moves back and its children are readjusted so as not to move on screen.
 /// </summary>
 internal static class ParentExpansion
 {
     /// <summary>
-    ///     L'agrandissement d'un parent : ses changes, et le recul de son coin (nul à droite et en bas). Les positions relatives
-    ///     de ses enfants sont diminuées de <paramref name="Shift" />, celles retenues au début d'un glisser aussi.
+    ///     The enlargement of a parent: its changes, and the move back of its corner (zero on the right and at the bottom). The relative positions
+    ///     of its children are decreased by <paramref name="Shift" />, as are those kept at the start of a drag.
     /// </summary>
     internal sealed record Expansion(IReadOnlyList<NodeChange> Changes, XYPosition Shift);
 
-    /// <summary>Les parents que les nodes déplacés peuvent agrandir, à traiter un à un.</summary>
+    /// <summary>The parents that the moved nodes can enlarge, to be processed one by one.</summary>
     public static IReadOnlyList<string> Parents(IEnumerable<string> moved, Func<string, Node?> getNode) =>
         moved.Select(getNode).Where(n => n is { ExpandParent: true, ParentId: not null })
             .Select(n => n!.ParentId!).Distinct().ToList();
 
     /// <summary>
-    ///     L'agrandissement de <paramref name="parentId" />, ou <c>null</c> si les enfants déplacés y tiennent.
-    ///     <paramref name="getNode" /> et <paramref name="nodes" /> donnent les nodes tels que stockés (positions relatives).
+    ///     The enlargement of <paramref name="parentId" />, or <c>null</c> if the moved children fit in it.
+    ///     <paramref name="getNode" /> and <paramref name="nodes" /> give the nodes as stored (relative positions).
     /// </summary>
     public static Expansion? Compute(string parentId, IEnumerable<string> moved, Func<string, Node?> getNode,
         IReadOnlyList<Node> nodes, XYPosition nodeOrigin)
@@ -46,7 +46,7 @@ internal static class ParentExpansion
         var shift = new XYPosition(minX, minY);
         var changes = new List<NodeChange> { new NodeResizeChange(parentId, maxX - minX, maxY - minY, parent.Position + shift) };
         if (shift != XYPosition.Zero)
-            // Les enfants gardent leur place à l'écran : on compense le recul du parent.
+            // The children keep their place on screen: we compensate the parent's move back.
             foreach (var sibling in nodes.Where(n => n.ParentId == parentId))
                 changes.Add(new NodePositionChange(sibling.Id, sibling.Position - shift));
         return new Expansion(changes, shift);

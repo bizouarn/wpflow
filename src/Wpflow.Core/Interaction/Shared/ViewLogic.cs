@@ -1,24 +1,24 @@
-// Logique commune aux deux vues qui ne fait pas partie de l'API publique. Ce fichier est compilé dans Wpflow.Core
-// (pour ses tests) et, par un lien dans leur csproj, dans Wpflow.Wpf et Wpflow.Blazor : chaque assembly a sa copie, donc
-// aucun InternalsVisibleTo entre paquets (qui casserait avec des versions de paquets mélangées).
+// Logic shared by both views that is not part of the public API. This file is compiled into Wpflow.Core
+// (for its tests) and, through a link in their csproj, into Wpflow.Wpf and Wpflow.Blazor: each assembly has its own copy, so
+// no InternalsVisibleTo between packages (which would break with mixed package versions).
 
 namespace Wpflow.Core;
 
-/// <summary>Petits calculs des gestes : clic, côté opposé, fil de connexion, défilement vers un élément.</summary>
+/// <summary>Small computations of the gestures: click, opposite side, connection wire, scrolling to an element.</summary>
 internal static class ViewLogic
 {
-    /// <summary>En deçà (en pixels), un tremblement reste un clic, quels que soient les seuils de glisser.</summary>
+    /// <summary>Below this (in pixels), a tremor remains a click, whatever the drag thresholds.</summary>
     public const double ClickTolerance = 4;
 
     /// <summary>
-    ///     Un appui relâché après avoir parcouru au plus <paramref name="travelled" /> pixels est-il un clic ? Un seuil de glisser
-    ///     plus grand que la tolérance laisse le clic jusqu'à lui.
+    ///     Is a press released after travelling at most <paramref name="travelled" /> pixels a click? A drag threshold
+    ///     larger than the tolerance keeps the click up to it.
     /// </summary>
     public static bool IsClick(double travelled, double dragThreshold) => travelled < Math.Max(ClickTolerance, dragThreshold);
 
     /// <summary>
-    ///     L'extrémité qu'un appui sur un edge peut déplacer : la plus proche des deux à portée (la cible à égale distance), ou
-    ///     <c>null</c> si aucune ne l'est.
+    ///     The end that a press on an edge can move: the closest of the two within reach (the target at equal distance), or
+    ///     <c>null</c> if neither is.
     /// </summary>
     public static HandleType? ReconnectedEnd(XYPosition press, XYPosition source, XYPosition target, double reach)
     {
@@ -29,8 +29,8 @@ internal static class ViewLogic
     }
 
     /// <summary>
-    ///     Facteur de zoom d'un défilement sur la minimap : celui de la surface, élevé à <c>zoomStep</c> / 10 (10 = comme la
-    ///     surface). <paramref name="deltaY" /> suit la convention de <see cref="WheelInput.Resolve" />.
+    ///     Zoom factor of a scroll on the minimap: that of the surface, raised to <c>zoomStep</c> / 10 (10 = like the
+    ///     surface). <paramref name="deltaY" /> follows the convention of <see cref="WheelInput.Resolve" />.
     /// </summary>
     public static double MiniMapZoomFactor(double deltaY, double zoomStep) =>
         Math.Pow(ViewportMath.WheelZoomFactor(deltaY), zoomStep / 10);
@@ -43,7 +43,7 @@ internal static class ViewLogic
         _ => Position.Top
     };
 
-    /// <summary>Tracé du fil de connexion en cours (<c>connectionLineType</c>).</summary>
+    /// <summary>Path of the connection wire in progress (<c>connectionLineType</c>).</summary>
     public static EdgePath ConnectionLine(ConnectionLineType type, XYPosition start, Position startSide, XYPosition end, Position endSide) =>
         EdgePathProviders.ForType(type switch
         {
@@ -55,8 +55,8 @@ internal static class ViewLogic
         }).GetPath(new EdgeGeometry(start, startSide, end, endSide));
 
     /// <summary>
-    ///     Le viewport déplacé le moins possible pour que <paramref name="flow" /> soit visible à <paramref name="margin" /> pixels
-    ///     des bords ; le même s'il l'est déjà.
+    ///     The viewport moved as little as possible so that <paramref name="flow" /> is visible at <paramref name="margin" /> pixels
+    ///     from the edges; the same one if it already is.
     /// </summary>
     public static Viewport PanToShow(Viewport viewport, Rect flow, double width, double height, double margin)
     {
@@ -69,8 +69,8 @@ internal static class ViewLogic
     }
 
     /// <summary>
-    ///     Un ViewModel a changé de lui-même : le changement est reporté dans les états gardés par l'historique, pour que
-    ///     l'annulation d'un geste ne le défasse pas.
+    ///     A ViewModel changed by itself: the change is reported into the states kept by the history, so that undoing a
+    ///     gesture does not revert it.
     /// </summary>
     public static void Rebase(GraphHistory? history, NodeSourceAdapter adapter, Node before, Node after) =>
         history?.Rewrite(s => s with { Nodes = s.Nodes.Select(n => n.Id == before.Id ? adapter.Rebase(n, before, after) : n).ToList() });
@@ -80,19 +80,19 @@ internal static class ViewLogic
         history?.Rewrite(s => s with { Edges = s.Edges.Select(e => e.Id == before.Id ? adapter.Rebase(e, before, after) : e).ToList() });
 }
 
-/// <summary>Dit si la sélection a changé, sans rien allouer quand elle est la même (appelé à chaque changement des nodes).</summary>
+/// <summary>Tells whether the selection changed, allocating nothing when it is the same (called on every change of the nodes).</summary>
 internal sealed class SelectionTracker
 {
     private readonly List<string> _nodes = new();
     private readonly List<string> _edges = new();
 
-    /// <summary>Vrai si quelque chose était sélectionné au dernier état retenu.</summary>
+    /// <summary>True if something was selected in the last kept state.</summary>
     public bool HasSelection => _nodes.Count > 0 || _edges.Count > 0;
 
-    /// <summary>Retient la sélection de ces listes ; vrai si elle diffère de la précédente (au départ : rien de sélectionné).</summary>
+    /// <summary>Keeps the selection of these lists; true if it differs from the previous one (at the start: nothing selected).</summary>
     public bool Update(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges)
     {
-        // Les deux sont toujours mis à jour.
+        // Both are always updated.
         var changed = Store(_nodes, nodes, static n => n.Selected, static n => n.Id);
         return Store(_edges, edges, static e => e.Selected, static e => e.Id) || changed;
     }

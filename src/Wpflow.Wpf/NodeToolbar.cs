@@ -12,7 +12,7 @@ public sealed class NodeToolbar : ContentControl
         nameof(ToolbarPosition), typeof(Position), typeof(NodeToolbar),
         new PropertyMetadata(Position.Top, (d, _) => ((NodeToolbar)d).UpdatePlacement()));
 
-    /// <summary>Distance entre le node et la barre.</summary>
+    /// <summary>Distance between the node and the toolbar.</summary>
     public static readonly DependencyProperty OffsetProperty = DependencyProperty.Register(
         nameof(Offset), typeof(double), typeof(NodeToolbar),
         new PropertyMetadata(10.0, (d, _) => ((NodeToolbar)d).UpdatePlacement()));
@@ -21,7 +21,7 @@ public sealed class NodeToolbar : ContentControl
         nameof(Align), typeof(ToolbarAlign), typeof(NodeToolbar),
         new PropertyMetadata(ToolbarAlign.Center, (d, _) => ((NodeToolbar)d).UpdatePlacement()));
 
-    /// <summary>Force la visibilité (<c>isVisible</c>) ; <c>null</c> = visible quand le node est sélectionné.</summary>
+    /// <summary>Forces the visibility (<c>isVisible</c>); <c>null</c> = visible when the node is selected.</summary>
     public static readonly DependencyProperty IsToolbarVisibleProperty = DependencyProperty.Register(
         nameof(IsToolbarVisible), typeof(bool?), typeof(NodeToolbar),
         new PropertyMetadata(null, (d, _) => ((NodeToolbar)d).UpdateVisibility()));
@@ -63,7 +63,7 @@ public sealed class NodeToolbar : ContentControl
         set => SetValue(IsToolbarVisibleProperty, value);
     }
 
-    // Visible quand le node est sélectionné, sauf si IsToolbarVisible la force.
+    // Visible when the node is selected, unless IsToolbarVisible forces it.
     private void UpdateVisibility()
     {
         if (IsToolbarVisible is { } forced)
@@ -118,7 +118,7 @@ public sealed class NodeToolbar : ContentControl
     }
 }
 
-/// <summary>Ancre son contenu à un coin ou un bord de la surface (équivalent de <c>&lt;Panel position="…"&gt;</c>), dans l'overlay d'un <see cref="FlowView" />.</summary>
+/// <summary>Anchors its content to a corner or an edge of the surface (equivalent of <c>&lt;Panel position="…"&gt;</c>), in the overlay of a <see cref="FlowView" />.</summary>
 public sealed class FlowPanel : ContentControl
 {
     public static readonly DependencyProperty PanelPositionProperty = DependencyProperty.Register(

@@ -1,11 +1,11 @@
-@* La matrice des évènements et des gestes (ROADMAP-TESTS, lot 3) : l'éditeur de schéma en mode contrôlé, tous les
-   évènements publics abonnés et écrits dans #journal. Le geste de l'URL choisit le schéma et les réglages. *@
+@* The matrix of events and gestures (ROADMAP-TESTS, batch 3): the schema editor in controlled mode, all the
+   public events subscribed and written to #journal. The gesture in the URL chooses the schema and the settings. *@
 @implements IDisposable
 @using System.Globalization
 
 <div class="bar">
     <div id="palette" draggable="true">invoices</div>
-    <button id="clear-journal" @onclick="() => _journal.Clear()">vider le journal</button>
+    <button id="clear-journal" @onclick="() => _journal.Clear()">clear the log</button>
     <span id="tool-clicks">@_toolClicks</span>
 </div>
 <pre id="journal">@string.Join("\n", _journal.Entries)</pre>
@@ -44,7 +44,7 @@
         _journal.Changed += Redraw;
     }
 
-    // Un réglage de la table commune, converti vers le type du paramètre Blazor.
+    // A setting of the common table, converted to the type of the Blazor parameter.
     private static object Typed(string name, string value)
     {
         if (name == "DeleteKeys") return Array.Empty<string>();
@@ -79,7 +79,7 @@
 
     private EventCallback On(Action action) => EventCallback.Factory.Create(this, action);
 
-    // Tous les évènements de la vue, en un seul endroit.
+    // All the events of the view, in a single place.
     private Dictionary<string, object> Parameters() => new Dictionary<string, object>(_options)
     {
         ["AutoApplyChanges"] = false, ["AutoConnect"] = false, ["IsValidConnection"] = (Func<Connection, bool>)_store.CanConnect,
@@ -121,7 +121,7 @@
         ["OnPaneContextMenu"] = On<PaneEventArgs>(_ => Note("PaneContextMenu")),
         ["OnSelectionContextMenu"] = On<PaneEventArgs>(_ => Note("SelectionContextMenu")),
 
-        // Le survol n'est branché que pour les gestes qui le contrôlent : sur Server, chaque mouvement serait un message.
+        // Hover is only hooked up for the gestures that check it: on Server, each movement would be a message.
         ["OnPaneScroll"] = On<PaneScrollEventArgs>(_ => Note("PaneScroll")),
 
         ["OnNodeDragStart"] = On<NodeDragEventArgs>(a => Note("NodeDragStart", Ids(a.Nodes))),
@@ -161,8 +161,8 @@
         ["OnPaneMouseLeave"] = On<PaneEventArgs>(_ => Note("PaneMouseLeave"))
     };
 
-    // Écrire le journal redessine l'application, ce qui peut relever OnStateChange : il n'est noté que s'il est contrôlé,
-    // et une fois par rafale.
+    // Writing the log redraws the application, which may raise OnStateChange: it is only noted if it is checked,
+    // and once per burst.
     private void NoteStateChange()
     {
         if (_gesture.Only.Contains("StateChange") && (_journal.Entries.Count == 0 || _journal.Entries[^1] != "StateChange"))
@@ -193,7 +193,7 @@
 
     private RenderFragment<Node> GripTemplate => node =>
         @<div class="grip title" style="@Sized(node)">
-            poignée libre
+            free handle
             <NodeResizeControl Class="grip-control" OnResizeStart='a => Note("ControlResizeStart", a.NodeId)'
                                OnResize='a => Note("ControlResize", a.NodeId)' OnResizeEnd='a => Note("ControlResizeEnd", a.NodeId)' />
             <FlowHandle Type="HandleType.Target" Position="Position.Left" HandleId="in" />

@@ -1,9 +1,9 @@
 @namespace Wpflow.Blazor
 
-@* Poignée de rotation : un rond au-dessus du node sélectionné ; le glisser fait tourner le node autour de son centre (Node.Rotation, en degrés). *@
+@* Rotation handle: a circle above the selected node; dragging rotates the node around its center (Node.Rotation, in degrees). *@
 @if (Node?.Selected == true)
 {
-    <div class="wf-rotator nodrag" style="top:-@(FlowView.F(Distance))px" title="Pivoter (Maj : par pas de @(FlowView.F(SnapAngle))°)"
+    <div class="wf-rotator nodrag" style="top:-@(FlowView.F(Distance))px" title="Rotate (Shift: in steps of @(FlowView.F(SnapAngle))°)"
          @onpointerdown="Down" @onpointerdown:stopPropagation></div>
 }
 
@@ -11,10 +11,10 @@
     [CascadingParameter] private FlowView? Flow { get; set; }
     [CascadingParameter(Name = "WfNode")] private Node? Node { get; set; }
 
-    /// <summary>Pas d'arrondi quand Maj est maintenu, en degrés.</summary>
+    /// <summary>Rounding step when Shift is held, in degrees.</summary>
     [Parameter] public double SnapAngle { get; set; } = 15;
 
-    /// <summary>Distance entre la poignée et le bord haut du node, en pixels.</summary>
+    /// <summary>Distance between the handle and the top edge of the node, in pixels.</summary>
     [Parameter] public double Distance { get; set; } = 28;
 
     private void Down(PointerEventArgs e)

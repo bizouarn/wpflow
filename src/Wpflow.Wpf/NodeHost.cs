@@ -8,8 +8,8 @@ using Rect = System.Windows.Rect;
 namespace Wpflow.Wpf;
 
 /// <summary>
-///     Conteneur visuel d'un node. Le contenu est soit construit par défaut (selon <see cref="Node.Type" />),
-///     soit issu d'un <c>DataTemplate</c> de clé <c>wpflow-node-{type}</c> (DataContext = le <see cref="Node" />).
+///     Visual container of a node. The content is either built by default (according to <see cref="Node.Type" />),
+///     or comes from a <c>DataTemplate</c> with key <c>wpflow-node-{type}</c> (DataContext = the <see cref="Node" />).
 /// </summary>
 public sealed class NodeHost : ContentControl
 {
@@ -18,7 +18,7 @@ public sealed class NodeHost : ContentControl
         nameof(IsSelected), typeof(bool), typeof(NodeHost),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
 
-    /// <summary>Affiche un contour autour des nodes à template personnalisé quand ils sont sélectionnés.</summary>
+    /// <summary>Shows an outline around the nodes with a custom template when they are selected.</summary>
     public static readonly DependencyProperty ShowOutlineProperty = DependencyProperty.Register(
         nameof(ShowOutline), typeof(bool), typeof(NodeHost),
         new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
@@ -27,7 +27,7 @@ public sealed class NodeHost : ContentControl
         nameof(OutlineCornerRadius), typeof(CornerRadius), typeof(NodeHost),
         new FrameworkPropertyMetadata(new CornerRadius(0), FrameworkPropertyMetadataOptions.AffectsRender));
 
-    /// <summary>Marque l'élément du template qui sert de poignée de déplacement ; la valeur doit égaler <see cref="Node.DragHandle" />.</summary>
+    /// <summary>Marks the element of the template that serves as the drag handle; the value must equal <see cref="Node.DragHandle" />.</summary>
     public static readonly DependencyProperty DragHandleProperty = DependencyProperty.RegisterAttached(
         "DragHandle", typeof(string), typeof(NodeHost), new PropertyMetadata(null));
 
@@ -41,7 +41,7 @@ public sealed class NodeHost : ContentControl
     private string? _contentKind;
     private string? _lastAria;
 
-    // Le contour de sélection est dessiné ici plutôt que par un gabarit : pas d'élément visuel supplémentaire par node.
+    // The selection outline is drawn here rather than by a template: no extra visual element per node.
     protected override void OnRender(DrawingContext dc)
     {
         base.OnRender(dc);
@@ -49,7 +49,7 @@ public sealed class NodeHost : ContentControl
         double gap = _flow.SelectionOutlineGap, thickness = _flow.SelectionOutlineThickness;
         var pen = _flow.OutlinePen(thickness);
         var inset = gap - thickness / 2;
-        var radius = OutlineCornerRadius.TopLeft > 0 ? OutlineCornerRadius.TopLeft + gap : 0; // angles droits par défaut
+        var radius = OutlineCornerRadius.TopLeft > 0 ? OutlineCornerRadius.TopLeft + gap : 0; // square corners by default
         dc.DrawRoundedRectangle(null, pen, new Rect(-inset, -inset, ActualWidth + 2 * inset, ActualHeight + 2 * inset),
             radius, radius);
     }
@@ -82,13 +82,13 @@ public sealed class NodeHost : ContentControl
 
     public Node? Node { get; private set; }
 
-    /// <summary>Handles mesurés, relatifs au coin du node.</summary>
+    /// <summary>Measured handles, relative to the corner of the node.</summary>
     internal IReadOnlyList<HandleInfo> Handles { get; private set; } = Array.Empty<HandleInfo>();
 
-    /// <summary>Position absolue (coordonnées flow) actuellement appliquée ; diffère de <see cref="Node.Position" /> pour un enfant.</summary>
+    /// <summary>Absolute position (flow coordinates) currently applied; differs from <see cref="Node.Position" /> for a child.</summary>
     internal XYPosition AbsolutePosition { get; private set; }
 
-    /// <summary>Vrai si le node a été élevé parce qu'un de ses descendants est sélectionné (<see cref="FlowZIndexMode.Auto" />).</summary>
+    /// <summary>True if the node was elevated because one of its descendants is selected (<see cref="FlowZIndexMode.Auto" />).</summary>
     internal bool Elevated { get; private set; }
 
     internal void SetNode(Node node, XYPosition absolute, int depth, bool elevated = false)
@@ -98,7 +98,7 @@ public sealed class NodeHost : ContentControl
         AbsolutePosition = absolute;
         Canvas.SetLeft(this, absolute.X);
         Canvas.SetTop(this, absolute.Y);
-        // Un parent est sous ses enfants ; un node sélectionné passe devant (sauf les groupes, qui masqueraient leurs enfants).
+        // A parent is below its children; a selected node comes in front (except groups, which would hide their children).
         Elevated = elevated;
         Panel.SetZIndex(this, NodeZOrder.Compute(node, depth, _flow.ZIndexMode, _flow.ElevateNodesOnSelect, elevated));
         IsSelected = node.Selected;
@@ -117,17 +117,17 @@ public sealed class NodeHost : ContentControl
             else ClearValue(System.Windows.Automation.AutomationProperties.NameProperty);
         }
 
-        // Taille explicite (redimensionnement) : null => taille naturelle du contenu.
+        // Explicit size (resizing): null => natural size of the content.
         Width = node.FixedWidth ?? double.NaN;
         Height = node.FixedHeight ?? double.NaN;
 
         if (typeChanged || _contentKind == null) BuildContent(node);
-        else if (_contentKind == "template") Content = node; // met à jour le DataContext
+        else if (_contentKind == "template") Content = node; // updates the DataContext
         else UpdateDefaultVisual(node);
         ShowOutline = _contentKind == "template";
     }
 
-    /// <summary>Réapplique les couleurs du thème (changement de <see cref="ColorMode" />).</summary>
+    /// <summary>Reapplies the theme colors (when <see cref="ColorMode" /> changes).</summary>
     internal void RefreshTheme()
     {
         if (Node != null) UpdateDefaultVisual(Node);
@@ -152,7 +152,7 @@ public sealed class NodeHost : ContentControl
 
     private UIElement BuildDefault(Node node)
     {
-        // Les handles sont des frères de la bordure (et non ses enfants) : sinon le padding les décalerait vers l'intérieur.
+        // The handles are siblings of the border (not its children): otherwise the padding would shift them inward.
         var root = new Grid { Width = 150 };
         _defaultText = new TextBlock
         {
@@ -170,7 +170,7 @@ public sealed class NodeHost : ContentControl
         };
         root.Children.Add(_defaultBorder);
 
-        // Comme React Flow : "input" = source seule, "output" = cible seule, "default" = les deux.
+        // As in React Flow: "input" = source only, "output" = target only, "default" = both.
         _defaultTarget = _defaultSource = null;
         if (node.Type != "input")
             root.Children.Add(_defaultTarget = new Handle { Type = HandleType.Target, Position = node.TargetPosition ?? Position.Top });
@@ -180,7 +180,7 @@ public sealed class NodeHost : ContentControl
         return root;
     }
 
-    /// <summary>Groupe (<c>type: "group"</c>) : zone translucide à bord fin, sans handles, qui contient d'autres nodes.</summary>
+    /// <summary>Group (<c>type: "group"</c>): translucent area with a thin border, without handles, that contains other nodes.</summary>
     private UIElement BuildGroup(Node node)
     {
         _defaultText = new TextBlock
@@ -203,7 +203,7 @@ public sealed class NodeHost : ContentControl
 
     private double _rotation;
     private TextBlock? _defaultText;
-    private Handle? _defaultTarget, _defaultSource; // handles du node par défaut : leur côté suit Node.Target/SourcePosition
+    private Handle? _defaultTarget, _defaultSource; // handles of the default node: their side follows Node.Target/SourcePosition
 
     private void UpdateDefaultVisual(Node node)
     {
@@ -233,7 +233,7 @@ public sealed class NodeHost : ContentControl
     protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() =>
         new NodeHostAutomationPeer(this);
 
-    /// <summary>Planifie (une seule fois par passe de layout) la mesure du node et de ses handles.</summary>
+    /// <summary>Schedules (only once per layout pass) the measurement of the node and its handles.</summary>
     internal void RequestMeasure()
     {
         if (_measureQueued) return;

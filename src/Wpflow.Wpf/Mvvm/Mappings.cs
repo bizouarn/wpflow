@@ -3,8 +3,8 @@ using Wpflow.Core;
 namespace Wpflow.Wpf;
 
 /// <summary>
-///     Correspondance entre les propriétés d'un ViewModel de node et un <see cref="Node" />
-///     (voir <see cref="FlowView.NodesSource" />). Les propriétés sont décrites par <see cref="NodeMappingBase" />.
+///     Mapping between the properties of a node ViewModel and a <see cref="Node" />
+///     (see <see cref="FlowView.NodesSource" />). The properties are described by <see cref="NodeMappingBase" />.
 /// </summary>
 public sealed class NodeMapping : NodeMappingBase
 {
@@ -12,8 +12,8 @@ public sealed class NodeMapping : NodeMappingBase
 }
 
 /// <summary>
-///     Correspondance entre les propriétés d'un ViewModel d'edge et un <see cref="Edge" />
-///     (voir <see cref="FlowView.EdgesSource" />). Les propriétés sont décrites par <see cref="EdgeMappingBase" />.
+///     Mapping between the properties of an edge ViewModel and an <see cref="Edge" />
+///     (see <see cref="FlowView.EdgesSource" />). The properties are described by <see cref="EdgeMappingBase" />.
 /// </summary>
 public sealed class EdgeMapping : EdgeMappingBase
 {

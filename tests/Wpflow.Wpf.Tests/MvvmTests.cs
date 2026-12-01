@@ -7,8 +7,8 @@ using Wpflow.Wpf;
 namespace Wpflow.Wpf.Tests;
 
 /// <summary>
-///     Exécute du code WPF sur un thread STA unique qui héberge une <see cref="Application" /> : sans elle, les styles par
-///     défaut (<c>Themes/Generic.xaml</c>) ne sont pas chargés et les contrôles n'ont pas de gabarit.
+///     Runs WPF code on a single STA thread that hosts an <see cref="Application" />: without it, the default styles
+///     (<c>Themes/Generic.xaml</c>) are not loaded and the controls have no template.
 /// </summary>
 internal static class Sta
 {
@@ -137,7 +137,7 @@ public class MvvmTests
             a.X = 99;
 
             Assert.Equal(99, flow.Nodes[0].Position.X);
-            Assert.Same(before[1], flow.Nodes[1]); // le node b n'a pas été reconstruit
+            Assert.Same(before[1], flow.Nodes[1]); // node b was not rebuilt
         });
     }
 
@@ -150,7 +150,7 @@ public class MvvmTests
             var flow = Flow([a]);
             var before = flow.Nodes;
 
-            a.Title = "autre";
+            a.Title = "other";
 
             Assert.Same(before, flow.Nodes);
         });
@@ -181,7 +181,7 @@ public class MvvmTests
         {
             var nodes = new ObservableCollection<NodeVm> { Vm("a") };
             var flow = Flow(nodes);
-            flow.ApplyNodeChanges([new NodeDimensionsChange("a", 120, 40)]); // mesure faite par la vue
+            flow.ApplyNodeChanges([new NodeDimensionsChange("a", 120, 40)]); // measurement made by the view
 
             nodes.Add(Vm("b"));
 
@@ -189,7 +189,7 @@ public class MvvmTests
         });
     }
 
-    /// <summary>Défaut vu dans une application consommatrice : la vue changeait, le ViewModel gardait l'ancienne valeur.</summary>
+    /// <summary>Defect seen in a consuming application: the view changed, the ViewModel kept the old value.</summary>
     [Fact]
     public void UpdateNode_and_UpdateEdge_are_written_back_to_the_view_models()
     {
@@ -197,7 +197,7 @@ public class MvvmTests
         {
             var a = Vm("a");
             var link = new LabeledEdgeVm { Id = "e", Source = "a", Target = "b" };
-            var flow = CustomizationTests.Realize(); // sans gabarit, la vue n'indexe pas ses nodes
+            var flow = CustomizationTests.Realize(); // without a template, the view does not index its nodes
             flow.NodeMapping = new NodeMapping { SelectedPath = "IsSelected", WidthPath = "Width" };
             flow.EdgeMapping = new EdgeMapping { SelectedPath = "IsSelected", LabelPath = "Label", AnimatedPath = "Animated" };
             flow.NodesSource = new ObservableCollection<NodeVm> { a, Vm("b") };
@@ -209,7 +209,7 @@ public class MvvmTests
             Assert.Equal((7, 9, true, 150), (a.X, a.Y, a.IsSelected, a.Width));
             Assert.Equal(("oui", true, true), (link.Label, link.Animated, link.IsSelected));
 
-            // Un changement venant ensuite du ViewModel ne ramène pas les anciennes valeurs.
+            // A change coming afterwards from the ViewModel does not bring back the old values.
             a.Y = 20;
             Assert.Equal(new XYPosition(7, 20), flow.GetNode("a")!.Position);
             Assert.True(flow.GetNode("a")!.Selected);
@@ -234,7 +234,7 @@ public class MvvmTests
 
             Assert.Equal(30, a.X);
             Assert.Equal(40, a.Y);
-            Assert.Equal(1, a.WritesToX); // une seule écriture, pas de boucle
+            Assert.Equal(1, a.WritesToX); // a single write, no loop
             Assert.Equal(30, flow.Nodes[0].Position.X);
         });
     }
@@ -311,7 +311,7 @@ public class MvvmTests
             Assert.Equal("n", Assert.Single(nodes).Id);
             Assert.Equal(7, nodes[0].X);
             Assert.Equal("e", Assert.Single(edges).Id);
-            Assert.Single(flow.Nodes); // pas de doublon
+            Assert.Single(flow.Nodes); // no duplicate
         });
     }
 
@@ -337,7 +337,7 @@ public class MvvmTests
             Assert.Single(nodes);
             flow.Undo();
             Assert.Equal(2, nodes.Count);
-            Assert.Same(b, nodes[1]); // le même ViewModel, pas une copie
+            Assert.Same(b, nodes[1]); // the same ViewModel, not a copy
             Assert.Equal(["a", "b"], flow.Nodes.Select(n => n.Id));
 
             flow.Redo();
@@ -411,7 +411,7 @@ public class MvvmTests
             Assert.Same(selection, flow.SelectedNodes);
             Assert.Same(a, Assert.Single(selection));
 
-            selection.Add(b); // le ViewModel sélectionne
+            selection.Add(b); // the ViewModel selects
             Assert.True(flow.Nodes[1].Selected);
 
             selection.Clear();
@@ -430,7 +430,7 @@ public class MvvmTests
             var selection = new ObservableCollection<NodeVm> { a };
             flow.SelectedNodes = selection;
 
-            selection.Clear(); // Clear puis Add déclenchent chacun une sélection pendant l'événement de la collection
+            selection.Clear(); // Clear then Add each trigger a selection during the collection's event
             selection.Add(b);
 
             Assert.Equal([false, true], flow.Nodes.Select(n => n.Selected));

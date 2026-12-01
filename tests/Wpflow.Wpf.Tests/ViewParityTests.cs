@@ -7,13 +7,13 @@ namespace Wpflow.Wpf.Tests;
 
 /// <summary>
 ///     Les deux vues offrent les mêmes évènements et les mêmes réglages. Un ajout d'un seul côté fait échouer ces tests : il
-///     faut le faire des deux, ou l'inscrire ici avec la raison pour laquelle il est propre à une plateforme.
+///     must be done on both, or be listed here with the reason why it is specific to a platform.
 /// </summary>
 public class ViewParityTests
 {
     private const BindingFlags Declared = BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly;
 
-    /// <summary>Évènement WPF → rappel Blazor.</summary>
+    /// <summary>WPF event → Blazor callback.</summary>
     private static readonly Dictionary<string, string> Events = new()
     {
         ["FlowInitialized"] = "OnInit", ["NodesReady"] = "OnNodesInitialized", ["ErrorOccurred"] = "OnError",
@@ -38,38 +38,38 @@ public class ViewParityTests
         ["ViewportMoveStarted"] = "OnMoveStart", ["ViewportMoved"] = "OnMove", ["ViewportMoveEnded"] = "OnMoveEnd"
     };
 
-    /// <summary>Les rappels <c>XChanged</c> sont les liaisons bidirectionnelles de propriétés que WPF lie en <c>TwoWay</c>.</summary>
+    /// <summary>The <c>XChanged</c> callbacks are the two-way property bindings that WPF binds in <c>TwoWay</c>.</summary>
     private static readonly string[] TwoWayBindings =
     [
         "NodesChanged", "EdgesChanged", "ViewportChanged", "IsLockedChanged", "SelectedNodeItemsChanged",
         "SelectedEdgeItemsChanged", "SelectedNodeChanged", "ControllerChanged"
     ];
 
-    /// <summary>Propriété WPF sans homonyme en Blazor : la raison, ou l'équivalent.</summary>
+    /// <summary>WPF property without a namesake in Blazor: the reason, or the equivalent.</summary>
     private static readonly Dictionary<string, string> WpfOnly = new()
     {
         ["ColorMode"] = "Dark", ["SnapToGrid"] = "SnapGrid", ["ConnectionState"] = "CurrentConnection",
         ["BeforeDeleteAsync"] = "OnBeforeDelete",
         ["EdgeStroke"] = "CSS", ["EdgeStrokeThickness"] = "CSS", ["SelectionOutlineGap"] = "CSS",
         ["SelectionOutlineThickness"] = "CSS", ["ConnectionLineStyle"] = "CSS",
-        ["PortalLayer"] = "calque WPF ; en Blazor, tout contenu se place dans ChildContent",
-        ["SelectedNodes"] = "SelectedNodeItems (SelectedNodes donne les records en Blazor)",
+        ["PortalLayer"] = "WPF layer; in Blazor, any content is placed in ChildContent",
+        ["SelectedNodes"] = "SelectedNodeItems (SelectedNodes gives the records in Blazor)",
         ["SelectedEdges"] = "SelectedEdgeItems",
-        ["CommandsReceiveEventArgs"] = "les EventCallback reçoivent toujours les arguments"
+        ["CommandsReceiveEventArgs"] = "the EventCallbacks always receive the arguments"
     };
 
-    /// <summary>Paramètre Blazor sans homonyme en WPF : la raison, ou l'équivalent.</summary>
+    /// <summary>Blazor parameter without a namesake in WPF: the reason, or the equivalent.</summary>
     private static readonly Dictionary<string, string> BlazorOnly = new()
     {
         ["Dark"] = "ColorMode", ["DefaultEdgeType"] = "DefaultEdgeOptions", ["DeleteKeyEnabled"] = "DeleteKeys (liste vide)",
         ["ChildContent"] = "Content", ["Class"] = "Style",
         ["NodeTemplate"] = "ressources wpflow-node-*", ["NodeTemplates"] = "ressources wpflow-node-*",
         ["EdgeTemplates"] = "ressources wpflow-edge-template-*", ["EdgeTypes"] = "ressources wpflow-edge-*",
-        ["MarkerTemplates"] = "ressources wpflow-marker-*", ["ShowBackground"] = "élément FlowBackground",
+        ["MarkerTemplates"] = "wpflow-marker-* resources", ["ShowBackground"] = "FlowBackground element",
         ["SelectedNodeItems"] = "SelectedNodes", ["SelectedEdgeItems"] = "SelectedEdges"
     };
 
-    // Les commandes WPF : en Blazor, les EventCallback (comparés par Every_event_exists_on_both_sides) en tiennent lieu.
+    // The WPF commands: in Blazor, the EventCallbacks (compared by Every_event_exists_on_both_sides) take their place.
     private static bool IsCommand(string name) => name.EndsWith("Command");
 
     private static bool IsParameter(PropertyInfo p) => p.GetCustomAttribute<ParameterAttribute>() != null;
@@ -84,7 +84,7 @@ public class ViewParityTests
         var blazor = typeof(BlazorView).GetProperties(Declared).Where(IsParameter).ToDictionary(p => p.Name, p => p.PropertyType);
 
         var problems = new List<string>();
-        problems.AddRange(wpf.Where(e => !Events.ContainsKey(e)).Select(e => "WPF sans correspondance : " + e));
+        problems.AddRange(wpf.Where(e => !Events.ContainsKey(e)).Select(e => "WPF without match: " + e));
         foreach (var (wpfEvent, callback) in Events)
         {
             if (!wpf.Contains(wpfEvent)) problems.Add("absent de WPF : " + wpfEvent);
@@ -92,7 +92,7 @@ public class ViewParityTests
         }
 
         problems.AddRange(blazor.Where(p => IsCallback(p.Value) && !TwoWayBindings.Contains(p.Key) && !Events.ContainsValue(p.Key))
-            .Select(p => "Blazor sans correspondance : " + p.Key));
+            .Select(p => "Blazor without match: " + p.Key));
         Assert.True(problems.Count == 0, string.Join("\n", problems.Order()));
     }
 

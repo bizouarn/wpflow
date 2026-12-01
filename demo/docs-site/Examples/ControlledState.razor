@@ -8,7 +8,7 @@
     </div>
     <div class="ex-split">
         <div class="ex-flow">
-            @* Mode contrôlé : la vue ne modifie rien, elle demande. *@
+            @* Controlled mode: the view modifies nothing, it asks. *@
             <FlowView @ref="_flow" Nodes="_nodes" Edges="_edges" AutoApplyChanges="false"
                       OnNodesChange="OnNodesChange" OnEdgesChange="OnEdgesChange" OnConnect="OnConnect">
                 <FlowControls />

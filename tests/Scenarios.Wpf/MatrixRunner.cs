@@ -13,9 +13,9 @@ using static demo.Sim;
 namespace Scenarios.Wpf;
 
 /// <summary>
-///     La matrice des évènements et des gestes (<see cref="GestureMatrix" />) à la vraie souris : chaque geste doit lever
-///     exactement la suite attendue, la même qu'en Blazor, et ne laisser aucun geste en cours. <c>WPFLOW_GESTURE=a,b</c>
-///     ne joue que les gestes dont le nom commence par a ou b.
+///     The matrix of events and gestures (<see cref="GestureMatrix" />) with the real mouse: each gesture must raise
+///     exactly the expected sequence, the same as in Blazor, and leave no gesture in progress. <c>WPFLOW_GESTURE=a,b</c>
+///     only plays the gestures whose name starts with a or b.
 /// </summary>
 internal static class MatrixRunner
 {
@@ -29,7 +29,7 @@ internal static class MatrixRunner
 
     private static FlowView F => _window.View;
 
-    /// <summary>Un geste : ce qui le prépare (hors journal), le geste lui-même, et ce qui doit encore être vrai après.</summary>
+    /// <summary>A gesture: what prepares it (outside the log), the gesture itself, and what must still be true afterwards.</summary>
     private sealed record Play(Func<Task> Act, Func<Task>? Prepare = null, Func<string?>? Verify = null);
 
     public static async Task Run(MainWindow window, Action<string> log)
@@ -47,13 +47,13 @@ internal static class MatrixRunner
             {
                 if (!plays.TryGetValue(gesture.Name, out var play))
                 {
-                    _log(SelfTestReport.Line(gesture.Name, false, "geste non joué en WPF"));
+                    _log(SelfTestReport.Line(gesture.Name, false, "gesture not played in WPF"));
                     continue;
                 }
 
                 await Reset(gesture);
                 if (play.Prepare != null) await play.Prepare();
-                await Task.Delay(650); // pas de double-clic avec la préparation
+                await Task.Delay(650); // no double-click with the preparation
                 _journal.Clear();
                 await play.Act();
                 await Task.Delay(500);
@@ -61,16 +61,16 @@ internal static class MatrixRunner
                 var expected = gesture.ExpectedFor(blazor: false);
                 var ok = got.SequenceEqual(expected);
                 _log(SelfTestReport.Line(gesture.Name, ok,
-                    ok ? "" : $"attendu [{string.Join(" > ", expected)}], reçu [{string.Join(" > ", got)}]"));
+                    ok ? "" : $"expected [{string.Join(" > ", expected)}], received [{string.Join(" > ", got)}]"));
                 var left = play.Verify?.Invoke() ?? Leftover();
-                if (left != null) _log(SelfTestReport.Line(gesture.Name + " : état final", false, left));
+                if (left != null) _log(SelfTestReport.Line(gesture.Name + ": final state", false, left));
             }
             catch (Exception ex)
             {
                 _log(SelfTestReport.Line(gesture.Name, false, ex.ToString()));
             }
 
-            if (_window.Errors.Count > 0) _log(SelfTestReport.Line(gesture.Name + " : aucune exception non gérée", false, _window.Errors[0]));
+            if (_window.Errors.Count > 0) _log(SelfTestReport.Line(gesture.Name + ": no unhandled exception", false, _window.Errors[0]));
             _window.Errors.Clear();
         }
 
@@ -79,12 +79,12 @@ internal static class MatrixRunner
     }
 
     /// <summary>
-    ///     Propre à WPF : un gestionnaire de double-clic ouvre une boîte de dialogue, qui reçoit le relâchement. Au retour,
-    ///     la vue ne doit pas continuer le geste comme si le bouton était resté enfoncé.
+    ///     Specific to WPF: a double-click handler opens a dialog box, which receives the release. On return,
+    ///     the view must not continue the gesture as if the button had stayed pressed.
     /// </summary>
     private static async Task DialogFromDoubleClick()
     {
-        const string name = "dialog : un double-clic qui ouvre une boîte de dialogue ne laisse aucun geste";
+        const string name = "dialog: a double-click that opens a dialog box leaves no gesture";
         try
         {
             await Reset(GestureMatrix.Named("node.double-click"));
@@ -119,11 +119,11 @@ internal static class MatrixRunner
             _window.Activate();
             await Task.Delay(300);
             var before = F.Nodes.First(n => n.Id == "orders").Position;
-            await Hover(Offset(from, 40, 20), Offset(from, 90, 50)); // bouton relâché
+            await Hover(Offset(from, 40, 20), Offset(from, 90, 50)); // button released
             var after = F.Nodes.First(n => n.Id == "orders").Position;
             var left = Leftover();
             _log(SelfTestReport.Line(name, shown && before == after && left == null,
-                $"boîte ouverte={shown}, node {before} -> {after}{(left == null ? "" : ", " + left)}"));
+                $"dialog opened={shown}, node {before} -> {after}{(left == null ? "" : ", " + left)}"));
         }
         catch (Exception ex)
         {
@@ -133,20 +133,20 @@ internal static class MatrixRunner
 
     private static Window Dialog() => new()
     {
-        Owner = _window, Width = 340, Height = 120, Title = "Test : interruption d'un geste",
+        Owner = _window, Width = 340, Height = 120, Title = "Test: interruption of a gesture",
         WindowStartupLocation = WindowStartupLocation.Manual, Left = _window.Left, Top = _window.Top,
         Content = new TextBlock
         {
-            Text = "Ouverte par le test : elle se ferme seule.", Margin = new Thickness(16), TextWrapping = TextWrapping.Wrap
+            Text = "Opened by the test: it closes by itself.", Margin = new Thickness(16), TextWrapping = TextWrapping.Wrap
         }
     };
 
-    /// <summary>Après un geste, rien ne doit rester « en cours ».</summary>
+    /// <summary>After a gesture, nothing must remain "in progress".</summary>
     private static string? Leftover()
     {
-        if (F.IsMouseCaptured) return "la souris est encore capturée";
+        if (F.IsMouseCaptured) return "the mouse is still captured";
         var busy = F.Nodes.Where(n => n.Dragging || n.Resizing).Select(n => n.Id).ToList();
-        return busy.Count > 0 ? "nodes encore en cours de déplacement : " + string.Join(", ", busy) : null;
+        return busy.Count > 0 ? "nodes still being moved: " + string.Join(", ", busy) : null;
     }
 
     private static async Task Reset(Gesture gesture)
@@ -155,13 +155,13 @@ internal static class MatrixRunner
         MoveTo(Screen(F, new Point(F.ActualWidth - 30, 30)));
         Key(VkEscape);
         await Task.Delay(80);
-        Key(VkEscape); // un menu ouvert prend la première
+        Key(VkEscape); // an open menu takes the first one
         foreach (var property in Changed) F.ClearValue(property);
         Changed.Clear();
         F.IsLocked = false;
         foreach (var (name, value) in GestureMatrix.ViewOptions(gesture.Options)) Apply(name, value);
 
-        // Un schéma vide d'abord : les nodes et leurs contrôles repartent de zéro.
+        // An empty schema first: the nodes and their controls start again from scratch.
         _window.Open(new Schema([], []));
         await Task.Delay(150);
         _window.Open(GestureMatrix.SchemaFor(gesture.Options));
@@ -174,7 +174,7 @@ internal static class MatrixRunner
     private static void Apply(string name, string value)
     {
         var descriptor = DependencyPropertyDescriptor.FromName(name, typeof(FlowView), typeof(FlowView))
-                         ?? throw new ArgumentException("réglage inconnu : " + name);
+                         ?? throw new ArgumentException("unknown setting: " + name);
         var type = descriptor.PropertyType;
         object typed = name == nameof(FlowView.DeleteKeys) ? Array.Empty<Key>()
             : type.IsEnum ? Enum.Parse(type, value)
@@ -183,7 +183,7 @@ internal static class MatrixRunner
         F.SetValue(descriptor.DependencyProperty, typed);
     }
 
-    // ---------------- les points visés ----------------
+    // ---------------- the targeted points ----------------
 
     private static NodeHost Host(string id) => Find<NodeHost>(F).First(h => h.Node?.Id == id);
 
@@ -220,7 +220,7 @@ internal static class MatrixRunner
         return Flow(p.X, p.Y);
     }
 
-    /// <summary>Sur le tracé, près de son arrivée mais hors du handle : de quoi rattraper cette extrémité.</summary>
+    /// <summary>On the path, near its arrival but outside the handle: enough to catch this end.</summary>
     private static Point EdgeEnd(string edge)
     {
         var end = PointOn(PathOf(edge), 1);
@@ -233,7 +233,7 @@ internal static class MatrixRunner
 
     private static Point Outside() => Screen(_window, new Point(-60, 400));
 
-    // ---------------- les actions de base ----------------
+    // ---------------- the basic actions ----------------
 
     private static Task DragTo(Point from, Point to) => Drag(from, (to.X, to.Y));
 
@@ -263,14 +263,14 @@ internal static class MatrixRunner
     }
 
     /// <summary>
-    ///     Une boîte de dialogue s'ouvre pendant que le bouton est enfoncé, comme depuis un gestionnaire de l'application :
-    ///     la vue perd la capture de la souris et ne recevra pas le relâchement.
+    ///     A dialog box opens while the button is pressed, as from an application handler:
+    ///     the view loses the mouse capture and will not receive the release.
     /// </summary>
     private static Task Interrupted(Point from, Point to) => DragHolding(from, (to.X, to.Y), async () =>
     {
         var dialog = Dialog();
-        // La minuterie est armée AVANT ShowDialog, qui ne rend la main qu'à la fermeture : celle-ci ne doit dépendre
-        // d'aucun évènement de la fenêtre (ContentRendered n'est pas levé pour une fenêtre sans contenu).
+        // The timer is armed BEFORE ShowDialog, which only returns control on closing: the latter must not depend
+        // on any event of the window (ContentRendered is not raised for a window without content).
         var captured = true;
         var close = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
         close.Tick += (_, _) =>
@@ -281,13 +281,13 @@ internal static class MatrixRunner
         };
         close.Start();
         dialog.ShowDialog();
-        // Sans perte de capture, le geste ne serait pas interrompu et le test ne prouverait rien.
-        if (captured) _log(SelfTestReport.Line("interruption : la boîte de dialogue retire la capture", false));
+        // Without loss of capture, the gesture would not be interrupted and the test would prove nothing.
+        if (captured) _log(SelfTestReport.Line("interruption: the dialog box removes the capture", false));
         _window.Activate();
         await Task.Delay(350);
     });
 
-    /// <summary>Un glisser qui revient à son point de départ : ce n'est pas un clic.</summary>
+    /// <summary>A drag that comes back to its starting point: it is not a click.</summary>
     private static Task ThereAndBack(Point from) => DragHolding(from, (from.X + 60, from.Y + 30), async () =>
     {
         MoveTo(from);
@@ -347,7 +347,7 @@ internal static class MatrixRunner
         }
     }
 
-    // ---------------- les gestes ----------------
+    // ---------------- the gestures ----------------
 
     private static Dictionary<string, Play> Plays()
     {
@@ -396,7 +396,7 @@ internal static class MatrixRunner
             ["node.drag-interrupted"] = P(() => Interrupted(Title("orders"), Offset(Title("orders"), 70, 40))),
 
             ["selection.click-one"] = new Play(() => Click(Title("orders")), () => Select("orders", "lines"),
-                () => F.Nodes.Count(n => n.Selected) == 2 ? Leftover() : "la sélection multiple n'est pas gardée"),
+                () => F.Nodes.Count(n => n.Selected) == 2 ? Leftover() : "the multiple selection is not kept"),
             ["selection.drag"] = P(() => DragBy(Title("orders"), 60, 30), () => Select("orders", "lines")),
             ["selection.right-click"] = P(() => RightAt(Title("lines")), () => Select("orders", "lines")),
             ["selection.box"] = P(async () =>
@@ -491,7 +491,7 @@ internal static class MatrixRunner
                 await Task.Delay(500);
             }, Verify: () => Math.Abs(F.Viewport.Zoom - ViewportMath.WheelZoomFactor(-120)) < 1e-6
                 ? Leftover()
-                : $"zoom {F.Viewport.Zoom} : un cran sur la minimap doit zoomer comme sur la surface"),
+                : $"zoom {F.Viewport.Zoom}: a notch on the minimap must zoom like a notch on the surface"),
             ["resizer.drag"] = P(() => DragBy(Center(Find<NodeResizer>(Host("box")).First().GetThumb(ResizeDirection.BottomRight)!), 40, 20),
                 () => Select("box")),
             ["resize-control.drag"] = P(() => DragBy(Center(Find<NodeResizeControl>(Host("grip")).First()), 40, 20)),

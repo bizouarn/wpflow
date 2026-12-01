@@ -1,5 +1,5 @@
-# Mises à jour hebdomadaires, groupées pour limiter le nombre de pull requests.
-# Les actions sont figées par SHA : Dependabot met à jour le SHA et le commentaire de version.
+# Weekly updates, grouped to limit the number of pull requests.
+# The actions are pinned by SHA: Dependabot updates the SHA and the version comment.
 version: 2
 updates:
   - package-ecosystem: github-actions

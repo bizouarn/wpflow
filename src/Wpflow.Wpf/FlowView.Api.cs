@@ -7,11 +7,11 @@ using Wpflow.Core;
 
 namespace Wpflow.Wpf;
 
-// API de l'instance (équivalent de useReactFlow) : transitions du viewport, recherche et mise à jour d'éléments,
+// Instance API (equivalent of useReactFlow): viewport transitions, search and update of elements,
 // copier-coller, export d'image.
 public partial class FlowView
 {
-    #region Viewport animé
+    #region Animated viewport
 
     private DispatcherTimer? _animTimer;
     private Viewport _animFrom, _animTo;
@@ -19,8 +19,8 @@ public partial class FlowView
     private TimeSpan _animDuration;
 
     /// <summary>
-    ///     Déplace la vue vers <paramref name="target" />, avec une transition si <paramref name="duration" /> est positive
-    ///     (<c>setViewport(viewport, { duration })</c>). Un geste de l'utilisateur interrompt la transition.
+    ///     Moves the view to <paramref name="target" />, with a transition if <paramref name="duration" /> is positive
+    ///     (<c>setViewport(viewport, { duration })</c>). A user gesture interrupts the transition.
     /// </summary>
     public void SetViewport(Viewport target, TimeSpan duration = default)
     {
@@ -40,7 +40,7 @@ public partial class FlowView
         _animTimer.Start();
     }
 
-    /// <summary>Vrai pendant une transition de viewport.</summary>
+    /// <summary>True during a viewport transition.</summary>
     public bool IsViewportAnimating => _animTimer != null;
 
     private void AnimationTick()
@@ -55,7 +55,7 @@ public partial class FlowView
         Viewport = ViewportMath.Interpolate(_animFrom, _animTo, ViewportMath.EaseInOut(t));
     }
 
-    /// <summary>Arrête la transition ; avec <paramref name="complete" />, la vue atteint sa destination.</summary>
+    /// <summary>Stops the transition; with <paramref name="complete" />, the view reaches its destination.</summary>
     internal void StopViewportAnimation(bool complete)
     {
         if (_animTimer == null) return;
@@ -65,7 +65,7 @@ public partial class FlowView
         ViewportMoveEnded?.Invoke(this, new ViewportMoveEventArgs(Viewport));
     }
 
-    /// <summary>Centre la vue sur le point flow donné (<c>setCenter</c>) ; <paramref name="zoom" /> <c>null</c> garde le zoom actuel.</summary>
+    /// <summary>Centers the view on the given flow point (<c>setCenter</c>); <paramref name="zoom" /> <c>null</c> keeps the current zoom.</summary>
     public void SetCenter(double x, double y, double? zoom = null, TimeSpan duration = default)
     {
         if (ActualWidth <= 0 || ActualHeight <= 0) return;
@@ -73,7 +73,7 @@ public partial class FlowView
         SetViewport(ViewportMath.GetViewportForCenter(x, y, z, ActualWidth, ActualHeight), duration);
     }
 
-    /// <summary>Cadre un rectangle en coordonnées flow (<c>fitBounds</c>).</summary>
+    /// <summary>Fits a rectangle in flow coordinates (<c>fitBounds</c>).</summary>
     public void FitBounds(Core.Rect bounds, double? padding = null, TimeSpan duration = default,
         double? minZoom = null, double? maxZoom = null)
     {
@@ -82,7 +82,7 @@ public partial class FlowView
             maxZoom ?? MaxZoom, padding ?? FitViewPadding), duration);
     }
 
-    /// <summary>Zoom absolu centré sur la vue (<c>zoomTo</c>).</summary>
+    /// <summary>Absolute zoom centered on the view (<c>zoomTo</c>).</summary>
     public void ZoomTo(double zoom, TimeSpan duration = default)
     {
         var center = new XYPosition(ActualWidth / 2, ActualHeight / 2);
@@ -92,7 +92,7 @@ public partial class FlowView
     public void ZoomIn(TimeSpan duration) => ZoomTo(Viewport.Zoom * ViewportMath.ZoomStep, duration);
     public void ZoomOut(TimeSpan duration) => ZoomTo(Viewport.Zoom / ViewportMath.ZoomStep, duration);
 
-    /// <summary>Rend visible un rectangle flow en faisant défiler le minimum nécessaire.</summary>
+    /// <summary>Makes a flow rectangle visible by scrolling the minimum necessary.</summary>
     internal void EnsureVisible(Core.Rect rect, double margin = 30)
     {
         if (ActualWidth <= 0 || ActualHeight <= 0) return;
@@ -101,9 +101,9 @@ public partial class FlowView
     }
 
     /// <summary>
-    ///     Cadre les nodes (<c>fitView</c>) : tous les nodes visibles et mesurés, ou ceux de <see cref="FitViewOptions.NodeIds" />.
+    ///     Fits the nodes (<c>fitView</c>): all the visible and measured nodes, or those of <see cref="FitViewOptions.NodeIds" />.
     ///     Sans <paramref name="options" />, utilise <see cref="FitViewOptions" /> puis <see cref="FitViewPadding" />.
-    ///     Renvoie <c>false</c> s'il n'y a rien à cadrer.
+    ///     Returns <c>false</c> if there is nothing to fit.
     /// </summary>
     public bool FitView(FitViewOptions? options)
     {
@@ -113,25 +113,25 @@ public partial class FlowView
         return true;
     }
 
-    /// <summary>Cadre tous les nodes mesurés dans la vue.</summary>
+    /// <summary>Fits all the measured nodes in the view.</summary>
     public void FitView() => FitView(null);
 
     #endregion
 
-    #region Recherche et mise à jour
+    #region Search and update
 
-    /// <summary>Node par son id (<c>getNode</c>) ; <c>null</c> s'il n'existe pas.</summary>
+    /// <summary>Node by its id (<c>getNode</c>); <c>null</c> if it does not exist.</summary>
     public Node? GetNode(string id) => RawNode(id) ?? GraphQueries.GetNode(id, Nodes);
 
     public Edge? GetEdge(string id) => GraphQueries.GetEdge(id, Edges);
 
-    /// <summary>Nodes en coordonnées absolues avec leur taille mesurée (<c>getInternalNode</c>), ou <c>null</c>.</summary>
+    /// <summary>Nodes in absolute coordinates with their measured size (<c>getInternalNode</c>), or <c>null</c>.</summary>
     public Node? GetInternalNode(string id) => _nodeIndex.GetValueOrDefault(id);
 
     public void AddNodes(IEnumerable<Node> nodes) =>
         ApplyNodeChanges(nodes.Select(n => (NodeChange)new NodeAddChange(n)).ToList());
 
-    /// <summary>Ajoute des edges sans doublon (<c>addEdges</c> + <c>addEdge</c>).</summary>
+    /// <summary>Adds edges without duplicates (<c>addEdges</c> + <c>addEdge</c>).</summary>
     public void AddEdges(IEnumerable<Edge> edges)
     {
         var known = Edges;
@@ -149,15 +149,15 @@ public partial class FlowView
 
     public void UpdateNode(string id, Func<Node, Node> update)
     {
-        // L'index n'existe qu'une fois le gabarit appliqué : avant le premier affichage, on lit la liste.
+        // The index only exists once the template is applied: before the first display, the list is read.
         if ((RawNode(id) ?? Nodes.FirstOrDefault(n => n.Id == id)) is { } node) ApplyNodeChanges([new NodeReplaceChange(id, update(node))]);
     }
 
     /// <summary>
-    ///     Remesure un node et ses handles (<c>useUpdateNodeInternals</c>). La vue le fait seule quand le node change de
-    ///     taille ou qu'un handle apparaît, disparaît ou change de propriété. Appelez-la après avoir <b>déplacé</b> des handles
-    ///     sans rien de cela (marge ou ordre changé par un déclencheur de style, animation…), sinon les edges restent à
-    ///     l'ancienne place. Sans effet sur un node inconnu ou non affiché.
+    ///     Measures a node and its handles again (<c>useUpdateNodeInternals</c>). The view does it by itself when the node changes
+    ///     size or when a handle appears, disappears or changes property. Call it after having <b>moved</b> handles
+    ///     without any of that (margin or order changed by a style trigger, animation…), otherwise the edges stay at
+    ///     their old place. Has no effect on an unknown or undisplayed node.
     /// </summary>
     public void UpdateNodeInternals(string id)
     {
@@ -166,36 +166,36 @@ public partial class FlowView
         host.RequestMeasure();
     }
 
-    /// <summary>Convertit des coordonnées flow en point de la vue, en pixels (inverse de <see cref="ScreenToFlow" />).</summary>
+    /// <summary>Converts flow coordinates into a point of the view, in pixels (inverse of <see cref="ScreenToFlow" />).</summary>
     public Point FlowToScreen(XYPosition position)
     {
         var s = ViewportMath.FlowToScreen(Viewport, position);
         return new Point(s.X, s.Y);
     }
 
-    /// <summary>Centre la vue sur un point flow, sans changer le zoom.</summary>
+    /// <summary>Centers the view on a flow point, without changing the zoom.</summary>
     public void CenterOn(XYPosition position) => SetCenter(position.X, position.Y);
 
-    /// <summary>Les nodes qui ont un edge vers ce node (<c>getIncomers</c>) ; vide si l'id est inconnu.</summary>
+    /// <summary>The nodes that have an edge to this node (<c>getIncomers</c>); empty if the id is unknown.</summary>
     public IReadOnlyList<Node> GetIncomers(string nodeId) =>
         GetNode(nodeId) is { } node ? GraphQueries.GetIncomers(node, Nodes, Edges) : [];
 
-    /// <summary>Les nodes vers lesquels ce node a un edge (<c>getOutgoers</c>) ; vide si l'id est inconnu.</summary>
+    /// <summary>The nodes to which this node has an edge (<c>getOutgoers</c>); empty if the id is unknown.</summary>
     public IReadOnlyList<Node> GetOutgoers(string nodeId) =>
         GetNode(nodeId) is { } node ? GraphQueries.GetOutgoers(node, Nodes, Edges) : [];
 
-    /// <summary>Sélectionne ce seul node, ou ce seul edge ; avec deux <c>null</c>, désélectionne tout.</summary>
+    /// <summary>Selects only this node, or only this edge; with two <c>null</c>, deselects everything.</summary>
     public void SelectOnly(string? nodeId, string? edgeId) =>
         Select(nodeId == null ? [] : [nodeId], edgeId == null ? [] : [edgeId], false);
 
     /// <summary>
-    ///     Supprime les nodes et edges sélectionnés, comme <see cref="DeleteElementsAsync" /> (que la vue soit verrouillée ou
-    ///     non, contrairement à la touche Suppr). La tâche est déjà terminée sans <see cref="BeforeDeleteAsync" />.
+    ///     Deletes the selected nodes and edges, like <see cref="DeleteElementsAsync" /> (whether the view is locked or
+    ///     not, unlike the Delete key). The task is already complete without <see cref="BeforeDeleteAsync" />.
     /// </summary>
     public Task<bool> DeleteSelected() =>
         DeleteElementsAsync(Nodes.Where(n => n.Selected).Select(n => n.Id).ToList(), Edges.Where(e => e.Selected).Select(e => e.Id).ToList());
 
-    /// <summary>Verrouille ou déverrouille la vue ; une liaison sur <see cref="IsLocked" /> est conservée.</summary>
+    /// <summary>Locks or unlocks the view; a binding on <see cref="IsLocked" /> is kept.</summary>
     public void SetLocked(bool locked) => SetCurrentValue(IsLockedProperty, locked);
 
     /// <summary>Remplace <see cref="Node.Data" /> (<c>updateNodeData</c>).</summary>
@@ -212,13 +212,13 @@ public partial class FlowView
 
     public void UpdateEdgeData(string id, Func<object?, object?> update) => UpdateEdge(id, e => e with { Data = update(e.Data) });
 
-    /// <summary>Nodes qui touchent <paramref name="node" /> (<c>getIntersectingNodes</c>), en coordonnées absolues.</summary>
+    /// <summary>Nodes that touch <paramref name="node" /> (<c>getIntersectingNodes</c>), in absolute coordinates.</summary>
     public IReadOnlyList<Node> GetIntersectingNodes(Node node, bool partially = true) =>
         _nodeIndex.TryGetValue(node.Id, out var abs)
             ? GraphQueries.GetIntersectingNodes(abs, _nodeIndex.Values, partially)
             : [];
 
-    /// <summary>Nodes qui touchent une zone en coordonnées flow.</summary>
+    /// <summary>Nodes that touch an area in flow coordinates.</summary>
     public IReadOnlyList<Node> GetIntersectingNodes(Core.Rect area, bool partially = true) =>
         GraphQueries.GetIntersectingNodes(area, _nodeIndex.Values, partially);
 
@@ -228,7 +228,7 @@ public partial class FlowView
     public IReadOnlyList<GraphQueries.NodeConnection> GetNodeConnections(string nodeId, HandleType? type = null,
         string? handleId = null) => GraphQueries.GetNodeConnections(nodeId, Edges, type, handleId);
 
-    /// <summary>Rectangle englobant des nodes mesurés, en coordonnées absolues (<c>getNodesBounds</c>) ; tous si <paramref name="nodeIds" /> est <c>null</c>.</summary>
+    /// <summary>Bounding rectangle of measured nodes, in absolute coordinates (<c>getNodesBounds</c>); all of them if <paramref name="nodeIds" /> is <c>null</c>.</summary>
     public Core.Rect? GetNodesBounds(IEnumerable<string>? nodeIds = null)
     {
         var ids = nodeIds?.ToHashSet();
@@ -240,9 +240,9 @@ public partial class FlowView
     #region Suppression
 
     /// <summary>
-    ///     Contrôle asynchrone avant suppression (<c>onBeforeDelete</c> est une promesse dans React Flow) : renvoie <c>false</c>
-    ///     pour annuler. Utilisé par <see cref="DeleteElementsAsync" /> et par la touche de suppression ; <see cref="DeleteElements" />
-    ///     (synchrone) ne connaît que <see cref="BeforeDelete" />.
+    ///     Asynchronous check before deletion (<c>onBeforeDelete</c> is a promise in React Flow): returns <c>false</c>
+    ///     to cancel. Used by <see cref="DeleteElementsAsync" /> and by the delete key; <see cref="DeleteElements" />
+    ///     (synchronous) only knows <see cref="BeforeDelete" />.
     /// </summary>
     public Func<BeforeDeleteEventArgs, Task<bool>>? BeforeDeleteAsync { get; set; }
 
@@ -258,8 +258,8 @@ public partial class FlowView
     }
 
     /// <summary>
-    ///     Supprime des nodes et des edges par identifiant (<c>deleteElements</c>) : avec leurs descendants et les edges
-    ///     reliés, hors éléments non supprimables, après <see cref="BeforeDelete" />. Renvoie <c>false</c> si rien n'est supprimé.
+    ///     Deletes nodes and edges by identifier (<c>deleteElements</c>): with their descendants and the edges
+    ///     connected to them, excluding non-deletable elements, after <see cref="BeforeDelete" />. Returns <c>false</c> if nothing is deleted.
     /// </summary>
     public bool DeleteElements(IEnumerable<string>? nodeIds, IEnumerable<string>? edgeIds)
     {
@@ -268,14 +268,14 @@ public partial class FlowView
         return !plan.Args.Cancel && ExecuteDelete(plan);
     }
 
-    /// <summary>Comme <see cref="DeleteElements" />, en attendant <see cref="BeforeDeleteAsync" /> (puis <see cref="BeforeDelete" />).</summary>
+    /// <summary>Like <see cref="DeleteElements" />, waiting for <see cref="BeforeDeleteAsync" /> (then <see cref="BeforeDelete" />).</summary>
     public async Task<bool> DeleteElementsAsync(IEnumerable<string>? nodeIds, IEnumerable<string>? edgeIds)
     {
         if (PlanDelete(nodeIds, edgeIds) is not { } plan) return false;
         BeforeDelete?.Invoke(this, plan.Args);
         if (plan.Args.Cancel) return false;
         if (BeforeDeleteAsync is { } ask && !await ask(plan.Args)) return false;
-        // L'état a pu changer pendant l'attente : on recalcule le plan.
+        // The state may have changed while waiting: we recompute the plan.
         return PlanDelete(plan.Nodes, plan.Edges) is { } fresh && ExecuteDelete(fresh);
     }
 
@@ -283,8 +283,8 @@ public partial class FlowView
     {
         var (nodeSet, edgeSet, byNode) = (plan.Nodes, plan.Edges, plan.EdgesOfNodes);
 
-        // Les commandes du ViewModel, si elles existent, remplacent la suppression automatique de leur partie ;
-        // si l'une refuse (CanExecute faux), rien n'est supprimé.
+        // The ViewModel's commands, if any, replace the automatic deletion of their part;
+        // if one refuses (CanExecute false), nothing is deleted.
         var nodeElements = ElementsOfNodes(nodeSet);
         var edgeElements = ElementsOfEdges(edgeSet);
         var nodesByCommand = NodesDeleteCommand != null && nodeElements.Count > 0;
@@ -298,7 +298,7 @@ public partial class FlowView
         if (edgesByCommand) EdgesDeleteCommand!.Execute(edgeElements);
         if (nodesByCommand) NodesDeleteCommand!.Execute(nodeElements);
 
-        // Reste à supprimer par la vue : les edges demandés et ceux des nodes supprimés, puis les nodes.
+        // Still to delete by the view: the requested edges and those of the deleted nodes, then the nodes.
         var byView = Edges.Where(e => (!edgesByCommand && edgeSet.Contains(e.Id)) ||
                                       (!nodesByCommand && byNode.Contains(e.Id)))
             .Select(e => (EdgeChange)new EdgeRemoveChange(e.Id)).ToList();
@@ -312,14 +312,14 @@ public partial class FlowView
 
     #region Copier-coller
 
-    // Partagé entre les vues : on peut coller dans un autre FlowView.
+    // Shared between the views: one can paste into another FlowView.
     private static ClipboardData? _clipboard;
     private int _pasteCount;
 
-    /// <summary>Vrai si <see cref="Paste" /> a quelque chose à coller.</summary>
+    /// <summary>True if <see cref="Paste" /> has something to paste.</summary>
     public bool CanPaste => _clipboard != null && !IsLocked;
 
-    /// <summary>Copie les nodes sélectionnés, leurs descendants et les edges qui les relient.</summary>
+    /// <summary>Copies the selected nodes, their descendants and the edges that connect them.</summary>
     public bool Copy()
     {
         if (GraphClipboard.Copy(Nodes, Edges) is not { } data) return false;
@@ -328,7 +328,7 @@ public partial class FlowView
         return true;
     }
 
-    /// <summary>Copie puis supprime la sélection.</summary>
+    /// <summary>Copies then deletes the selection.</summary>
     public bool Cut()
     {
         if (IsLocked || !Copy()) return false;
@@ -336,7 +336,7 @@ public partial class FlowView
         return true;
     }
 
-    /// <summary>Colle le presse-papiers, décalé de 20 px à chaque collage ; les éléments collés deviennent la sélection.</summary>
+    /// <summary>Pastes the clipboard, offset by 20 px at each paste; the pasted elements become the selection.</summary>
     public bool Paste()
     {
         if (_clipboard is not { } data || IsLocked) return false;
@@ -354,8 +354,8 @@ public partial class FlowView
     #region Export d'image
 
     /// <summary>
-    ///     Rend le graphe entier (nodes et edges) en bitmap (<c>toPng</c> de l'exemple « Download Image »).
-    ///     Avec <see cref="OnlyRenderVisibleElements" />, seuls les éléments déjà créés apparaissent.
+    ///     Renders the whole graph (nodes and edges) as a bitmap (<c>toPng</c> of the "Download Image" example).
+    ///     With <see cref="OnlyRenderVisibleElements" />, only the elements already created appear.
     /// </summary>
     public RenderTargetBitmap? RenderToBitmap(double padding = 20, double scale = 1, Brush? background = null)
     {
@@ -369,8 +369,8 @@ public partial class FlowView
         _viewportGrid.RenderTransform = Transform.Identity;
         try
         {
-            // Un nouveau RenderTransform n'est appliqué à l'arbre de rendu qu'au passage de mise en page suivant : sans lui,
-            // l'image est prise avec le viewport courant (décalée, tronquée, voire vide).
+            // A new RenderTransform is applied to the render tree only at the next layout pass: without it,
+            // the image is taken with the current viewport (shifted, truncated, or even empty).
             _viewportGrid.InvalidateArrange();
             UpdateLayout();
             var brush = new VisualBrush(_viewportGrid)
@@ -396,7 +396,7 @@ public partial class FlowView
         }
     }
 
-    /// <summary>Enregistre le graphe en PNG (<see cref="RenderToBitmap" />) ; renvoie <c>false</c> s'il n'y a rien à rendre.</summary>
+    /// <summary>Saves the graph as PNG (<see cref="RenderToBitmap" />); returns <c>false</c> if there is nothing to render.</summary>
     public bool SaveImage(string path, double padding = 20, double scale = 1)
     {
         if (RenderToBitmap(padding, scale) is not { } bitmap) return false;
@@ -409,7 +409,7 @@ public partial class FlowView
 
     #endregion
 
-    #region Initialisation et erreurs
+    #region Initialization and errors
 
     private bool _initRaised;
     private readonly HashSet<string> _reportedErrors = new();
@@ -421,7 +421,7 @@ public partial class FlowView
         FlowInitialized?.Invoke(this, EventArgs.Empty);
     }
 
-    /// <summary>Signale une anomalie une seule fois par <paramref name="key" />.</summary>
+    /// <summary>Reports an anomaly only once per <paramref name="key" />.</summary>
     internal void ReportError(string key, string code, string message)
     {
         if (ErrorOccurred == null || !_reportedErrors.Add(key)) return;

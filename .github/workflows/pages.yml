@@ -1,11 +1,11 @@
 name: Site de documentation
 
-# Construit demo/docs-site (Blazor WebAssembly, entièrement statique) et le publie sur GitHub Pages.
-# Réglage à faire une fois dans le dépôt : Settings → Pages → Build and deployment → Source : « GitHub Actions ».
+# Builds demo/docs-site (Blazor WebAssembly, fully static) and publishes it to GitHub Pages.
+# Setting to make once in the repository: Settings → Pages → Build and deployment → Source: "GitHub Actions".
 on:
   push:
     branches: [main]
-    # Seulement ce qui change le site.
+    # Only what changes the site.
     paths:
       - 'demo/docs-site/**'
       - 'doc/**'
@@ -20,7 +20,7 @@ on:
 permissions:
   contents: read
 
-# Une publication à la fois ; celle en cours va à son terme.
+# One publication at a time; the one in progress runs to completion.
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -43,13 +43,13 @@ jobs:
             8.0.x
             10.0.x
 
-      # Donne le chemin du site : « /wpflow », ou vide avec un domaine personnalisé.
+      # Gives the path of the site: "/wpflow", or empty with a custom domain.
       - name: Configuration de Pages
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 
-      # La publication écrit aussi le base href, 404.html et .nojekyll (voir docs-site.csproj).
-      - name: Publication du site
+      # The publication also writes the base href, 404.html and .nojekyll (see docs-site.csproj).
+      - name: Publish the site
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}
         run: dotnet publish demo/docs-site -c Release -p:SiteBaseHref="$BASE_PATH/" -o publish
@@ -60,12 +60,12 @@ jobs:
 
   deploy:
     needs: build
-    # Uniquement depuis main, y compris pour un lancement manuel.
+    # Only from main, including for a manual run.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      pages: write      # publier sur Pages
-      id-token: write   # jeton OIDC vérifié par deploy-pages
+      pages: write      # publish to Pages
+      id-token: write   # OIDC token verified by deploy-pages
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

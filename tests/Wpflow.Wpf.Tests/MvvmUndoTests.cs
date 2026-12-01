@@ -6,7 +6,7 @@ using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Ctrl+Z avec des sources : tout ce que la vue annule doit revenir aussi dans les ViewModels.</summary>
+/// <summary>Ctrl+Z with sources: everything the view undoes must also come back in the ViewModels.</summary>
 public class MvvmUndoTests
 {
     private abstract class Vm : INotifyPropertyChanged
@@ -38,7 +38,7 @@ public class MvvmUndoTests
 
     private sealed class LineVm : Vm
     {
-        private string _label = "avant";
+        private string _label = "before";
 
         public string Id => "e";
         public string Source => "a";
@@ -61,7 +61,7 @@ public class MvvmUndoTests
     public void Undoing_the_first_resize_gives_back_the_automatic_size() => Sta.Run(() =>
     {
         var (flow, box) = Nodes();
-        flow.PushHistory(); // ce que fait la poignée au début du geste
+        flow.PushHistory(); // what the handle does at the start of the gesture
         flow.ApplyNodeChanges([new NodeResizeChange("a", 200, 100)]);
 
         flow.Undo();
@@ -95,7 +95,7 @@ public class MvvmUndoTests
         var (flow, box) = Nodes();
         flow.PushHistory();
         flow.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(50, 60))]);
-        box.Kind = "output"; // une tâche de fond, pas un geste
+        box.Kind = "output"; // a background task, not a gesture
 
         flow.Undo();
 
@@ -116,10 +116,10 @@ public class MvvmUndoTests
         var flow = new FlowView { EdgeMapping = new EdgeMapping { LabelPath = "Label" } };
         flow.EdgesSource = new ObservableCollection<LineVm> { line };
         flow.PushHistory();
-        flow.UpdateEdge("e", e => e with { Label = "après" });
+        flow.UpdateEdge("e", e => e with { Label = "after" });
 
         flow.Undo();
 
-        Assert.Equal("avant", line.Label);
+        Assert.Equal("before", line.Label);
     });
 }

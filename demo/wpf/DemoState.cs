@@ -5,7 +5,7 @@ using System.Windows.Media;
 
 namespace demo;
 
-/// <summary>État partagé par les nodes de la démo (couleur, forme, zoom).</summary>
+/// <summary>State shared by the demo nodes (color, shape, zoom).</summary>
 public sealed class DemoState : INotifyPropertyChanged
 {
     public const string InitialColorHex = "#57dfa9";
@@ -30,7 +30,7 @@ public sealed class DemoState : INotifyPropertyChanged
             }
             catch (FormatException)
             {
-                // Saisie incomplète : on garde la dernière couleur valide.
+                // Incomplete input: we keep the last valid color.
             }
 
             Raise();
@@ -79,7 +79,7 @@ public sealed class DemoState : INotifyPropertyChanged
         }
     }
 
-    /// <summary>Couleurs proposées par le sélecteur.</summary>
+    /// <summary>Colors offered by the picker.</summary>
     public IReadOnlyList<Color> Presets { get; } =
     [
         Color.FromRgb(0x57, 0xdf, 0xa9), Color.FromRgb(0x5f, 0xbd, 0xf8), Color.FromRgb(0x81, 0x8c, 0xf8),
@@ -94,7 +94,7 @@ public sealed class DemoState : INotifyPropertyChanged
         if (p is Color c) ColorHex = $"#{c.R:x2}{c.G:x2}{c.B:x2}";
     });
 
-    /// <summary>Teinte (0–359) de la couleur courante ; l'écrire choisit une couleur pleinement saturée.</summary>
+    /// <summary>Hue (0–359) of the current color; writing it chooses a fully saturated color.</summary>
     public double Hue
     {
         get
@@ -120,8 +120,8 @@ public sealed class DemoState : INotifyPropertyChanged
         }
     }
 
-    // Le node « rendu » ne lit une valeur que si le node correspondant
-    // lui est relié : sans edge, il retombe sur la valeur par défaut.
+    // The "render" node only reads a value if the matching node
+    // is connected to it: without an edge, it falls back to the default value.
     public static readonly Color DefaultColor = Color.FromRgb(0x5b, 0x74, 0x86);
     public const double DefaultZoom = 0.5;
 
@@ -160,7 +160,7 @@ public sealed class DemoState : INotifyPropertyChanged
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
-/// <summary>Commande à paramètre (le paramètre est celui de <c>CommandParameter</c>).</summary>
+/// <summary>Command with a parameter (the parameter is that of <c>CommandParameter</c>).</summary>
 public sealed class ParamCommand(Action<object?> execute, Func<object?, bool>? canExecute = null) : ICommand
 {
     public event EventHandler? CanExecuteChanged

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
-  <!-- L'éditeur de schéma témoin Blazor ; hébergé par Scenarios.Blazor.Server et Scenarios.Blazor.Wasm. -->
+  <!-- The reference Blazor schema editor; hosted by Scenarios.Blazor.Server and Scenarios.Blazor.Wasm. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>

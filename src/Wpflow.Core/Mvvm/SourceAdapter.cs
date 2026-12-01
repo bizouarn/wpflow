@@ -5,11 +5,11 @@ using System.ComponentModel;
 namespace Wpflow.Core;
 
 /// <summary>
-///     Projette une collection de ViewModels (<c>FlowView.NodesSource</c> / <c>EdgesSource</c>) vers les listes de
-///     <c>record</c> immuables d'une vue, et écrit dans le ViewModel les changes appliqués par la vue (position, taille,
-///     sélection, suppression…). Les records qui n'ont pas changé gardent leur référence : la vue ne retraite que ce qui a
-///     bougé. Commun aux vues WPF et Blazor ; à utiliser sur le thread (ou le contexte de rendu) de la vue.
-///     La source ne retient pas l'adaptateur : gardez-en une référence tant qu'il doit la suivre.
+///     Projects a collection of ViewModels (<c>FlowView.NodesSource</c> / <c>EdgesSource</c>) onto a view's lists of
+///     immutable <c>record</c>s, and writes back to the ViewModel the changes applied by the view (position, size,
+///     selection, removal…). Records that did not change keep their reference: the view only reprocesses what moved.
+///     Shared by the WPF and Blazor views; use it on the thread (or render context) of the view.
+///     The source does not hold the adapter: keep a reference to it as long as it must follow the source.
 /// </summary>
 public abstract class SourceAdapter<T> : IDisposable where T : class
 {
@@ -20,17 +20,17 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     private readonly Action<IReadOnlyList<T>> _push;
     private readonly WeakListener _listener;
     private readonly Dictionary<string, object> _modelById = new();
-    private readonly Dictionary<string, object> _removed = new(); // ViewModels retirés par la vue : un Undo les remet tels quels
-    private int _writing; // > 0 pendant l'écriture vers le ViewModel : ses PropertyChanged ne sont pas des changements à relire
-    private HashSet<object>? _notified; // ViewModels qui ont notifié pendant la réécriture d'un change : à relire ensuite
+    private readonly Dictionary<string, object> _removed = new(); // ViewModels removed by the view: an Undo puts them back as they were
+    private int _writing; // > 0 while writing to the ViewModel: its PropertyChanged notifications are not changes to read back
+    private HashSet<object>? _notified; // ViewModels that notified while a change was being written back: to be re-read afterwards
     private List<ModelBinding<T>> _bindings = [];
     private string _idPath = "Id";
     private string? _dataPath;
     private HashSet<string?>? _gesturePaths;
 
     /// <summary>
-    ///     Un ViewModel a notifié sans que son record change (propriété non mappée : un titre que le modèle affiche). WPF
-    ///     suit seul ses bindings ; une vue qui mémorise le rendu de ses éléments s'en sert pour redessiner celui-là.
+    ///     A ViewModel notified without its record changing (an unmapped property: a title the model displays). WPF
+    ///     follows its bindings on its own; a view that memoizes the rendering of its elements uses this to redraw that one.
     /// </summary>
     public event Action<T>? Notified;
 
@@ -44,12 +44,12 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     }
 
     /// <summary>
-    ///     Un ViewModel a changé de lui-même (pas à cause de la vue) : le record d'avant et celui d'après. La vue s'en sert
-    ///     pour que l'annulation d'un geste ne défasse pas ce changement.
+    ///     A ViewModel changed by itself (not because of the view): the record before and the one after. The view uses it
+    ///     so that undoing a gesture does not revert that change.
     /// </summary>
     public event Action<T, T>? ChangedBySource;
 
-    /// <summary>Les propriétés que les gestes modifient : l'annulation les restaure, même si la source les a ajustées depuis.</summary>
+    /// <summary>The properties that gestures modify: undo restores them, even if the source has adjusted them since.</summary>
     private protected abstract IEnumerable<string?> GesturePaths { get; }
 
     private protected abstract string IdOfRecord(T item);
@@ -57,7 +57,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     private protected abstract object? DataOf(T item);
     private protected abstract T WithData(T item, object? data);
 
-    /// <summary>La donnée d'un record quand aucune propriété n'est désignée par <c>DataPath</c>.</summary>
+    /// <summary>The data of a record when no property is designated by <c>DataPath</c>.</summary>
     private protected abstract object? DefaultData(object model, T previous);
 
     private protected void Start(string idPath, string? dataPath, List<ModelBinding<T>> bindings)
@@ -83,10 +83,10 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>Le ViewModel correspondant à l'id d'un node/edge, ou <c>null</c>.</summary>
+    /// <summary>The ViewModel matching the id of a node/edge, or <c>null</c>.</summary>
     public object? ModelOf(string id) => _modelById.GetValueOrDefault(id);
 
-    /// <summary>L'id d'un ViewModel (ou <c>null</c> s'il n'appartient pas à la source).</summary>
+    /// <summary>The id of a ViewModel (or <c>null</c> if it does not belong to the source).</summary>
     public string? IdOfKnown(object model) => _idByModel.GetValueOrDefault(model);
 
     private string IdOf(object model) => Reflect.Text(model, _idPath) ?? "";
@@ -123,7 +123,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
 
         if (!_idByModel.TryGetValue(sender, out var oldId) || IdOf(sender) != oldId)
         {
-            Rebuild(); // l'identité a changé : tout est à recalculer
+            Rebuild(); // the identity changed: everything must be recomputed
             return;
         }
 
@@ -152,9 +152,9 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     }
 
     /// <summary>
-    ///     L'abonnement à la source et aux ViewModels, qui vivent souvent plus longtemps que la vue (document rouvert) : il ne
-    ///     retient pas l'adaptateur, donc ni la vue qui le tient. Un abonnement devenu inutile se retire à la notification
-    ///     suivante.
+    ///     The subscription to the source and to the ViewModels, which often live longer than the view (a reopened document):
+    ///     it does not hold the adapter, so neither the view that owns it. A subscription that has become useless removes
+    ///     itself at the next notification.
     /// </summary>
     private sealed class WeakListener(SourceAdapter<T> adapter)
     {
@@ -173,7 +173,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         }
     }
 
-    /// <summary>Les éléments par id ; en cas de doublon, le premier gagne, comme dans la projection de la source.</summary>
+    /// <summary>The items by id; on a duplicate, the first one wins, as in the projection of the source.</summary>
     private protected static Dictionary<string, T> ById(IReadOnlyList<T> items, Func<T, string> id)
     {
         var byId = new Dictionary<string, T>(items.Count);
@@ -187,10 +187,10 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         _idByModel.TryGetValue(model, out var id) ? _current().FirstOrDefault(r => IdOfRecord(r) == id) : null;
 
     /// <summary>
-    ///     Reporte sur <paramref name="target" /> les propriétés mappées qui diffèrent entre <paramref name="before" /> et
-    ///     <paramref name="after" /> : un état gardé par l'historique reste ainsi à jour de ce que la source a changé. Les
-    ///     propriétés que les gestes modifient (position, taille, sélection, rotation, extrémités d'un edge) sont laissées :
-    ///     une application qui les ajuste après un geste (alignement en fin de glisser) doit pouvoir être annulée avec lui.
+    ///     Reports on <paramref name="target" /> the mapped properties that differ between <paramref name="before" /> and
+    ///     <paramref name="after" />: a state kept by the history thus stays up to date with what the source changed. The
+    ///     properties that gestures modify (position, size, selection, rotation, edge endpoints) are left alone: an
+    ///     application that adjusts them after a gesture (alignment at the end of a drag) must be undoable along with it.
     /// </summary>
     public T Rebase(T target, T before, T after)
     {
@@ -202,7 +202,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         return target;
     }
 
-    /// <summary>Recalcule la liste complète en réutilisant les records inchangés ; abonne les nouveaux ViewModels.</summary>
+    /// <summary>Recomputes the whole list reusing the unchanged records; subscribes the new ViewModels.</summary>
     private protected void Rebuild()
     {
         var current = _current();
@@ -227,7 +227,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         foreach (var model in models)
         {
             var id = IdOf(model);
-            if (!seen.Add(id)) continue; // id en double : le premier gagne, comme dans Changes.Apply
+            if (!seen.Add(id)) continue; // duplicate id: the first one wins, as in Changes.Apply
 
             if (!_idByModel.ContainsKey(model) && model is INotifyPropertyChanged inpc) inpc.PropertyChanged += _listener.ItemChanged;
             _idByModel[model] = id;
@@ -242,7 +242,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         _push(list);
     }
 
-    /// <summary>Exécute <paramref name="write" /> (écritures dans les ViewModels) sans que leurs notifications ne reviennent ici.</summary>
+    /// <summary>Runs <paramref name="write" /> (writes to the ViewModels) without their notifications coming back here.</summary>
     private void Write(Action write)
     {
         _writing++;
@@ -257,9 +257,9 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     }
 
     /// <summary>
-    ///     Comme <see cref="Write" />, pour la réécriture des changes appliqués par la vue : un ViewModel qui notifie pendant
-    ///     ce temps est relu ensuite, car il a pu ajuster ou refuser la valeur (setter qui borne, node verrouillé…). La vue
-    ///     suit alors le ViewModel. Un ViewModel qui accepte donne le même record : rien n'est renvoyé à la vue.
+    ///     Like <see cref="Write" />, for writing back the changes applied by the view: a ViewModel that notifies during
+    ///     that time is re-read afterwards, because it may have adjusted or refused the value (a setter that clamps, a locked
+    ///     node…). The view then follows the ViewModel. A ViewModel that accepts gives the same record: nothing is sent back to the view.
     /// </summary>
     private protected void WriteBackAndRead(Action write)
     {
@@ -292,8 +292,8 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     }
 
     /// <summary>
-    ///     Écrit dans un ViewModel les propriétés mappées d'un record. <paramref name="everything" /> faux (élément ajouté par
-    ///     la vue) : les réglages restés à leur valeur par défaut ne sont pas écrits, pour ne pas écraser ceux du ViewModel.
+    ///     Writes the mapped properties of a record to a ViewModel. With <paramref name="everything" /> false (element added by
+    ///     the view): the settings left at their default value are not written, so as not to overwrite those of the ViewModel.
     /// </summary>
     private protected void Align(object model, T item, bool everything)
     {
@@ -303,14 +303,14 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
                 Reflect.Set(model, binding.Path, binding.Value(item));
     }
 
-    /// <summary>Remplacement d'un record (<c>UpdateNode</c>, reconnexion, annulation) : toutes les propriétés, données comprises.</summary>
+    /// <summary>Replacement of a record (<c>UpdateNode</c>, reconnection, undo): all properties, data included.</summary>
     private protected void Replace(object model, T item)
     {
         Align(model, item, everything: true);
         if (_dataPath != null) Reflect.Set(model, _dataPath, DataOf(item));
     }
 
-    /// <summary>Retire ces ViewModels de la collection source (si elle est modifiable), puis resynchronise une seule fois.</summary>
+    /// <summary>Removes these ViewModels from the source collection (if it is modifiable), then resynchronizes once.</summary>
     private protected void RemoveModels(IEnumerable<string> ids)
     {
         if (_source is not IList { IsReadOnly: false, IsFixedSize: false } list) return;
@@ -329,7 +329,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         if (any) Rebuild();
     }
 
-    /// <summary>Remplace tout le contenu de la source (chargement d'un graphe) par les ViewModels de <paramref name="create" />.</summary>
+    /// <summary>Replaces the whole content of the source (loading a graph) with the ViewModels created by <paramref name="create" />.</summary>
     private protected void ReplaceAll(IEnumerable<T> items, Func<T, object?> create)
     {
         if (_source is not IList { IsReadOnly: false, IsFixedSize: false } list) return;
@@ -348,8 +348,8 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     }
 
     /// <summary>
-    ///     Ajoute à la source le ViewModel d'un élément apparu côté vue : celui qu'elle avait retiré (Undo), sinon
-    ///     <paramref name="create" /> (la fabrique).
+    ///     Adds to the source the ViewModel of an element that appeared on the view side: the one it had removed (Undo), otherwise
+    ///     the result of <paramref name="create" /> (the factory).
     /// </summary>
     private protected void AddModel(T item, Func<object?> create)
     {
@@ -366,17 +366,17 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     }
 }
 
-/// <summary>Adaptateur des nodes : <see cref="NodeMappingBase" /> dans les deux sens.</summary>
+/// <summary>Adapter for nodes: <see cref="NodeMappingBase" /> in both directions.</summary>
 public sealed class NodeSourceAdapter : SourceAdapter<Node>
 {
     private readonly Func<Func<Node, object?>?> _factory;
     private readonly NodeMappingBase _mapping;
 
-    /// <param name="source">La collection de ViewModels.</param>
-    /// <param name="mapping">Les noms de leurs propriétés.</param>
-    /// <param name="current">Les nodes affichés par la vue.</param>
-    /// <param name="push">Remplace les nodes de la vue.</param>
-    /// <param name="factory">La fabrique de ViewModels de la vue, ou <c>null</c>.</param>
+    /// <param name="source">The collection of ViewModels.</param>
+    /// <param name="mapping">The names of their properties.</param>
+    /// <param name="current">The nodes displayed by the view.</param>
+    /// <param name="push">Replaces the nodes of the view.</param>
+    /// <param name="factory">The ViewModel factory of the view, or <c>null</c>.</param>
     public NodeSourceAdapter(IEnumerable source, NodeMappingBase mapping, Func<IReadOnlyList<Node>> current,
         Action<IReadOnlyList<Node>> push, Func<Func<Node, object?>?> factory) : base(source, current, push)
     {
@@ -394,7 +394,7 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
     private protected override Node WithData(Node item, object? data) => item with { Data = data };
     private protected override object? DefaultData(object model, Node previous) => model;
 
-    /// <summary>Reporte dans les ViewModels ce que la vue vient d'appliquer.</summary>
+    /// <summary>Writes back to the ViewModels what the view has just applied.</summary>
     public void WriteBack(IReadOnlyList<NodeChange> changes)
     {
         List<string>? removed = null;
@@ -438,30 +438,30 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
         foreach (var node in added) AddModel(node, () => _factory()?.Invoke(node));
     }
 
-    /// <summary>Remplace tous les ViewModels par ceux que la fabrique crée pour ces nodes.</summary>
+    /// <summary>Replaces all ViewModels with those the factory creates for these nodes.</summary>
     public void Load(IReadOnlyList<Node> nodes)
     {
         if (_factory() is not { } factory)
-            throw new InvalidOperationException("Charger un graphe dans NodesSource demande une NodeFactory.");
+            throw new InvalidOperationException("Loading a graph into NodesSource requires a NodeFactory.");
         ReplaceAll(nodes, n => factory(n));
     }
 
-    /// <summary>Les changes qui font passer <paramref name="from" /> à <paramref name="to" /> (restauration d'un état d'Undo/Redo).</summary>
+    /// <summary>The changes that turn <paramref name="from" /> into <paramref name="to" /> (restoring an Undo/Redo state).</summary>
     public static List<NodeChange> Diff(IReadOnlyList<Node> from, IReadOnlyList<Node> to) =>
         Changesets.Walk<Node, NodeChange>(from, to, ById(from, n => n.Id), n => n.Id, id => new NodeRemoveChange(id),
             n => new NodeAddChange(n), Changed);
 
-    // Une modification est détaillée autant que possible : un ViewModel ne reçoit que les propriétés concernées.
+    // A modification is detailed as far as possible: a ViewModel only receives the properties concerned.
     private static void Changed(Node o, Node n, List<NodeChange> changes)
     {
         var resized = o.FixedWidth != n.FixedWidth || o.FixedHeight != n.FixedHeight;
-        // Ce qui diffère en dehors de la position, de la sélection, de la taille et des états de la vue.
+        // What differs outside of position, selection, size and the view's states.
         var others = o with
         {
             Position = n.Position, Selected = n.Selected, FixedWidth = n.FixedWidth, FixedHeight = n.FixedHeight,
             Width = n.Width, Height = n.Height, Dragging = n.Dragging, Resizing = n.Resizing
         } != n;
-        // Une taille redevenue automatique ne s'exprime pas par un redimensionnement.
+        // A size that became automatic again is not expressed by a resize.
         if (others || (resized && (n.FixedWidth == null || n.FixedHeight == null)))
         {
             changes.Add(new NodeReplaceChange(n.Id, n));
@@ -474,7 +474,7 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
     }
 }
 
-/// <summary>Adaptateur des edges : <see cref="EdgeMappingBase" /> dans les deux sens.</summary>
+/// <summary>Adapter for edges: <see cref="EdgeMappingBase" /> in both directions.</summary>
 public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
 {
     private readonly Func<Func<Edge, object?>?> _factory;
@@ -498,7 +498,7 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
     private protected override Edge WithData(Edge item, object? data) => item with { Data = data };
     private protected override object? DefaultData(object model, Edge previous) => previous.Data;
 
-    /// <summary>Reporte dans les ViewModels ce que la vue vient d'appliquer.</summary>
+    /// <summary>Writes back to the ViewModels what the view has just applied.</summary>
     public void WriteBack(IReadOnlyList<EdgeChange> changes)
     {
         List<string>? removed = null;
@@ -528,11 +528,11 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
         foreach (var edge in added) AddModel(edge, () => _factory()?.Invoke(edge));
     }
 
-    /// <summary>Remplace tous les ViewModels par ceux que la fabrique crée pour ces edges.</summary>
+    /// <summary>Replaces all ViewModels with those the factory creates for these edges.</summary>
     public void Load(IReadOnlyList<Edge> edges)
     {
         if (_factory() is not { } factory)
-            throw new InvalidOperationException("Charger un graphe dans EdgesSource demande une EdgeFactory.");
+            throw new InvalidOperationException("Loading a graph into EdgesSource requires an EdgeFactory.");
         ReplaceAll(edges, e => factory(e));
     }
 

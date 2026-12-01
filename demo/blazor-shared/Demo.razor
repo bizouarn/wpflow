@@ -1,5 +1,5 @@
-@* Démo Wpflow.Blazor : nodes par défaut et à modèle (redimensionnable, pivotant, barre d'outils), edges animés avec flèches et labels,
-   minimap, contrôles, historique, presse-papier, export, thème sombre. *@
+@* Wpflow.Blazor demo: default and template nodes (resizable, rotating, toolbar), animated edges with arrows and labels,
+   minimap, controls, history, clipboard, export, dark theme. *@
 
 <div class="demo">
     <FlowView @ref="_flow" @bind-Nodes="_nodes" @bind-Edges="_edges" Dark="_dark" NodeTemplates="_templates"
@@ -10,17 +10,17 @@
                 <button @onclick="() => _dark = !_dark">@(_dark ? "Clair" : "Sombre")</button>
                 <button @onclick="() => _snap = !_snap" aria-pressed="@_snap">Grille @(_snap ? "on" : "off")</button>
                 <button @onclick="() => _flow!.Undo()" disabled="@(_flow?.CanUndo != true)">Annuler</button>
-                <button @onclick="() => _flow!.Redo()" disabled="@(_flow?.CanRedo != true)">Rétablir</button>
+                <button @onclick="() => _flow!.Redo()" disabled="@(_flow?.CanRedo != true)">Redo</button>
                 <button @onclick="() => _flow!.Copy()">Copier</button>
                 <button @onclick="() => _flow!.Paste()">Coller</button>
                 <button @onclick="Layout">Disposer</button>
                 <button @onclick="Png">PNG</button>
-                <span>@(_last ?? "Glissez, tirez depuis un handle, Maj + glisser pour sélectionner, Suppr, Ctrl+Z / Ctrl+C / Ctrl+V.")</span>
-                @* À part : le double-clic est suivi du second clic, qui remplace le message précédent. *@
+                <span>@(_last ?? "Drag, pull from a handle, Shift + drag to select, Delete, Ctrl+Z / Ctrl+C / Ctrl+V.")</span>
+                @* Separate: the double-click is followed by the second click, which replaces the previous message. *@
                 <span class="demo-double">@_double</span>
             </FlowPanel>
             <SelectionToolbar>
-                <button @onclick="() => _flow!.DeleteSelected()">Supprimer la sélection</button>
+                <button @onclick="() => _flow!.DeleteSelected()">Delete selection</button>
             </SelectionToolbar>
             <FlowMiniMap />
             <FlowControls />
@@ -38,12 +38,12 @@
 
     private IReadOnlyList<Node> _nodes =
     [
-        new Node("1", new XYPosition(0, 0), "input", "Entrée"),
+        new Node("1", new XYPosition(0, 0), "input", "Input"),
         new Node("2", new XYPosition(-200, 120), "default", "Traitement A"),
         new Node("3", new XYPosition(200, 120), "default", "Traitement B"),
         new Node("s", new XYPosition(-60, 260), "slider", 40),
         new Node("r", new XYPosition(260, 280), "resizable", "Redimensionnable"),
-        new Node("g", new XYPosition(-340, 300), "grip", "Poignée", DragHandle: ".grip"),
+        new Node("g", new XYPosition(-340, 300), "grip", "Grip", DragHandle: ".grip"),
         new Node("4", new XYPosition(0, 420), "output", "Sortie")
     ];
 
@@ -69,8 +69,8 @@
                 <FlowHandle Type="HandleType.Source" Position="Position.Right" />
             </div>,
             ["grip"] = n => @<div class="demo-grip-node">
-                <div class="grip">⠿ glisser ici</div>
-                <div class="body">@n.Data (le corps ne déplace pas)</div>
+                <div class="grip">⠿ drag here</div>
+                <div class="body">@n.Data (the body does not move it)</div>
                 <FlowHandle Type="HandleType.Source" Position="Position.Right" />
             </div>,
             ["resizable"] = n => @<div class="demo-resizable">
@@ -84,15 +84,15 @@
     }
 
     private void OnDbl(NodeEventArgs e) =>
-        _double = $"double-clic sur {e.Node.Id}" + (e.TargetData.TryGetValue("column", out var column) ? $" ({column})" : "");
+        _double = $"double-click on {e.Node.Id}" + (e.TargetData.TryGetValue("column", out var column) ? $" ({column})" : "");
 
     private Task Png() => _flow!.SaveImage("graphe.png");
 
     private void OnConn(Connection c) => _last = $"connexion {c.Source} → {c.Target}";
 
-    private void OnClick(NodeEventArgs e) => _last = $"clic sur {e.Node.Id}";
+    private void OnClick(NodeEventArgs e) => _last = $"click on {e.Node.Id}";
 
-    private void OnSelection(SelectionChangeArgs s) => _last = $"{s.Nodes.Count} node(s) et {s.Edges.Count} edge(s) sélectionnés";
+    private void OnSelection(SelectionChangeArgs s) => _last = $"{s.Nodes.Count} node(s) and {s.Edges.Count} edge(s) selected";
 
     private void SetValue(string id, object? value) =>
         _nodes = _nodes.Select(n => n.Id == id ? n with { Data = int.TryParse(value?.ToString(), out var v) ? v : n.Data } : n).ToList();

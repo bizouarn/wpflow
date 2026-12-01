@@ -7,16 +7,16 @@ using Wpflow.Core;
 namespace Wpflow.Blazor.Tests;
 
 /// <summary>
-///     La boucle qui (dé)branche l'observation de taille des nodes attend le pont JS à chaque node. Pendant cette attente un
-///     rendu peut ajouter ou retirer des nodes : la boucle doit travailler sur une copie, sans lever d'exception.
+///     The loop that (un)hooks the size observation of the nodes waits for the JS bridge at each node. During this wait a
+///     render can add or remove nodes: the loop must work on a copy, without raising an exception.
 /// </summary>
 public sealed class ObserveNodesTests : FlowViewTestContext
 {
     private static readonly Node C = new("c", new XYPosition(600, 0), Data: "C");
 
     /// <summary>
-    ///     Retient les appels <c>observeNode</c> jusqu'à <see cref="Release" />, comme un aller-retour JS réel. Enveloppe le pont
-    ///     de test ; les autres appels passent sans changement.
+    ///     Holds the <c>observeNode</c> calls until <see cref="Release" />, like a real JS round trip. Wraps the bridge
+    ///     of the test; the other calls pass unchanged.
     /// </summary>
     private sealed class GatedJSRuntime(IJSRuntime inner, Gate gate) : IJSRuntime
     {
@@ -49,7 +49,7 @@ public sealed class ObserveNodesTests : FlowViewTestContext
         public void Release() => _tcs.TrySetResult();
     }
 
-    /// <summary>Garde les erreurs que Blazor journalise : une exception dans OnAfterRenderAsync n'est pas relancée au test.</summary>
+    /// <summary>Keeps the errors that Blazor logs: an exception in OnAfterRenderAsync is not rethrown to the test.</summary>
     private sealed class ErrorLog : ILoggerProvider, ILogger
     {
         public List<Exception> Errors { get; } = [];
@@ -80,7 +80,7 @@ public sealed class ObserveNodesTests : FlowViewTestContext
             .Add(f => f.Edges, (IReadOnlyList<Edge>)[])
             .Add(f => f.FitViewOnInit, false));
 
-        // L'observation de "a" attend : un rendu remplace le contenu de _renderedIds par a, b et c.
+        // The observation of "a" waits: a render replaces the content of _renderedIds with a, b and c.
         cut.Render(p => p.Add(f => f.Nodes, (IReadOnlyList<Node>)[A, B, C]));
         gate.Release();
         await Task.Delay(200);

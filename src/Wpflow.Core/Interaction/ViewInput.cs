@@ -1,12 +1,12 @@
 namespace Wpflow.Core;
 
-/// <summary>Défilement automatique du viewport quand le pointeur s'approche d'un bord pendant un geste.</summary>
+/// <summary>Automatic viewport scrolling when the pointer gets close to an edge during a gesture.</summary>
 public static class AutoPan
 {
-    /// <summary>Distance au bord (pixels) à partir de laquelle la vue défile.</summary>
+    /// <summary>Distance from the edge (pixels) from which the view scrolls.</summary>
     public const double Edge = 40;
 
-    /// <summary>Défilement (en pixels, signe du déplacement du <b>contenu</b>) pour une position de pointeur donnée.</summary>
+    /// <summary>Scroll amount (in pixels, sign of the <b>content</b> movement) for a given pointer position.</summary>
     public static (double X, double Y) Delta(double x, double y, double width, double height, double speed)
     {
         double Axis(double p, double size)
@@ -27,16 +27,16 @@ public enum WheelKind
     Pan
 }
 
-/// <summary>Ce que fait un cran de molette : zoom (facteur), défilement (pixels) ou rien ; <see cref="Handled" /> = la page ne défile pas.</summary>
+/// <summary>What a wheel notch does: zoom (factor), scroll (pixels) or nothing; <see cref="Handled" /> = the page does not scroll.</summary>
 public readonly record struct WheelResult(WheelKind Kind, double ZoomFactor, double PanX, double PanY, bool Handled);
 
-/// <summary>Interprétation de la molette (<c>zoomOnScroll</c>, <c>panOnScroll</c>, touche d'activation du zoom).</summary>
+/// <summary>Interpretation of the wheel (<c>zoomOnScroll</c>, <c>panOnScroll</c>, zoom activation key).</summary>
 public static class WheelInput
 {
     /// <summary>
-    ///     <paramref name="deltaY" /> et <paramref name="deltaX" /> sont positifs quand la molette défile vers le bas / la droite
-    ///     (convention du navigateur ; en WPF, passer <c>-e.Delta</c>). <paramref name="pinch" /> : geste de pincement du pavé tactile
-    ///     (Ctrl + molette dans un navigateur), plus sensible.
+    ///     <paramref name="deltaY" /> and <paramref name="deltaX" /> are positive when the wheel scrolls down / right
+    ///     (browser convention; in WPF, pass <c>-e.Delta</c>). <paramref name="pinch" />: pinch gesture of the touchpad
+    ///     (Ctrl + wheel in a browser), more sensitive.
     /// </summary>
     public static WheelResult Resolve(double deltaX, double deltaY, bool zoomKeyHeld, bool shift, bool zoomOnScroll, bool panOnScroll,
         double panOnScrollSpeed, PanOnScrollMode panMode, bool preventScrolling, bool pinch = false)
@@ -45,7 +45,7 @@ public static class WheelInput
         {
             var stepY = -deltaY * panOnScrollSpeed;
             var stepX = -deltaX * panOnScrollSpeed;
-            // Maj + molette : défilement horizontal, comme dans la plupart des applications.
+            // Shift + wheel: horizontal scrolling, as in most applications.
             var horizontal = panMode == PanOnScrollMode.Horizontal || (panMode == PanOnScrollMode.Free && shift);
             var (dx, dy) = horizontal ? (stepY != 0 ? stepY : stepX, 0.0) : (stepX, stepY);
             if (panMode == PanOnScrollMode.Vertical) dx = 0;
@@ -58,10 +58,10 @@ public static class WheelInput
     }
 }
 
-/// <summary>Cadrage (<c>fitView</c>) : calcul du viewport pour un ensemble de nodes mesurés.</summary>
+/// <summary>Fitting (<c>fitView</c>): computes the viewport for a set of measured nodes.</summary>
 public static class ViewFitting
 {
-    /// <summary>Le viewport qui cadre les nodes demandés, ou <c>null</c> si la zone est vide ou aucun node n'est mesuré.</summary>
+    /// <summary>The viewport that fits the requested nodes, or <c>null</c> if the area is empty or no node is measured.</summary>
     public static Viewport? Compute(IEnumerable<Node> nodes, double width, double height, double minZoom, double maxZoom,
         double defaultPadding, FitViewOptions? options = null)
     {
@@ -74,34 +74,34 @@ public static class ViewFitting
     }
 }
 
-/// <summary>Virtualisation : zones de création des éléments autour de la vue.</summary>
+/// <summary>Virtualization: creation zones of the elements around the view.</summary>
 public static class Virtualization
 {
-    /// <summary>Affichés : la vue + 300 px (on mesure un peu avant l'entrée).</summary>
+    /// <summary>Shown: the view + 300 px (we measure a little before entry).</summary>
     public const double ShowMargin = 300;
 
-    /// <summary>Gardés : + 900 px, pour ne pas recréer un node à chaque va-et-vient du pan.</summary>
+    /// <summary>Kept: + 900 px, so as not to recreate a node on every back-and-forth of the pan.</summary>
     public const double KeepMargin = 900;
 
     public static (Rect Show, Rect Keep) Zones(Rect view, double zoom) => (Inflate(view, ShowMargin / zoom), Inflate(view, KeepMargin / zoom));
 
     public static Rect Inflate(Rect r, double m) => new(r.X - m, r.Y - m, r.Width + 2 * m, r.Height + 2 * m);
 
-    /// <summary>Taille supposée d'un node jamais mesuré, pour décider s'il faut le créer.</summary>
+    /// <summary>Assumed size of a node never measured, to decide whether it must be created.</summary>
     public static Rect AssumedRect(Node n, XYPosition? position = null) =>
         new((position ?? n.Position).X, (position ?? n.Position).Y, n.Width ?? n.InitialWidth ?? 200, n.Height ?? n.InitialHeight ?? 100);
 
-    /// <summary>Le node avec sa taille initiale annoncée (<c>initialWidth</c>/<c>initialHeight</c>) tant qu'il n'est pas mesuré.</summary>
+    /// <summary>The node with its announced initial size (<c>initialWidth</c>/<c>initialHeight</c>) as long as it is not measured.</summary>
     public static Node WithInitialSize(Node n) =>
         n.Rect == null && n.InitialWidth is { } w && n.InitialHeight is { } h ? n with { Width = w, Height = h } : n;
 }
 
-/// <summary>Cadrage de la minimap : la zone du flow affichée, au ratio de la minimap, avec une marge.</summary>
+/// <summary>Minimap framing: the displayed flow area, at the minimap's ratio, with a margin.</summary>
 public static class MiniMapMath
 {
     public readonly record struct Layout(double X, double Y, double Width, double Height, double Padding, double Scale);
 
-    /// <summary>Même logique que xyflow : le contenu (nodes ∪ zone visible) est centré et cadré en conservant le ratio de la minimap.</summary>
+    /// <summary>Same logic as xyflow: the content (nodes ∪ visible area) is centered and framed, keeping the minimap's ratio.</summary>
     public static Layout Compute(Rect? nodesBounds, Rect visible, double width, double height)
     {
         var bounds = nodesBounds is { } nb ? Rect.Union(nb, visible) : visible;

@@ -2,7 +2,7 @@ namespace Scenarios.Blazor;
 
 internal static class DictionaryExtensions
 {
-    /// <summary>Le dictionnaire, complété de <paramref name="more" /> si <paramref name="condition" />.</summary>
+    /// <summary>The dictionary, completed with <paramref name="more" /> if <paramref name="condition" />.</summary>
     public static Dictionary<string, object> With(this Dictionary<string, object> values, bool condition,
         Func<Dictionary<string, object>> more)
     {

@@ -7,7 +7,7 @@ using Xunit.Abstractions;
 
 namespace Wpflow.Blazor.Tests;
 
-/// <summary>Mesure du coût d'un rendu après un déplacement dans un grand graphe (affiché, jamais en échec).</summary>
+/// <summary>Measures the cost of a render after a movement in a large graph (displayed, never failing).</summary>
 public sealed class PerfTests : FlowViewTestContext
 {
     private readonly ITestOutputHelper _output;
@@ -35,15 +35,15 @@ public sealed class PerfTests : FlowViewTestContext
         for (var i = 1; i <= 20; i++)
             {
             await cut.InvokeAsync(() => cut.Instance.ApplyNodeChanges([new NodePositionChange("n10", new XYPosition(i, i))]));
-            cut.Render(p => p.Add(f => f.Nodes, current)); // le parent re-rend avec les nouveaux nodes
+            cut.Render(p => p.Add(f => f.Nodes, current)); // the parent renders again with the new nodes
         }
         sw.Stop();
-        _output.WriteLine($"{count} nodes, {count - 1} edges : {sw.ElapsedMilliseconds / 20.0:F1} ms par déplacement de node");
+        _output.WriteLine($"{count} nodes, {count - 1} edges: {sw.ElapsedMilliseconds / 20.0:F1} ms per node move");
 
         sw.Restart();
         for (var i = 1; i <= 20; i++)
             await cut.InvokeAsync(() => cut.Instance.SetViewport(new Viewport(i, i, 1)));
         sw.Stop();
-        _output.WriteLine($"{count} nodes : {sw.ElapsedMilliseconds / 20.0:F1} ms par pas de pan");
+        _output.WriteLine($"{count} nodes: {sw.ElapsedMilliseconds / 20.0:F1} ms per pan step");
     }
 }

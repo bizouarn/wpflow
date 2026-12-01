@@ -11,7 +11,7 @@
              @onpointerdown="e => Down(e, view)" @onpointerdown:stopPropagation
              @onpointermove="DragHandler(view)" @onpointerup="Up" @onpointerleave="Up"
              @onwheel="e => Wheel(e)" @onwheel:stopPropagation>
-            @* Les rectangles sont en coordonnées flow : un pan ne change que le cadre et le voile. *@
+            @* The rectangles are in flow coordinates: a pan only changes the frame and the veil. *@
             <FlowLayer Revision="NodesRevision(scale)">
                 @foreach (var (node, r) in Flow.MiniMapNodes())
                 {
@@ -40,26 +40,26 @@
     [Parameter] public int Height { get; set; } = 150;
     [Parameter] public PanelPosition PanelPosition { get; set; } = PanelPosition.BottomRight;
 
-    /// <summary>Couleur d'un node (<c>nodeColor</c>) ; <c>null</c> = thème.</summary>
+    /// <summary>Color of a node (<c>nodeColor</c>); <c>null</c> = theme.</summary>
     [Parameter] public Func<Node, string?>? NodeColor { get; set; }
 
     [Parameter] public Func<Node, string?>? NodeStrokeColor { get; set; }
     [Parameter] public double NodeStrokeWidth { get; set; } = 2;
     [Parameter] public double NodeBorderRadius { get; set; } = 3;
 
-    /// <summary>Voile hors de la vue ; <c>null</c> = thème.</summary>
+    /// <summary>Veil outside the view; <c>null</c> = theme.</summary>
     [Parameter] public string? MaskColor { get; set; }
 
-    /// <summary>Glisser dans la minimap recentre la vue (<c>pannable</c>).</summary>
+    /// <summary>Dragging in the minimap re-centers the view (<c>pannable</c>).</summary>
     [Parameter] public bool Pannable { get; set; } = true;
 
-    /// <summary>La molette sur la minimap zoome (<c>zoomable</c>).</summary>
+    /// <summary>The wheel over the minimap zooms (<c>zoomable</c>).</summary>
     [Parameter] public bool Zoomable { get; set; }
 
     [Parameter] public bool InversePan { get; set; }
     [Parameter] public double ZoomStep { get; set; } = 10;
 
-    /// <summary>Clic sur un node de la minimap (<c>onNodeClick</c>).</summary>
+    /// <summary>Click on a node of the minimap (<c>onNodeClick</c>).</summary>
     [Parameter] public EventCallback<Node> OnNodeClick { get; set; }
 
     [Parameter] public string? Class { get; set; }
@@ -71,8 +71,8 @@
     private (int Nodes, int Scale, object?, object?, double, double, bool) _drawn;
     private int _revision;
 
-    // Change quand les rectangles sont à refaire : les nodes ont changé, ou un réglage d'ici. Ni un mouvement de vue ni la
-    // virtualisation ne les concernent. L'échelle, qui ne fixe que les arrondis et les traits, compte par paliers d'environ 10 %.
+    // Changes when the rectangles must be redone: the nodes changed, or a setting from here. Neither a movement of the view nor the
+    // virtualization concern them. The scale, which only sets the roundings and strokes, counts in steps of about 10%.
     private int NodesRevision(double scale)
     {
         var state = (Flow!.NodesVersion, (int)Math.Round(Math.Log(Math.Max(scale, 1e-6)) * 10), (object?)NodeColor,
@@ -88,7 +88,7 @@
 
     public void Dispose() => _following?.Dispose();
 
-    // Les coordonnées d'un clic sont relatives à l'élément cible : on les ramène à la minimap grâce à son origine mesurée.
+    // The coordinates of a click are relative to the target element: they are brought back to the minimap thanks to its measured origin.
     private XYPosition ToFlow(PointerEventArgs e, Rect view)
     {
         var d = Flow!.Unscale(e.ClientX - _origin.X, e.ClientY - _origin.Y);
@@ -109,7 +109,7 @@
 
     private void Up() => _down = false;
 
-    // Sans écoute, aucun gestionnaire : chaque dessin en renouvellerait un par rectangle dans le navigateur.
+    // Without a listener, no handler: each drawing would renew one per rectangle in the browser.
     private EventCallback<PointerEventArgs> PressHandler(Node n) =>
         OnNodeClick.HasDelegate ? EventCallback.Factory.Create<PointerEventArgs>(this, e => NodeDown(n, e)) : default;
 
@@ -121,7 +121,7 @@
     private async Task Wheel(WheelEventArgs e)
     {
         if (!Zoomable || Flow == null) return;
-        var pixels = e.DeltaY * (e.DeltaMode == 1 ? 20 : 1); // lignes -> pixels, comme sur la surface
+        var pixels = e.DeltaY * (e.DeltaMode == 1 ? 20 : 1); // lines -> pixels, as on the surface
         await Flow.ZoomBy(ViewLogic.MiniMapZoomFactor(pixels, ZoomStep));
     }
 }

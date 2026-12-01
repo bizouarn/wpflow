@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-  <!-- Modèles et règles métier de l'éditeur de schéma témoin, communs aux scénarios WPF et Blazor (ROADMAP-TESTS, lot 2). -->
+  <!-- Models and business rules of the reference schema editor, shared by the WPF and Blazor scenarios (ROADMAP-TESTS, batch 2). -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>

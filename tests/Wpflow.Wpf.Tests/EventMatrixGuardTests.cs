@@ -7,13 +7,13 @@ using BlazorView = Wpflow.Blazor.FlowView;
 namespace Wpflow.Wpf.Tests;
 
 /// <summary>
-///     Garde de la matrice des évènements et des gestes (ROADMAP-TESTS, lot 3) : tout évènement public des deux
-///     bibliothèques est inscrit dans <see cref="EventCatalog" />, et tout évènement inscrit est attendu par au moins un
-///     geste de <see cref="GestureMatrix" />, joué avec de vraies entrées par les deux applications témoins.
+///     Guard of the matrix of events and gestures (ROADMAP-TESTS, batch 3): every public event of both
+///     libraries is listed in <see cref="EventCatalog" />, and every listed event is expected by at least one
+///     gesture of <see cref="GestureMatrix" />, played with real inputs by the two reference applications.
 /// </summary>
 public class EventMatrixGuardTests
 {
-    /// <summary>Les <c>XChanged</c> sont des liaisons bidirectionnelles : elles disent un état, pas un évènement.</summary>
+    /// <summary>The <c>XChanged</c> are two-way bindings: they state a state, not an event.</summary>
     private static readonly HashSet<string> TwoWayBindings =
     [
         "FlowView.NodesChanged", "FlowView.EdgesChanged", "FlowView.ViewportChanged", "FlowView.IsLockedChanged",
@@ -38,8 +38,8 @@ public class EventMatrixGuardTests
     private static void Compare(IEnumerable<string> real, IEnumerable<string> listed)
     {
         var (a, b) = (real.ToHashSet(), listed.ToHashSet());
-        var problems = a.Except(b).Select(x => "absent du catalogue : " + x)
-            .Concat(b.Except(a).Select(x => "dans le catalogue mais introuvable : " + x)).Order().ToList();
+        var problems = a.Except(b).Select(x => "missing from the catalog: " + x)
+            .Concat(b.Except(a).Select(x => "in the catalog but not found: " + x)).Order().ToList();
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }
 
@@ -50,15 +50,15 @@ public class EventMatrixGuardTests
     public void Every_blazor_callback_is_in_the_catalog() => Compare(BlazorCallbacks(), EventCatalog.All.SelectMany(e => e.Blazor));
 
     /// <summary>
-    ///     Dans l'autre sens que <see cref="EventCommandTests" /> : toute commande publique suit un évènement, donc la matrice,
-    ///     ou remplace une action de la vue et figure ici avec le test qui la couvre.
+    ///     The other way round from <see cref="EventCommandTests" />: every public command follows an event, so the matrix,
+    ///     or replaces an action of the view and appears here with the test that covers it.
     /// </summary>
     [Fact]
     public void Every_wpf_command_follows_an_event_or_is_listed()
     {
         var replacing = new HashSet<string>
         {
-            "FlowView.NodesDeleteCommand", // éditeur de schéma témoin en MVVM, à la vraie souris et au clavier
+            "FlowView.NodesDeleteCommand", // reference schema editor in MVVM, with the real mouse and keyboard
             "FlowView.EdgesDeleteCommand"
         };
         var followers = EventCommandTests.Notified.Values.Concat(EventCommandTests.Dedicated.Values)
@@ -71,7 +71,7 @@ public class EventMatrixGuardTests
             .Where(name => !followers.Contains(name) && !replacing.Contains(name))
             .Order().ToList();
 
-        Assert.True(unknown.Count == 0, "commandes sans évènement ni couverture : " + string.Join(", ", unknown));
+        Assert.True(unknown.Count == 0, "commands without event or coverage: " + string.Join(", ", unknown));
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class EventMatrixGuardTests
         {
             var expected = GestureMatrix.All.SelectMany(g => g.ExpectedFor(blazor)).Select(x => x.Split(' ')[0]).ToHashSet();
             var missing = EventCatalog.All.Select(e => e.Name).Where(name => !expected.Contains(name)).ToList();
-            Assert.True(missing.Count == 0, $"sans geste ({(blazor ? "Blazor" : "WPF")}) : " + string.Join(", ", missing));
+            Assert.True(missing.Count == 0, $"without gesture ({(blazor ? "Blazor" : "WPF")}): " + string.Join(", ", missing));
         }
     }
 
@@ -94,7 +94,7 @@ public class EventMatrixGuardTests
         {
             var used = g.Expected.Concat(g.Blazor ?? []).Select(x => x.Split(' ')[0]).Concat(g.Also).Concat(g.Only);
             Assert.All(used, name => Assert.Contains(name, names));
-            Assert.True(g.Blazor == null || !string.IsNullOrWhiteSpace(g.Why), g.Name + " : écart sans raison");
+            Assert.True(g.Blazor == null || !string.IsNullOrWhiteSpace(g.Why), g.Name + ": difference without a reason");
         }
     }
 

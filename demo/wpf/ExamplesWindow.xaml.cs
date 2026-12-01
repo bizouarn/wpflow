@@ -9,7 +9,7 @@ using Wpflow.Wpf;
 
 namespace demo;
 
-/// <summary>Petite commande réutilisable pour les boutons des nodes.</summary>
+/// <summary>Small reusable command for the node buttons.</summary>
 public sealed class RelayCommand(Action execute) : ICommand
 {
     public event EventHandler? CanExecuteChanged
@@ -22,7 +22,7 @@ public sealed class RelayCommand(Action execute) : ICommand
     public void Execute(object? parameter) => execute();
 }
 
-/// <summary>Données d'un node « tool » : titre et commandes de sa barre d'outils.</summary>
+/// <summary>Data of a "tool" node: title and commands of its toolbar.</summary>
 public sealed class ToolNodeData
 {
     public string Title { get; init; } = "";
@@ -98,7 +98,7 @@ public partial class ExamplesWindow : Window
                 Animated: i == 0, MarkerEnd: i % 2 == 0 ? EdgeMarker.ArrowClosed : EdgeMarker.Arrow));
         }
 
-        // Handles latéraux : un edge qui part du bas pour arriver à gauche.
+        // Side handles: an edge that leaves from the bottom to arrive on the left.
         nodes.Add(new Node("a", new XYPosition(120, 460), "default", "Bottom to left"));
         nodes.Add(new Node("b", new XYPosition(380, 520), "output", "Target"));
         edges.Add(new Edge("e-ab", "a", "b", Type: "smoothstep"));
@@ -149,7 +149,7 @@ public partial class ExamplesWindow : Window
         return new Node(id, new XYPosition(x, y), "tool", data, FixedWidth: 200, FixedHeight: 90);
     }
 
-    // ---------- Palette (glisser-déposer) ----------
+    // ---------- Palette (drag and drop) ----------
 
     private void BuildPalette()
     {
@@ -190,7 +190,7 @@ public partial class ExamplesWindow : Window
     internal void OnAutoLayout(object? sender, RoutedEventArgs? e)
     {
         var positions = GraphLayout.LayeredLeftToRight(LayoutFlow.Nodes, LayoutFlow.Edges, 90, 30, 150, 40);
-        // Les edges partent du bas vers le haut : en disposition horizontale on passe par des "step" latéraux.
+        // The edges leave from the bottom to the top: in a horizontal layout we go through side "step" edges.
         LayoutFlow.Nodes = LayoutFlow.Nodes.Select(n => n with { Position = positions[n.Id] }).ToList();
         Dispatcher.BeginInvoke(() => LayoutFlow.FitView(), System.Windows.Threading.DispatcherPriority.Loaded);
     }
@@ -203,7 +203,7 @@ public partial class ExamplesWindow : Window
         Dispatcher.BeginInvoke(() => LayoutFlow.FitView(), System.Windows.Threading.DispatcherPriority.Loaded);
     }
 
-    // ---------- Options et JSON ----------
+    // ---------- Options and JSON ----------
 
     private void BuildOptions()
     {
@@ -234,7 +234,7 @@ public partial class ExamplesWindow : Window
         try
         {
             var graph = GraphSerializer.FromJson(JsonBox.Text);
-            // Data revient sous forme de JsonElement : on la remet en texte pour le node par défaut.
+            // Data comes back as a JsonElement: we put it back as text for the default node.
             OptionsFlow.Nodes = graph.Nodes
                 .Select(n => n with { Data = n.Data is System.Text.Json.JsonElement { ValueKind: System.Text.Json.JsonValueKind.String } j ? j.GetString() : n.Data })
                 .ToList();

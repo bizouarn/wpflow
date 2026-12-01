@@ -7,8 +7,8 @@ using Wpflow.Core;
 namespace Wpflow.Blazor.Tests;
 
 /// <summary>
-///     Tests de <see cref="FlowView" /> sans navigateur : le pont JS est simulé (mode souple) et les callbacks que JS
-///     appellerait (<c>OnMeasured</c>, <c>OnPointerMove</c>…) sont invoqués directement.
+///     Tests of <see cref="FlowView" /> without a browser: the JS bridge is simulated (soft mode) and the callbacks that JS
+///     would call (<c>OnMeasured</c>, <c>OnPointerMove</c>…) are invoked directly.
 /// </summary>
 public sealed class FlowViewTests : FlowViewTestContext
 {
@@ -27,7 +27,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render();
         Assert.Equal(2, h.Cut.FindAll(".wf-node").Count);
         Assert.Contains("A", h.Cut.Find("[data-node-id='a']").TextContent);
-        // default : handle cible en haut et source en bas
+        // default: target handle at the top and source at the bottom
         Assert.Single(h.Cut.FindAll("[data-node-id='a'] .wf-handle-top"));
         Assert.Single(h.Cut.FindAll("[data-node-id='a'] .wf-handle-bottom"));
     }
@@ -50,7 +50,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         await Measure(h);
         var path = h.Cut.Find(".wf-edge-path");
         Assert.StartsWith("M", path.GetAttribute("d"));
-        // du bord du handle source de a (50,44) au bord du handle cible de b (350,96)
+        // from the edge of the source handle of a (50,44) to the edge of the target handle of b (350,96)
         Assert.StartsWith("M50,44", path.GetAttribute("d"));
         Assert.EndsWith("350,96", path.GetAttribute("d"));
     }
@@ -82,7 +82,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var a = h.Nodes.Single(n => n.Id == "a");
         Assert.Equal(new XYPosition(30, 30), a.Position);
         Assert.False(a.Dragging);
-        Assert.True(a.Selected); // glisser sélectionne
+        Assert.True(a.Selected); // dragging selects
         Assert.Equal(new XYPosition(300, 100), h.Nodes.Single(n => n.Id == "b").Position);
     }
 
@@ -216,7 +216,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         await h.Cut.InvokeAsync(() => h.Flow.OnWheel(400, 300, 0, -100, false, false, false, 0));
         var zoomed = h.Flow.Viewport;
         Assert.True(zoomed.Zoom > 1);
-        // le point sous le curseur reste fixe
+        // the point under the cursor stays fixed
         Assert.Equal(400 - 400 * zoomed.Zoom, zoomed.X, 6);
         Assert.Equal(300 - 300 * zoomed.Zoom, zoomed.Y, 6);
 
@@ -232,7 +232,7 @@ public sealed class FlowViewTests : FlowViewTestContext
 
         await h.Cut.InvokeAsync(() => h.Flow.OnWheel(400, 300, 10, 20, false, false, false, 0));
 
-        Assert.Equal(Viewport.Identity, h.Flow.Viewport); // comme en WPF : sans zoom ni défilement à la molette, la vue ne bouge pas
+        Assert.Equal(Viewport.Identity, h.Flow.Viewport); // as in WPF: without zoom or wheel scrolling, the view does not move
     }
 
     [Fact]
@@ -244,7 +244,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         await h.Cut.InvokeAsync(() => h.Flow.FitView());
 
         var v = h.Flow.Viewport;
-        // les deux nodes (0..400 × 0..140) tiennent dans 800×600
+        // the two nodes (0..400 × 0..140) fit in 800×600
         foreach (var n in h.Nodes)
         {
             var left = n.Position.X * v.Zoom + v.X;
@@ -275,7 +275,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render(edges: []);
         await Measure(h);
 
-        // handle source de a (centre 50,40) vers le handle cible de b (centre 350,100)
+        // source handle of a (center 50,40) to the target handle of b (center 350,100)
         await Down(h.Cut.Find("[data-node-id='a'] .wf-handle-bottom"), 50, 40);
         await Move(h, 300, 90);
         await Move(h, 352, 102);
@@ -288,7 +288,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var edge = Assert.Single(h.Edges);
         Assert.Equal(("a", "b"), (edge.Source, edge.Target));
         Assert.Empty(h.Cut.FindAll(".wf-connection-line"));
-        Assert.Equal(new XYPosition(0, 0), h.Nodes.Single(n => n.Id == "a").Position); // le node n'a pas bougé
+        Assert.Equal(new XYPosition(0, 0), h.Nodes.Single(n => n.Id == "a").Position); // the node did not move
     }
 
     [Fact]
@@ -376,7 +376,7 @@ public sealed class FlowViewTests : FlowViewTestContext
     [Fact]
     public async Task Controlled_mode_connection_only_raises_OnConnect()
     {
-        // Comme en WPF : l'application crée l'edge dans OnConnect, la vue ne demande pas un second ajout.
+        // As in WPF: the application creates the edge in OnConnect, the view does not ask for a second addition.
         var requested = new List<EdgeChange>();
         var h = Render(edges: [], configure: p =>
         {
@@ -441,7 +441,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         await Measure(h);
 
         await Down(h.Cut.Find(".wf-flow"), -10, -10, shift: true);
-        await Move(h, 120, 60); // recouvre a (0..100 × 0..40) mais pas b
+        await Move(h, 120, 60); // covers a (0..100 × 0..40) but not b
         Assert.NotEmpty(h.Cut.FindAll(".wf-selection-box"));
         await Up(h, 120, 60);
 
@@ -525,7 +525,7 @@ public sealed class FlowViewTests : FlowViewTestContext
     {
         var h = Render(configure: p => p.Add(f => f.NodeTemplate, n => (RenderFragment)(b =>
         {
-            if (n.Id == "a") b.AddMarkupContent(0, "<span class='custom'>sur mesure</span>");
+            if (n.Id == "a") b.AddMarkupContent(0, "<span class='custom'>made to measure</span>");
             else
             {
                 b.OpenComponent<FlowDefaultNode>(1);
@@ -534,7 +534,7 @@ public sealed class FlowViewTests : FlowViewTestContext
             }
         })));
 
-        Assert.Equal("sur mesure", h.Cut.Find("[data-node-id='a'] .custom").TextContent);
+        Assert.Equal("made to measure", h.Cut.Find("[data-node-id='a'] .custom").TextContent);
         Assert.Empty(h.Cut.FindAll("[data-node-id='a'] .wf-node-default"));
         Assert.NotEmpty(h.Cut.FindAll("[data-node-id='b'] .wf-node-default"));
     }
@@ -545,12 +545,12 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render(configure: p => p.Add(f => f.ChildContent, (RenderFragment)(b => { b.OpenComponent<FlowControls>(0); b.CloseComponent(); })));
         await Measure(h);
 
-        h.Cut.Find("button[aria-label='Zoom avant']").Click();
+        h.Cut.Find("button[aria-label='Zoom in']").Click();
         Assert.True(h.Flow.Viewport.Zoom > 1);
-        h.Cut.Find("button[aria-label='Zoom arrière']").Click();
+        h.Cut.Find("button[aria-label='Zoom out']").Click();
         Assert.Equal(1, h.Flow.Viewport.Zoom, 6);
 
-        h.Cut.Find("button[aria-label='Cadrer la vue']").Click();
+        h.Cut.Find("button[aria-label='Fit view']").Click();
         Assert.NotEqual(Viewport.Identity, h.Flow.Viewport);
     }
 

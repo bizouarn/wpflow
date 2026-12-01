@@ -59,7 +59,7 @@ public class NodeTreeTests
     public void NodesBounds_use_absolute_positions()
     {
         var bounds = GraphUtils.GetNodesBounds(Tree);
-        // group (100,100,400,300) englobe child et grandchild ; alone n'est pas mesuré.
+        // group (100,100,400,300) encloses child and grandchild; alone is not measured.
         Assert.Equal(new Rect(100, 100, 400, 300), bounds);
     }
 }
@@ -137,7 +137,7 @@ public class EdgeVisibilityTests
     public void Edge_is_visible_when_its_bounding_box_overlaps_the_view()
     {
         var view = new Rect(0, 0, 100, 100);
-        Assert.True(GraphUtils.IsEdgeVisible(new Rect(-500, 10, 50, 50), new Rect(500, 20, 50, 50), view)); // traverse la vue
+        Assert.True(GraphUtils.IsEdgeVisible(new Rect(-500, 10, 50, 50), new Rect(500, 20, 50, 50), view)); // crosses the view
         Assert.False(GraphUtils.IsEdgeVisible(new Rect(200, 200, 50, 50), new Rect(400, 400, 50, 50), view));
     }
 
@@ -227,9 +227,9 @@ public class GraphLayoutTests
         Assert.Equal(0, pos["a"].X);
         Assert.Equal(200, pos["b"].X);
         Assert.Equal(pos["b"].X, pos["c"].X);
-        Assert.Equal(400, pos["d"].X); // d dépend de b (couche 1) donc couche 2, malgré a -> d
+        Assert.Equal(400, pos["d"].X); // d depends on b (layer 1) so layer 2, despite a -> d
         Assert.NotEqual(pos["b"].Y, pos["c"].Y);
-        Assert.Equal(60, Math.Abs(pos["b"].Y - pos["c"].Y)); // hauteur 40 + écart 20
+        Assert.Equal(60, Math.Abs(pos["b"].Y - pos["c"].Y)); // height 40 + gap 20
     }
 
     [Fact]

@@ -5,10 +5,10 @@ namespace Scenarios;
 
 public sealed record Column(string Name, string Type, bool IsKey = false);
 
-/// <summary>Une table : <c>Node.Data</c>. <paramref name="Rows" /> est mis à jour par une tâche de fond.</summary>
+/// <summary>A table: <c>Node.Data</c>. <paramref name="Rows" /> is updated by a background task.</summary>
 public sealed record Table(string Name, IReadOnlyList<Column> Columns, bool Collapsed = false, bool Locked = false, int Rows = 0);
 
-/// <summary>Une relation : <c>Edge.Data</c>. Le handle d'une extrémité porte le nom de la colonne.</summary>
+/// <summary>A relation: <c>Edge.Data</c>. The handle of an end carries the name of the column.</summary>
 public sealed record Relation(string Cardinality);
 
 public sealed record Schema(IReadOnlyList<Node> Nodes, IReadOnlyList<Edge> Edges);
@@ -31,16 +31,16 @@ public static class Schemas
     public static Column? ColumnOf(IReadOnlyList<Node> nodes, string table, string? column) =>
         nodes.FirstOrDefault(n => n.Id == table)?.Data is Table t ? t.Columns.FirstOrDefault(c => c.Name == column) : null;
 
-    /// <summary>Deux tables différentes, deux colonnes de même type, pas de doublon.</summary>
+    /// <summary>Two different tables, two columns of the same type, no duplicate.</summary>
     public static bool CanConnect(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges, Connection c) =>
-        // Les deux nodes sans colonnes de la matrice des gestes.
+        // The two nodes without columns of the gesture matrix.
         c is { Source: "box", Target: "grip" } && edges.All(e => e.Source != c.Source || e.Target != c.Target) ||
         c.Source != c.Target
         && ColumnOf(nodes, c.Source, c.SourceHandle) is { } from && ColumnOf(nodes, c.Target, c.TargetHandle) is { } to
         && from.Type == to.Type
         && !edges.Any(e => e.Source == c.Source && e.Target == c.Target && e.SourceHandle == c.SourceHandle && e.TargetHandle == c.TargetHandle);
 
-    /// <summary>Boutique : trois tables et deux relations ; <c>audit</c> est verrouillée (le service refuse de la déplacer ou la supprimer).</summary>
+    /// <summary>Shop: three tables and two relations; <c>audit</c> is locked (the service refuses to move or delete it).</summary>
     public static Schema Shop() => new(
     [
         TableNode("customers", 0, 0, new Table("customers", [new("id", "int", true), new("name", "text"), new("email", "text")])),
@@ -60,7 +60,7 @@ public static class Schemas
     ],
     [RelationEdge("r-authors", "books", "id", "authors", "book_id", "1-n")]);
 
-    /// <summary>Une table de 150 colonnes : sa seule mesure dépasse la taille maximale d'un message SignalR (32 Ko).</summary>
+    /// <summary>A table of 150 columns: its measurement alone exceeds the maximum size of a SignalR message (32 KB).</summary>
     public static Schema Wide(int columns = 150) => new(
     [
         TableNode("wide", 0, 0, new Table("wide", Enumerable.Range(0, columns).Select(i => new Column($"column_{i}", "int", i == 0)).ToList())),
@@ -68,7 +68,7 @@ public static class Schemas
     ],
     [RelationEdge("r-wide", "wide", $"column_{columns - 1}", "other", "id", "1-n")]);
 
-    /// <summary>Un grand schéma : tables en grille, chacune reliée aux deux précédentes.</summary>
+    /// <summary>A large schema: tables in a grid, each linked to the two previous ones.</summary>
     public static Schema Large(int tables = 200, int relations = 400)
     {
         var columns = (int)Math.Ceiling(Math.Sqrt(tables));
@@ -84,7 +84,7 @@ public static class Schemas
     public static string ToJson(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges, Viewport viewport) =>
         GraphSerializer.ToJson(nodes, edges, viewport);
 
-    /// <summary>Après <c>FromJson</c>, <c>Data</c> est un <see cref="JsonElement" /> : l'application le retype.</summary>
+    /// <summary>After <c>FromJson</c>, <c>Data</c> is a <see cref="JsonElement" />: the application retypes it.</summary>
     public static Schema FromJson(string json)
     {
         var graph = GraphSerializer.FromJson(json);
@@ -96,7 +96,7 @@ public static class Schemas
         data is JsonElement element ? element.Deserialize<T>()! : throw new InvalidOperationException($"Data inattendu : {data}");
 }
 
-/// <summary>Le tracé d'une relation dépend de ses données : un seul type d'edge pour toutes les cardinalités.</summary>
+/// <summary>The path of a relation depends on its data: a single edge type for all the cardinalities.</summary>
 public sealed class RelationPath : IEdgePathProvider
 {
     public EdgePath GetPath(EdgeGeometry g) => (g.Edge?.Data as Relation)?.Cardinality switch

@@ -1,6 +1,6 @@
 # Notices de tiers
 
-Wpflow est un portage de [xyflow](https://github.com/xyflow/xyflow) (algorithmes de chemins d'edges, de viewport, de connexion et de redimensionnement, ainsi que l'apparence par défaut inspirée de React Flow). xyflow est distribué sous licence MIT :
+Wpflow is a port of [xyflow](https://github.com/xyflow/xyflow) (edge path, viewport, connection and resizing algorithms, as well as the default look inspired by React Flow). xyflow is distributed under the MIT license:
 
     MIT License
     

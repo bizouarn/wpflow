@@ -38,14 +38,14 @@ public sealed partial class DocLibrary
 
     private static readonly Assembly Assembly = typeof(DocLibrary).Assembly;
 
-    // Les ancres suivent la règle de GitHub : les liens « page.md#section » marchent aux deux endroits.
+    // The anchors follow the GitHub rule: the links "page.md#section" work in both places.
     private static readonly MarkdownPipeline Pipeline = new MarkdownPipelineBuilder()
         .UseAutoIdentifiers(AutoIdentifierOptions.GitHub)
         .UsePipeTables()
         .UseAutoLinks()
         .Build();
 
-    // Chemin dans le dépôt -> nom de la ressource (sous Windows, %(RecursiveDir) garde des « \ »).
+    // Path in the repository -> resource name (on Windows, %(RecursiveDir) keeps "\").
     private readonly Dictionary<string, string> _files = Assembly.GetManifestResourceNames()
         .Where(n => n.StartsWith(Prefix, StringComparison.Ordinal))
         .ToDictionary(n => n[Prefix.Length..].Replace('\\', '/'), n => n, StringComparer.Ordinal);
@@ -124,17 +124,17 @@ public sealed partial class DocLibrary
         Pipeline.Setup(renderer);
         renderer.Render(document);
 
-        // Après le rendu : les identifiants des titres sont alors tous attribués.
+        // After the render: the identifiers of the headings are then all assigned.
         var headings = document.Descendants<HeadingBlock>()
             .Select(h => new Heading(h.Level, h.GetAttributes().Id ?? "", PlainText(h.Inline)))
             .ToList();
 
-        // Les tableaux larges défilent seuls, sans élargir la page.
+        // Wide tables scroll by themselves, without widening the page.
         var html = writer.ToString()
             .Replace("<table>", "<div class=\"table-scroll\"><table>")
             .Replace("</table>", "</table></div>");
 
-        // Découpage avec un groupe de capture : html, id, html, id, …, html.
+        // Split with a capture group: html, id, html, id, …, html.
         var parts = ExampleMarker().Split(html);
         var segments = new List<DocSegment>();
         for (var i = 0; i < parts.Length; i += 2)
@@ -152,7 +152,7 @@ public sealed partial class DocLibrary
         var fragment = hash < 0 ? "" : url[hash..];
         var path = hash < 0 ? url : url[..hash];
 
-        // Avec <base href>, une ancre seule viserait l'accueil : on remet la route de la page.
+        // With <base href>, an anchor alone would target the home page: we put back the route of the page.
         if (path.Length == 0) return route + fragment;
 
         var target = Resolve(file, path);

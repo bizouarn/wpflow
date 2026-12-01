@@ -4,18 +4,18 @@ using Wpflow.Core;
 namespace Wpflow.Core.Tests;
 
 /// <summary>
-///     Une application en français écrit « 1,5 » : les tracés, le JSON et l'export ne doivent pas en dépendre
+///     An application in French writes "1,5": the paths, the JSON and the export must not depend on it
 ///     (ROADMAP-TESTS, lot 4).
 /// </summary>
 public class FrenchCultureTests
 {
-    /// <summary>Le résultat sous une culture à virgule décimale, et le même sous la culture invariante.</summary>
+    /// <summary>The result under a culture with a decimal comma, and the same under the invariant culture.</summary>
     private static (T French, T Invariant) Both<T>(Func<T> build)
     {
         var previous = CultureInfo.CurrentCulture;
         try
         {
-            // Sans les réglages de l'utilisateur : un Windows en français peut garder le point décimal.
+            // Without the user's settings: a Windows in French may keep the decimal point.
             CultureInfo.CurrentCulture = new CultureInfo("fr-FR", false);
             Assert.Equal("1,5", 1.5.ToString());
             var french = build();

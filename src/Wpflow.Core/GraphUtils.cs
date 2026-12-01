@@ -1,9 +1,9 @@
 namespace Wpflow.Core;
 
-/// <summary>Utilitaires de graphe : bounds, position des handles, connexions.</summary>
+/// <summary>Graph utilities: bounds, handle positions, connections.</summary>
 public static class GraphUtils
 {
-    /// <summary>Rectangle englobant les nodes mesurés ; <c>null</c> s'il n'y en a aucun.</summary>
+    /// <summary>Bounding rectangle of the measured nodes; <c>null</c> if there is none.</summary>
     public static Rect? GetNodesBounds(IEnumerable<Node> nodes)
     {
         var col = nodes as IReadOnlyCollection<Node> ?? nodes.ToList();
@@ -22,7 +22,7 @@ public static class GraphUtils
 
     private static Rect? GetNodesBoundsWithTree(IReadOnlyCollection<Node> nodes)
     {
-        // Les enfants ont une position relative : on travaille en coordonnées absolues.
+        // Children have a relative position: we work in absolute coordinates.
         var abs = NodeTree.AbsolutePositions(nodes);
         Rect? bounds = null;
         foreach (var n in nodes)
@@ -38,13 +38,13 @@ public static class GraphUtils
 
     private static readonly Position[] Clockwise = [Position.Top, Position.Right, Position.Bottom, Position.Left];
 
-    /// <summary>Centre d'un handle (utilisé pour la distance de connexion, comme <c>getHandlePosition(..., center = true)</c>).</summary>
+    /// <summary>Center of a handle (used for the connection distance, like <c>getHandlePosition(..., center = true)</c>).</summary>
     public static XYPosition GetHandleCenter(Node node, HandleInfo handle) =>
         Turn(node, new XYPosition(node.Position.X + handle.X + handle.Width / 2, node.Position.Y + handle.Y + handle.Height / 2));
 
     /// <summary>
-    ///     Le côté vers lequel regarde un handle du côté <paramref name="position" /> une fois le node tourné
-    ///     (<see cref="Node.Rotation" />), au quart de tour le plus proche : c'est la direction que prennent les edges.
+    ///     The side a handle on the <paramref name="position" /> side faces once the node is rotated
+    ///     (<see cref="Node.Rotation" />), to the nearest quarter turn: this is the direction edges take.
     /// </summary>
     public static Position GetHandleSide(Node node, Position position)
     {
@@ -53,8 +53,8 @@ public static class GraphUtils
         return Clockwise[(Array.IndexOf(Clockwise, position) + quarters + 4) % 4];
     }
 
-    // Un point donné dans le node non tourné, là où il est affiché : le node tourne autour de son centre. Les handles sont
-    // mesurés sans la rotation.
+    // A point given in the unrotated node, where it is displayed: the node rotates around its center. Handles are
+    // measured without the rotation.
     private static XYPosition Turn(Node node, XYPosition point)
     {
         if (node.Rotation == 0 || node.Width is not { } width || node.Height is not { } height) return point;
@@ -70,20 +70,20 @@ public static class GraphUtils
     }
 
     /// <summary>
-    ///     Un edge est visible si le rectangle englobant ses deux nodes recoupe la zone visible
-    ///     (port de <c>isEdgeVisible</c>, utilisé pour <c>onlyRenderVisibleElements</c>).
+    ///     An edge is visible if the bounding rectangle of its two nodes intersects the visible area
+    ///     (port of <c>isEdgeVisible</c>, used for <c>onlyRenderVisibleElements</c>).
     /// </summary>
     public static bool IsEdgeVisible(Rect sourceNode, Rect targetNode, Rect visible)
     {
         var box = Rect.Union(sourceNode, targetNode);
-        // Un segment dégénéré (largeur ou hauteur nulle) doit rester testable.
+        // A degenerate segment (zero width or height) must remain testable.
         box = new Rect(box.X, box.Y, Math.Max(box.Width, 1), Math.Max(box.Height, 1));
         return box.Overlaps(visible);
     }
 
     /// <summary>
-    ///     Position absolue (coordonnées flow) du point d'attache d'un handle. Sans handle explicite,
-    ///     on prend le milieu du côté du node correspondant à <paramref name="position" />.
+    ///     Absolute position (flow coordinates) of the attachment point of a handle. Without an explicit handle,
+    ///     the middle of the node side matching <paramref name="position" /> is used.
     /// </summary>
     public static XYPosition GetHandlePosition(Node node, Position position, HandleInfo? handle = null)
     {
@@ -104,10 +104,10 @@ public static class GraphUtils
         return Turn(node, new XYPosition(node.Position.X + dx, node.Position.Y + dy));
     }
 
-    /// <summary>Distance entre deux points.</summary>
+    /// <summary>Distance between two points.</summary>
     internal static double Distance(XYPosition a, XYPosition b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
-    /// <summary>Handle le plus proche de <paramref name="point" /> dans le rayon donné (<c>connectionRadius</c>), sinon <c>null</c>.</summary>
+    /// <summary>The handle closest to <paramref name="point" /> within the given radius (<c>connectionRadius</c>), otherwise <c>null</c>.</summary>
     public static T? GetClosestHandle<T>(XYPosition point, double radius, IEnumerable<(T Handle, XYPosition Position)> candidates)
         where T : class
     {
@@ -126,16 +126,16 @@ public static class GraphUtils
         return closest;
     }
 
-    /// <summary>Contraint la position d'un node de taille donnée à l'intérieur de <paramref name="extent" /> (<c>nodeExtent</c>).</summary>
+    /// <summary>Constrains the position of a node of the given size inside <paramref name="extent" /> (<c>nodeExtent</c>).</summary>
     public static XYPosition ClampToExtent(XYPosition position, double width, double height, Rect extent) =>
         new(ViewportMath.Clamp(position.X, extent.X, Math.Max(extent.X, extent.Right - width)),
             ViewportMath.Clamp(position.Y, extent.Y, Math.Max(extent.Y, extent.Bottom - height)));
 
-    /// <summary>Un edge identique (mêmes extrémités et handles) existe-t-il déjà ?</summary>
+    /// <summary>Does an identical edge (same ends and handles) already exist?</summary>
     public static bool ConnectionExists(Connection c, IEnumerable<Edge> edges) =>
         edges.Any(e => e.Source == c.Source && e.Target == c.Target
                        && SameHandle(e.SourceHandle, c.SourceHandle) && SameHandle(e.TargetHandle, c.TargetHandle));
 
-    // null et "" désignent le handle par défaut (comme dans xyflow).
+    // null and "" both designate the default handle (as in xyflow).
     private static bool SameHandle(string? a, string? b) => string.IsNullOrEmpty(a) && string.IsNullOrEmpty(b) || a == b;
 }

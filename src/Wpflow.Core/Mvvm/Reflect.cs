@@ -4,7 +4,7 @@ using System.Reflection;
 
 namespace Wpflow.Core;
 
-/// <summary>Lecture/écriture de propriétés par nom, avec conversions numériques ; les <see cref="PropertyInfo" /> sont mises en cache par type.</summary>
+/// <summary>Reads/writes properties by name, with numeric conversions; the <see cref="PropertyInfo" /> instances are cached per type.</summary>
 internal static class Reflect
 {
     private static readonly ConcurrentDictionary<(Type, string), PropertyInfo?> Cache = new();
@@ -48,7 +48,7 @@ internal static class Reflect
 
     public static string? Text(object target, string? name) => Get(target, name)?.ToString();
 
-    /// <summary>Écrit la valeur (convertie au type de la propriété) ; ne touche pas à la propriété si elle a déjà cette valeur.</summary>
+    /// <summary>Writes the value (converted to the type of the property); does not touch the property if it already has this value.</summary>
     public static void Set(object target, string? name, object? value)
     {
         if (name == null || Find(target, name) is not { CanWrite: true } property) return;
@@ -66,13 +66,13 @@ internal static class Reflect
         }
         catch (Exception e) when (e is InvalidCastException or FormatException or OverflowException)
         {
-            return; // type non convertible : le ViewModel garde sa valeur
+            return; // type cannot be converted: the ViewModel keeps its value
         }
 
         if (converted == null && property.PropertyType.IsValueType && Nullable.GetUnderlyingType(property.PropertyType) == null)
         {
             if (property.PropertyType != typeof(double)) return;
-            converted = double.NaN; // une taille automatique, pour un double non nullable
+            converted = double.NaN; // an automatic size, for a non-nullable double
         }
 
         if (Equals(property.GetValue(target), converted)) return;

@@ -3,8 +3,8 @@ using Wpflow.Core;
 namespace Scenarios;
 
 /// <summary>
-///     La suite des évènements reçus par une application témoin (ROADMAP-TESTS, lot 3). Une entrée est « Nom » ou
-///     « Nom sujet » ; les noms sont ceux de <see cref="EventCatalog" />, communs aux deux vues.
+///     The sequence of events received by a reference application (ROADMAP-TESTS, batch 3). An entry is "Name" or
+///     "Name subject"; the names are those of <see cref="EventCatalog" />, shared by both views.
 /// </summary>
 public sealed class EventJournal
 {
@@ -33,7 +33,7 @@ public sealed class EventJournal
         }
     }
 
-    // ---------------- les sujets, écrits de la même façon des deux côtés ----------------
+    // ---------------- the subjects, written the same way on both sides ----------------
 
     public static string Ids(IEnumerable<string> ids) => string.Join(",", ids.Order(StringComparer.Ordinal));
 
@@ -45,7 +45,7 @@ public sealed class EventJournal
 
     public static string Link(Connection c) => $"{Handle(c.Source, c.SourceHandle)}>{Handle(c.Target, c.TargetHandle)}";
 
-    /// <summary>La fin d'un fil : son départ, puis la connexion faite ou « - ».</summary>
+    /// <summary>The end of a wire: its start, then the connection made or "-".</summary>
     public static string End(string node, string? handle, Connection? connection) =>
         Handle(node, handle) + " " + (connection == null ? "-" : Link(connection));
 }

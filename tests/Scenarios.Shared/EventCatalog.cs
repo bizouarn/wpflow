@@ -1,13 +1,13 @@
 namespace Scenarios;
 
 /// <summary>
-///     Tous les évènements publics des deux bibliothèques, sous un nom commun. Le test de garde
-///     (<c>EventMatrixGuardTests</c>) compare cette liste, par réflexion, aux membres réels : un évènement ajouté sans y être
-///     inscrit, ou inscrit sans geste dans <see cref="GestureMatrix" />, le fait échouer.
+///     All the public events of both libraries, under a common name. The guard test
+///     (<c>EventMatrixGuardTests</c>) compares this list, by reflection, with the real members: an event added without being
+///     listed here, or listed without a gesture in <see cref="GestureMatrix" />, makes it fail.
 /// </summary>
 public static class EventCatalog
 {
-    /// <summary>Nom commun, évènement WPF (« Type.Évènement ») et rappel Blazor (« Composant.Paramètre »).</summary>
+    /// <summary>Common name, WPF event ("Type.Event") and Blazor callback ("Component.Parameter").</summary>
     public sealed record Entry(string Name, string[] Wpf, string[] Blazor);
 
     private static Entry View(string name, string wpf, string blazor) =>
@@ -25,7 +25,7 @@ public static class EventCatalog
         View("EdgesChange", "EdgeChangesRequested", "OnEdgesChange"),
         View("Connect", "ConnectRequested", "OnConnect"),
         View("Drop", "DropRequested", "OnDrop"),
-        // En Blazor, OnBeforeDelete est une fonction qui répond, pas un EventCallback.
+        // In Blazor, OnBeforeDelete is a function that answers, not an EventCallback.
         new("BeforeDelete", ["FlowView.BeforeDelete"], []),
         View("Delete", "Deleted", "OnDelete"),
         View("SelectionChange", "SelectionChanged", "OnSelectionChange"),
@@ -80,7 +80,7 @@ public static class EventCatalog
         Part("ControlResizeEnd", ["NodeResizeControl.ResizeEnded"], ["NodeResizeControl.OnResizeEnd"])
     ];
 
-    /// <summary>Appelés en rafale : des appels consécutifs ne comptent qu'une fois (leur nombre dépend du navigateur).</summary>
+    /// <summary>Called in bursts: consecutive calls count only once (their number depends on the browser).</summary>
     public static readonly IReadOnlySet<string> Continuous = new HashSet<string>
     {
         "NodeDrag", "SelectionDrag", "Move", "Resize", "ControlResize", "PaneScroll",
@@ -88,8 +88,8 @@ public static class EventCatalog
     };
 
     /// <summary>
-    ///     Ignorés par défaut : ils accompagnent presque tout, et leur découpage n'est pas le même des deux côtés. Les gestes
-    ///     qui les contrôlent les nomment dans <see cref="Gesture.Also" />.
+    ///     Ignored by default: they accompany almost everything, and their slicing is not the same on both sides. The gestures
+    ///     that control them name them in <see cref="Gesture.Also" />.
     /// </summary>
     public static readonly IReadOnlySet<string> Background = new HashSet<string>
     {

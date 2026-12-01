@@ -16,7 +16,7 @@ public class P2CoreTests
         Assert.Equal(["a", "b"], GraphQueries.GetIntersectingNodes(area, nodes).Select(n => n.Id));
         Assert.Equal(["b"], GraphQueries.GetIntersectingNodes(new Rect(70, 10, 200, 100), nodes, partially: false).Select(n => n.Id));
         Assert.Equal(["b"], GraphQueries.GetIntersectingNodes(nodes[0], nodes).Select(n => n.Id));
-        Assert.False(GraphQueries.IsNodeIntersecting(new Node("x", XYPosition.Zero), area)); // non mesuré
+        Assert.False(GraphQueries.IsNodeIntersecting(new Node("x", XYPosition.Zero), area)); // not measured
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class P2CoreTests
         var renamed = GraphQueries.ReconnectEdge(edges[0], new Connection("a", "d", null, null), edges);
         Assert.Equal("xy-edge__a-d", renamed[0].Id);
 
-        Assert.Same(edges, GraphQueries.ReconnectEdge(edges[0], new Connection("a", "c", null, null), edges)); // existe déjà
+        Assert.Same(edges, GraphQueries.ReconnectEdge(edges[0], new Connection("a", "c", null, null), edges)); // already exists
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class P2CoreTests
 
         var data = GraphClipboard.Copy(nodes, edges)!;
         Assert.Equal(2, data.Nodes.Count);
-        Assert.Equal(["e1"], data.Edges.Select(e => e.Id)); // e2 sort de la sélection
+        Assert.Equal(["e1"], data.Edges.Select(e => e.Id)); // e2 leaves the selection
 
         var pasted = GraphClipboard.Paste(data, nodes, edges, new XYPosition(20, 20));
         Assert.Equal(["a-copy", "b-copy"], pasted.Nodes.Select(n => n.Id));
@@ -62,7 +62,7 @@ public class P2CoreTests
         Assert.All(pasted.Nodes, n => Assert.True(n.Selected));
         Assert.Equal(("a-copy", "b-copy"), (pasted.Edges[0].Source, pasted.Edges[0].Target));
 
-        // Un deuxième collage ne réutilise pas les ids.
+        // A second paste does not reuse the ids.
         var again = GraphClipboard.Paste(data, nodes.Concat(pasted.Nodes).ToList(), edges, XYPosition.Zero);
         Assert.Equal(["a-copy2", "b-copy2"], again.Nodes.Select(n => n.Id));
     }
@@ -78,7 +78,7 @@ public class P2CoreTests
         var both = GraphClipboard.Copy([nodes[0] with { Selected = true }, nodes[1]], [])!;
         var pasted = GraphClipboard.Paste(both, nodes, [], new XYPosition(50, 0));
         Assert.Equal("g-copy", pasted.Nodes.Single(n => n.Id == "child-copy").ParentId);
-        Assert.Equal(new XYPosition(10, 10), pasted.Nodes.Single(n => n.Id == "child-copy").Position); // relatif : inchangé
+        Assert.Equal(new XYPosition(10, 10), pasted.Nodes.Single(n => n.Id == "child-copy").Position); // relative: unchanged
     }
 
     [Fact]
@@ -221,12 +221,12 @@ public class LayoutCrossingTests
     [Fact]
     public void Layered_layout_reorders_a_layer_to_remove_an_edge_crossing()
     {
-        // a→x et b→y, mais x est déclaré avant y : sans réordonnancement, a→y croise b→x.
+        // a→x and b→y, but x is declared before y: without reordering, a→y crosses b→x.
         Node N(string id) => new(id, XYPosition.Zero, Width: 100, Height: 40);
         var nodes = new[] { N("a"), N("b"), N("y"), N("x") };
         var edges = new[] { new Edge("1", "a", "x"), new Edge("2", "b", "y") };
         var p = GraphLayout.LayeredLeftToRight(nodes, edges);
-        Assert.Equal(p["a"].Y < p["b"].Y, p["x"].Y < p["y"].Y); // même ordre vertical des deux côtés : pas de croisement
+        Assert.Equal(p["a"].Y < p["b"].Y, p["x"].Y < p["y"].Y); // same vertical order on both sides: no crossing
     }
 
     [Fact]
@@ -259,7 +259,7 @@ public class InteractionFlagsTests
         Assert.True(dragging[0].Dragging);
         Assert.False(dragging[0].Resizing);
         var both = Changes.Apply([new NodeInteractionChange("a", Resizing: true)], dragging);
-        Assert.True(both[0].Dragging && both[0].Resizing); // null laisse la valeur
+        Assert.True(both[0].Dragging && both[0].Resizing); // null keeps the value
         var done = Changes.Apply([new NodeInteractionChange("a", false, false)], both);
         Assert.False(done[0].Dragging || done[0].Resizing);
     }

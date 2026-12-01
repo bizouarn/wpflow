@@ -1,6 +1,6 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <!-- Thème sombre. -->
+    <!-- Dark theme. -->
     <SolidColorBrush x:Key="Flow.Background" Color="#141414" />
     <SolidColorBrush x:Key="Flow.Dots" Color="#4A4A52" />
     <SolidColorBrush x:Key="Flow.Edge" Color="#6B6B75" />

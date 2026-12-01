@@ -1,17 +1,17 @@
 namespace Wpflow.Core;
 
-/// <summary>Contenu copié : nodes (positions absolues pour les racines) et edges qui les relient.</summary>
+/// <summary>Copied content: nodes (absolute positions for the roots) and the edges that link them.</summary>
 public sealed record ClipboardData(IReadOnlyList<Node> Nodes, IReadOnlyList<Edge> Edges);
 
-/// <summary>Copier / couper / coller de nodes et d'edges (absent de <c>@xyflow/system</c> : l'exemple « Copy Paste » le fait à la main).</summary>
+/// <summary>Copy / cut / paste of nodes and edges (absent from <c>@xyflow/system</c>: the "Copy Paste" example does it by hand).</summary>
 public static class GraphClipboard
 {
-    /// <summary>Décalage du n-ième collage consécutif (20 px de plus à chaque fois), pour que les copies ne se superposent pas.</summary>
+    /// <summary>Offset of the n-th consecutive paste (20 px more each time), so that the copies do not overlap.</summary>
     public static XYPosition PasteOffset(int pasteCount) => new(20 * pasteCount, 20 * pasteCount);
 
     /// <summary>
-    ///     Copie les nodes sélectionnés avec leurs descendants et les edges dont les deux extrémités sont copiées.
-    ///     Un node dont le parent n'est pas copié devient une racine, à sa position absolue. <c>null</c> si rien n'est sélectionné.
+    ///     Copies the selected nodes with their descendants and the edges whose two ends are copied.
+    ///     A node whose parent is not copied becomes a root, at its absolute position. <c>null</c> if nothing is selected.
     /// </summary>
     public static ClipboardData? Copy(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges)
     {
@@ -30,9 +30,9 @@ public static class GraphClipboard
     }
 
     /// <summary>
-    ///     Copies prêtes à ajouter : ids neufs (<c>{id}-copy</c>, <c>-copy2</c>… absents de <paramref name="existingNodes" /> et
-    ///     <paramref name="existingEdges" />), racines décalées de <paramref name="offset" />, parents et extrémités d'edges remappés,
-    ///     nodes collés sélectionnés (les edges collés non).
+    ///     Copies ready to add: new ids (<c>{id}-copy</c>, <c>-copy2</c>… absent from <paramref name="existingNodes" /> and
+    ///     <paramref name="existingEdges" />), roots shifted by <paramref name="offset" />, parents and edge ends remapped,
+    ///     pasted nodes selected (the pasted edges not).
     /// </summary>
     public static ClipboardData Paste(ClipboardData data, IEnumerable<Node> existingNodes, IEnumerable<Edge> existingEdges,
         XYPosition offset)

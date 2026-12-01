@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- net472 : les mêmes tests sur la version .NET Framework de la vue. -->
+    <!-- net472: the same tests on the .NET Framework version of the view. -->
     <TargetFrameworks>net10.0-windows;net472</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
@@ -28,13 +28,13 @@
   </ItemGroup>
 
   <ItemGroup Condition="'$(TargetFramework)' != 'net472'">
-    <!-- Pour comparer les API des deux vues (ViewParityTests). -->
+    <!-- To compare the APIs of the two views (ViewParityTests). -->
     <ProjectReference Include="..\..\src\Wpflow.Blazor\Wpflow.Blazor.csproj" />
-    <!-- La matrice des évènements et des gestes (EventMatrixGuardTests). -->
+    <!-- The matrix of events and gestures (EventMatrixGuardTests). -->
     <ProjectReference Include="..\Scenarios.Shared\Scenarios.Shared.csproj" />
   </ItemGroup>
 
-  <!-- Blazor et les scénarios sont en .NET 8 : ces deux gardes ne tournent que sur la cible récente. -->
+  <!-- Blazor and the scenarios are in .NET 8: these two guards only run on the recent target. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net472'">
     <Compile Remove="ViewParityTests.cs;EventMatrixGuardTests.cs" />
   </ItemGroup>

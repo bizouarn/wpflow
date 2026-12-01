@@ -5,7 +5,7 @@ using Wpflow.Core;
 
 namespace Wpflow.Wpf;
 
-// Partie MVVM de FlowView : commandes (ICommand), état bindable (zoom, connexion, historique), contrôleur et historique du ViewModel.
+// MVVM part of FlowView: commands (ICommand), bindable state (zoom, connection, history), controller and the ViewModel's history.
 public partial class FlowView
 {
     #region Commandes
@@ -14,35 +14,35 @@ public partial class FlowView
         DependencyProperty.Register(name, typeof(ICommand), typeof(FlowView), new PropertyMetadata(null));
 
     /// <summary>
-    ///     Quand une connexion est réalisée entre deux handles. Paramètre : la <see cref="Connection" />. Si elle est
-    ///     définie, <b>elle remplace la création de l'edge</b> (le ViewModel ajoute son lien) ; <c>CanExecute</c> faux refuse la
-    ///     connexion — c'est le validateur côté ViewModel. Une reconnexion d'edge n'est que soumise à <c>CanExecute</c>.
+    ///     When a connection is made between two handles. Parameter: the <see cref="Connection" />. If it is
+    ///     set, <b>it replaces the creation of the edge</b> (the ViewModel adds its link); <c>CanExecute</c> false refuses the
+    ///     connection — it is the validator on the ViewModel side. An edge reconnection is only subject to <c>CanExecute</c>.
     /// </summary>
     public static readonly DependencyProperty ConnectCommandProperty = CommandProperty(nameof(ConnectCommand));
 
-    /// <summary>Fin d'un déplacement de nodes. Paramètre : la liste des éléments déplacés (ViewModels ou <see cref="Node" />). Notification : la position est déjà écrite.</summary>
+    /// <summary>End of a node move. Parameter: the list of the moved elements (ViewModels or <see cref="Node" />). Notification: the position is already written.</summary>
     public static readonly DependencyProperty NodeDragStopCommandProperty = CommandProperty(nameof(NodeDragStopCommand));
 
     /// <summary>
-    ///     Suppression (Suppr) de nodes. Paramètre : la liste des éléments supprimés (descendants compris). Si elle est
-    ///     définie, <b>elle remplace la suppression automatique</b> des nodes et de leurs edges ; <c>CanExecute</c> faux annule
-    ///     toute la suppression.
+    ///     Deletion (Delete) of nodes. Parameter: the list of the deleted elements (descendants included). If it is
+    ///     set, <b>it replaces the automatic deletion</b> of the nodes and of their edges; <c>CanExecute</c> false cancels
+    ///     the whole deletion.
     /// </summary>
     public static readonly DependencyProperty NodesDeleteCommandProperty = CommandProperty(nameof(NodesDeleteCommand));
 
-    /// <summary>Suppression d'edges sélectionnés. Paramètre : la liste des edges ; remplace la suppression automatique de ces edges.</summary>
+    /// <summary>Deletion of selected edges. Parameter: the list of the edges; replaces the automatic deletion of these edges.</summary>
     public static readonly DependencyProperty EdgesDeleteCommandProperty = CommandProperty(nameof(EdgesDeleteCommand));
 
-    /// <summary>Dépôt sur la surface. Paramètre : un <see cref="FlowDropEventArgs" />.</summary>
+    /// <summary>Drop on the surface. Parameter: a <see cref="FlowDropEventArgs" />.</summary>
     public static readonly DependencyProperty DropCommandProperty = CommandProperty(nameof(DropCommand));
 
-    /// <summary>Clic (sans déplacement) sur un node. Paramètre : l'élément (ViewModel ou <see cref="Node" />).</summary>
+    /// <summary>Click (without movement) on a node. Parameter: the element (ViewModel or <see cref="Node" />).</summary>
     public static readonly DependencyProperty NodeClickCommandProperty = CommandProperty(nameof(NodeClickCommand));
 
-    /// <summary>Clic sur un edge. Paramètre : l'élément (ViewModel ou <see cref="Edge" />).</summary>
+    /// <summary>Click on an edge. Parameter: the element (ViewModel or <see cref="Edge" />).</summary>
     public static readonly DependencyProperty EdgeClickCommandProperty = CommandProperty(nameof(EdgeClickCommand));
 
-    /// <summary>Clic sur le fond. Paramètre : la position en coordonnées flow (<see cref="XYPosition" />).</summary>
+    /// <summary>Click on the background. Parameter: the position in flow coordinates (<see cref="XYPosition" />).</summary>
     public static readonly DependencyProperty PaneClickCommandProperty = CommandProperty(nameof(PaneClickCommand));
 
     public ICommand? ConnectCommand
@@ -93,7 +93,7 @@ public partial class FlowView
         set => SetValue(PaneClickCommandProperty, value);
     }
 
-    /// <summary>Exécute la commande si elle existe et l'accepte ; renvoie <c>true</c> si elle a été exécutée.</summary>
+    /// <summary>Executes the command if it exists and accepts it; returns <c>true</c> if it was executed.</summary>
     private static bool Run(ICommand? command, object? parameter)
     {
         if (command == null || !command.CanExecute(parameter)) return false;
@@ -111,7 +111,7 @@ public partial class FlowView
 
     #region Validation
 
-    /// <summary>Validation d'une connexion (<c>isValidConnection</c>) ; renvoyer <c>false</c> la refuse. Liable à une propriété du ViewModel.</summary>
+    /// <summary>Validation of a connection (<c>isValidConnection</c>); returning <c>false</c> refuses it. Can be bound to a property of the ViewModel.</summary>
     public static readonly DependencyProperty IsValidConnectionProperty = DependencyProperty.Register(
         nameof(IsValidConnection), typeof(Func<Connection, bool>), typeof(FlowView), new PropertyMetadata(null));
 
@@ -123,7 +123,7 @@ public partial class FlowView
 
     #endregion
 
-    #region État bindable
+    #region Bindable state
 
     private static readonly DependencyPropertyKey IsConnectingKey = DependencyProperty.RegisterReadOnly(
         nameof(IsConnecting), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
@@ -134,13 +134,13 @@ public partial class FlowView
     private static readonly DependencyPropertyKey CanRedoKey = DependencyProperty.RegisterReadOnly(
         nameof(CanRedo), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
 
-    /// <summary>Une connexion est en cours de tracé.</summary>
+    /// <summary>A connection is being drawn.</summary>
     public static readonly DependencyProperty IsConnectingProperty = IsConnectingKey.DependencyProperty;
 
     public static readonly DependencyProperty CanUndoProperty = CanUndoKey.DependencyProperty;
     public static readonly DependencyProperty CanRedoProperty = CanRedoKey.DependencyProperty;
 
-    /// <summary>Niveau de zoom (lecture et écriture, <c>TwoWay</c> par défaut) ; écrit, il zoome en gardant le centre de la vue.</summary>
+    /// <summary>Zoom level (read and write, <c>TwoWay</c> by default); when written, it zooms while keeping the center of the view.</summary>
     public static readonly DependencyProperty ZoomProperty = DependencyProperty.Register(
         nameof(Zoom), typeof(double), typeof(FlowView),
         new FrameworkPropertyMetadata(1.0, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault,
@@ -163,10 +163,10 @@ public partial class FlowView
         if (_syncingZoom || zoom <= 0 || double.IsNaN(zoom)) return;
         var center = new XYPosition(ActualWidth / 2, ActualHeight / 2);
         Viewport = ViewportMath.ZoomAt(Viewport, center, zoom, MinZoom, MaxZoom);
-        SyncZoom(); // la valeur demandée a pu être ramenée dans [MinZoom, MaxZoom]
+        SyncZoom(); // the requested value may have been brought back into [MinZoom, MaxZoom]
     }
 
-    /// <summary>Aligne la propriété <see cref="Zoom" /> sur le viewport réel.</summary>
+    /// <summary>Aligns the <see cref="Zoom" /> property on the actual viewport.</summary>
     private void SyncZoom()
     {
         if (Math.Abs(Zoom - Viewport.Zoom) < 1e-9) return;
@@ -186,7 +186,7 @@ public partial class FlowView
         if (IsConnecting != value) SetValue(IsConnectingKey, value);
     }
 
-    /// <summary>Recalcule <see cref="CanUndo" /> / <see cref="CanRedo" /> (historique propre ou celui du ViewModel).</summary>
+    /// <summary>Recomputes <see cref="CanUndo" /> / <see cref="CanRedo" /> (own history or the ViewModel's one).</summary>
     private void UpdateHistoryState()
     {
         var (undo, redo) = History is { } h ? (h.CanUndo, h.CanRedo) : (_history.CanUndo, _history.CanRedo);
@@ -197,17 +197,17 @@ public partial class FlowView
 
     #endregion
 
-    #region Contrôleur et historique du ViewModel
+    #region Controller and the ViewModel's history
 
     /// <summary>
-    ///     Ce que le ViewModel peut faire sur la vue (zoom, cadrage, sélection, annuler…) sans la connaître :
-    ///     <c>Controller="{Binding Flow, Mode=OneWayToSource}"</c> avec une propriété <c>IFlowController Flow</c> dans le ViewModel.
+    ///     What the ViewModel can do on the view (zoom, fitting, selection, undo…) without knowing it:
+    ///     <c>Controller="{Binding Flow, Mode=OneWayToSource}"</c> with an <c>IFlowController Flow</c> property in the ViewModel.
     /// </summary>
     public static readonly DependencyProperty ControllerProperty = DependencyProperty.Register(
         nameof(Controller), typeof(IFlowController), typeof(FlowView),
         new PropertyMetadata(null, (d, e) =>
         {
-            // Une liaison OneWayToSource remet la valeur à null en s'installant : on republie le contrôleur, qu'elle pousse alors au ViewModel.
+            // A OneWayToSource binding resets the value to null when it is installed: we republish the controller, which it then pushes to the ViewModel.
             if (e.NewValue == null) ((FlowView)d).SetCurrentValue(ControllerProperty, new FlowController((FlowView)d));
         }));
 
@@ -217,7 +217,7 @@ public partial class FlowView
         set => SetValue(ControllerProperty, value);
     }
 
-    /// <summary>Historique du ViewModel : remplace celui de la vue (voir <see cref="IFlowHistory" />).</summary>
+    /// <summary>The ViewModel's history: replaces the view's one (see <see cref="IFlowHistory" />).</summary>
     public static readonly DependencyProperty HistoryProperty = DependencyProperty.Register(
         nameof(History), typeof(IFlowHistory), typeof(FlowView),
         new PropertyMetadata(null, (d, e) => ((FlowView)d).OnHistoryChanged((IFlowHistory?)e.OldValue, (IFlowHistory?)e.NewValue)));
@@ -230,7 +230,7 @@ public partial class FlowView
 
     private void OnHistoryChanged(IFlowHistory? old, IFlowHistory? current)
     {
-        // Abonnement faible : l'historique du ViewModel vit souvent plus longtemps que la vue.
+        // Weak subscription: the ViewModel's history often lives longer than the view.
         if (old is INotifyPropertyChanged o) PropertyChangedEventManager.RemoveHandler(o, OnHistoryPropertyChanged, string.Empty);
         if (current is INotifyPropertyChanged c) PropertyChangedEventManager.AddHandler(c, OnHistoryPropertyChanged, string.Empty);
         UpdateHistoryState();
@@ -240,7 +240,7 @@ public partial class FlowView
 
     #endregion
 
-    #region Commandes routées et actions du contrôleur
+    #region Routed commands and controller actions
 
     private void InitCommands()
     {
@@ -271,10 +271,10 @@ public partial class FlowView
         Bind(FlowCommands.Paste, () => Paste(), () => CanPaste);
     }
 
-    /// <summary>Sélectionne tous les nodes et tous les edges.</summary>
+    /// <summary>Selects all the nodes and all the edges.</summary>
     public void SelectAll() => Select(Nodes.Select(n => n.Id), Edges.Select(x => x.Id), false);
 
-    /// <summary>Désélectionne tout.</summary>
+    /// <summary>Deselects everything.</summary>
     public void ClearSelection() => Select([], [], false);
 
     internal bool CenterOn(string nodeId)

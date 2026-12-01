@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
 
-  <!-- Hôte Blazor WebAssembly de la démo : tout s'exécute dans le navigateur, sans aller-retour réseau par geste. -->
+  <!-- Blazor WebAssembly host of the demo: everything runs in the browser, without a network round trip per gesture. -->
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>

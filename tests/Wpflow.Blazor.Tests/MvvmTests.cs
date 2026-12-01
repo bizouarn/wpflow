@@ -9,7 +9,7 @@ using Wpflow.Core;
 
 namespace Wpflow.Blazor.Tests;
 
-/// <summary><c>NodesSource</c> / <c>EdgesSource</c> : les mêmes garanties qu'en WPF.</summary>
+/// <summary><c>NodesSource</c> / <c>EdgesSource</c>: the same guarantees as in WPF.</summary>
 public sealed class MvvmTests : FlowViewTestContext
 {
     private abstract class Vm : INotifyPropertyChanged
@@ -31,7 +31,7 @@ public sealed class MvvmTests : FlowViewTestContext
     {
         private double _x = x, _y = y;
         private bool _selected;
-        private string _title = "titre " + id;
+        private string _title = "title " + id;
 
         public string Id => id;
         public bool Locked { get; init; }
@@ -58,7 +58,7 @@ public sealed class MvvmTests : FlowViewTestContext
 
         public bool IsSelected { get => _selected; set => Set(ref _selected, value); }
 
-        /// <summary>Affiché par le modèle, jamais mappé.</summary>
+        /// <summary>Displayed by the template, never mapped.</summary>
         public string Title { get => _title; set => Set(ref _title, value); }
     }
 
@@ -161,9 +161,9 @@ public sealed class MvvmTests : FlowViewTestContext
         var cut = Render();
         await Measure(cut);
 
-        await cut.InvokeAsync(() => _tasks[0].Title = "renommé");
+        await cut.InvokeAsync(() => _tasks[0].Title = "renamed");
 
-        cut.WaitForAssertion(() => Assert.Equal(["renommé", "titre b"], cut.FindAll(".title").Select(e => e.TextContent)));
+        cut.WaitForAssertion(() => Assert.Equal(["renamed", "title b"], cut.FindAll(".title").Select(e => e.TextContent)));
     }
 
     [Fact]
@@ -224,7 +224,7 @@ public sealed class MvvmTests : FlowViewTestContext
         Assert.True(_tasks[0].IsSelected);
 
         await cut.InvokeAsync(() => cut.Instance.SelectOnly("b", null));
-        cut.Render(p => p.Add(f => f.SelectedNodeItems, initial)); // le parent se redessine
+        cut.Render(p => p.Add(f => f.SelectedNodeItems, initial)); // the parent redraws
 
         Assert.True(_tasks[1].IsSelected);
         Assert.False(_tasks[0].IsSelected);
@@ -251,7 +251,7 @@ public sealed class MvvmTests : FlowViewTestContext
         await cut.InvokeAsync(() => cut.Instance.Undo());
 
         Assert.Equal(["point", "undo"], history.Calls);
-        Assert.Equal(50, _tasks[0].X); // la vue n'a rien défait elle-même
+        Assert.Equal(50, _tasks[0].X); // the view did not undo anything itself
     }
 
     [Fact]
@@ -280,9 +280,9 @@ public sealed class MvvmTests : FlowViewTestContext
         await Measure(cut);
         await cut.InvokeAsync(() => _tasks[1].X = 123);
 
-        Assert.DoesNotContain("titre a", cut.Instance.ToJson());
+        Assert.DoesNotContain("title a", cut.Instance.ToJson());
         var json = cut.Instance.ToJson(n => new { title = ((TaskVm)n.Data!).Title });
-        Assert.Contains("titre a", json);
+        Assert.Contains("title a", json);
 
         await cut.InvokeAsync(() => cut.Instance.LoadJson(json));
 

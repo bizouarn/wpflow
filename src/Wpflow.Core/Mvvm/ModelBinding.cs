@@ -3,13 +3,13 @@ using System.Globalization;
 namespace Wpflow.Core;
 
 /// <summary>
-///     Une propriété mappée : comment la lire dans le ViewModel (<paramref name="Read" />), la retrouver dans le record
-///     (<paramref name="Value" />) et la recopier d'un record à un autre (<paramref name="Copy" />).
-///     <paramref name="Always" /> : écrite même à sa valeur par défaut quand la vue ajoute un élément.
+///     A mapped property: how to read it from the ViewModel (<paramref name="Read" />), find it in the record
+///     (<paramref name="Value" />) and copy it from one record to another (<paramref name="Copy" />).
+///     <paramref name="Always" />: written even at its default value when the view adds an element.
 /// </summary>
 internal sealed record ModelBinding<T>(string Path, Func<T, object?> Value, Func<T, T, T> Copy, Func<T, object?, T> Read, bool Always);
 
-/// <summary>Les tables de correspondance : une seule description par propriété, pour la lecture, l'écriture et l'historique.</summary>
+/// <summary>The mapping tables: a single description per property, for reading, writing and history.</summary>
 internal static class ModelBindings
 {
     private static bool Flag(object? raw, bool current) => raw is bool b ? b : current;

@@ -6,15 +6,15 @@ using Wpflow.Core;
 
 namespace Wpflow.Wpf;
 
-// Partie MVVM de FlowView : sources observables (NodesSource/EdgesSource) et sélection bindable.
+// MVVM part of FlowView: observable sources (NodesSource/EdgesSource) and bindable selection.
 public partial class FlowView
 {
     #region Sources observables
 
     /// <summary>
-    ///     Collection de ViewModels de nodes (idéalement <see cref="INotifyCollectionChanged" />, éléments
-    ///     <see cref="System.ComponentModel.INotifyPropertyChanged" />) projetée dans <see cref="Nodes" /> selon <see cref="NodeMapping" />.
-    ///     N'utilisez pas <see cref="Nodes" /> en même temps. 
+    ///     Collection of node ViewModels (ideally <see cref="INotifyCollectionChanged" />, elements
+    ///     <see cref="System.ComponentModel.INotifyPropertyChanged" />) projected into <see cref="Nodes" /> according to <see cref="NodeMapping" />.
+    ///     Do not use <see cref="Nodes" /> at the same time. 
     /// </summary>
     public static readonly DependencyProperty NodesSourceProperty = DependencyProperty.Register(
         nameof(NodesSource), typeof(IEnumerable), typeof(FlowView),
@@ -24,7 +24,7 @@ public partial class FlowView
         nameof(EdgesSource), typeof(IEnumerable), typeof(FlowView),
         new PropertyMetadata(null, (d, _) => ((FlowView)d).ResetEdgeSource()));
 
-    /// <summary>Correspondance ViewModel → <see cref="Node" /> ; par défaut <c>Id</c>, <c>X</c>, <c>Y</c>. À fixer avant <see cref="NodesSource" />.</summary>
+    /// <summary>ViewModel → <see cref="Node" /> mapping; by default <c>Id</c>, <c>X</c>, <c>Y</c>. To set before <see cref="NodesSource" />.</summary>
     public static readonly DependencyProperty NodeMappingProperty = DependencyProperty.Register(
         nameof(NodeMapping), typeof(NodeMapping), typeof(FlowView),
         new PropertyMetadata(null, (d, _) => ((FlowView)d).ResetNodeSource()));
@@ -57,11 +57,11 @@ public partial class FlowView
         set => SetValue(EdgeMappingProperty, value);
     }
 
-    /// <summary>Crée le ViewModel d'un node ajouté par la vue (dépôt depuis une palette…) ; il est ajouté à <see cref="NodesSource" />. Liable à une propriété du ViewModel.</summary>
+    /// <summary>Creates the ViewModel of a node added by the view (drop from a palette…); it is added to <see cref="NodesSource" />. Can be bound to a property of the ViewModel.</summary>
     public static readonly DependencyProperty NodeFactoryProperty = DependencyProperty.Register(
         nameof(NodeFactory), typeof(Func<Node, object?>), typeof(FlowView), new PropertyMetadata(null));
 
-    /// <summary>Crée le ViewModel d'un edge créé par la vue (connexion à la souris) ; il est ajouté à <see cref="EdgesSource" />. Liable à une propriété du ViewModel.</summary>
+    /// <summary>Creates the ViewModel of an edge created by the view (mouse connection); it is added to <see cref="EdgesSource" />. Can be bound to a property of the ViewModel.</summary>
     public static readonly DependencyProperty EdgeFactoryProperty = DependencyProperty.Register(
         nameof(EdgeFactory), typeof(Func<Edge, object?>), typeof(FlowView), new PropertyMetadata(null));
 
@@ -87,7 +87,7 @@ public partial class FlowView
         if (NodesSource is not { } source) return;
         var adapter = _nodeSource = new NodeSourceAdapter(source, NodeMapping ?? Wpflow.Wpf.NodeMapping.Default, () => Nodes,
             items => SetCurrentValue(NodesProperty, items), () => NodeFactory);
-        // Un changement fait par l'application ne doit pas être défait par l'annulation d'un geste.
+        // A change made by the application must not be undone by the cancellation of a gesture.
         adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
         ClearHistory();
     }
@@ -103,22 +103,22 @@ public partial class FlowView
         ClearHistory();
     }
 
-    /// <summary>Vide l'historique de la vue (après le chargement d'un autre document, par exemple).</summary>
+    /// <summary>Clears the view's history (after loading another document, for example).</summary>
     public void ClearHistory()
     {
         _history.Clear();
         UpdateHistoryState();
     }
 
-    /// <summary>Le ViewModel (ou, sans source, le <see cref="Node" />) d'un id de node.</summary>
+    /// <summary>The ViewModel (or, without a source, the <see cref="Node" />) of a node id.</summary>
     private object? NodeElement(string id) =>
-        _nodeSource?.ModelOf(id) ?? RawNode(id) ?? Nodes.FirstOrDefault(n => n.Id == id); // l'index n'existe qu'après le template
+        _nodeSource?.ModelOf(id) ?? RawNode(id) ?? Nodes.FirstOrDefault(n => n.Id == id); // the index only exists after the template
 
     private object? EdgeElement(string id) => _edgeSource?.ModelOf(id) ?? Edges.FirstOrDefault(e => e.Id == id);
 
     #endregion
 
-    #region Sélection bindable
+    #region Bindable selection
 
     public static readonly DependencyProperty SelectedNodesProperty = DependencyProperty.Register(
         nameof(SelectedNodes), typeof(IList), typeof(FlowView),
@@ -136,9 +136,9 @@ public partial class FlowView
             (d, e) => ((FlowView)d).OnSelectedNodeAssigned(e.NewValue)));
 
     /// <summary>
-    ///     Nodes sélectionnés : les ViewModels de <see cref="NodesSource" /> (ou des <see cref="Node" /> sans source).
-    ///     Lue : un binding <c>OneWay</c> suffit. Écrite (<c>TwoWay</c>) : sélectionne ces éléments. Si la valeur liée est une
-    ///     collection observable modifiable (<c>ObservableCollection</c>), elle est mise à jour sur place et ses modifications sont suivies.
+    ///     Selected nodes: the ViewModels of <see cref="NodesSource" /> (or <see cref="Node" />s without a source).
+    ///     Read: a <c>OneWay</c> binding is enough. Written (<c>TwoWay</c>): selects these elements. If the bound value is an
+    ///     modifiable observable collection (<c>ObservableCollection</c>), it is updated in place and its changes are tracked.
     /// </summary>
     public IList SelectedNodes
     {
@@ -152,7 +152,7 @@ public partial class FlowView
         set => SetValue(SelectedEdgesProperty, value);
     }
 
-    /// <summary>Premier node sélectionné (<c>null</c> si aucun) ; l'écrire le sélectionne seul.</summary>
+    /// <summary>First selected node (<c>null</c> if none); writing it selects it alone.</summary>
     public object? SelectedNode
     {
         get => GetValue(SelectedNodeProperty);
@@ -160,7 +160,7 @@ public partial class FlowView
     }
 
     private SelectionMirror? _nodeSelection, _edgeSelection;
-    private readonly List<string> _selectedIds = new(); // réutilisée : pas d'allocation à chaque mise à jour
+    private readonly List<string> _selectedIds = new(); // reused: no allocation on each update
     private bool _syncingSelectedNode;
 
     private SelectionMirror NodeSelection => _nodeSelection ??= new SelectionMirror(this, SelectedNodesProperty,
@@ -173,7 +173,7 @@ public partial class FlowView
 
     private List<string> SelectedEdgeIds() => Edges.Where(e => e.Selected).Select(e => e.Id).ToList();
 
-    /// <summary>À appeler quand <see cref="Nodes" /> change : met à jour la sélection exposée, sans rien allouer si elle n'a pas changé.</summary>
+    /// <summary>To call when <see cref="Nodes" /> changes: updates the exposed selection, allocating nothing if it did not change.</summary>
     private void UpdateSelectedNodes()
     {
         _selectedIds.Clear();
@@ -218,17 +218,17 @@ public partial class FlowView
     #region JSON
 
     /// <summary>
-    ///     Exporte le graphe au format React Flow. Avec une source de ViewModels, <c>Node.Data</c> n'est <b>pas</b> écrit par
-    ///     défaut (un ViewModel n'est pas fait pour être sérialisé tel quel) : passez <paramref name="data" /> pour choisir ce qui
-    ///     est écrit (un objet de transfert, ou <c>n =&gt; n.Data</c> pour le ViewModel lui-même).
+    ///     Exports the graph in React Flow format. With a source of ViewModels, <c>Node.Data</c> is <b>not</b> written by
+    ///     default (a ViewModel is not meant to be serialized as is): pass <paramref name="data" /> to choose what
+    ///     is written (a transfer object, or <c>n =&gt; n.Data</c> for the ViewModel itself).
     /// </summary>
     public string ToJson(Func<Node, object?>? data = null, bool indented = true) =>
         GraphSerializer.ToJson(Nodes, Edges, Viewport, indented, data ?? (_nodeSource != null ? _ => null : null));
 
     /// <summary>
-    ///     Charge un graphe au format React Flow. Sans source : remplace <see cref="Nodes" /> et <see cref="Edges" />.
-    ///     Avec une source : vide la collection et y ajoute les ViewModels créés par <see cref="NodeFactory" /> /
-    ///     <see cref="EdgeFactory" /> (obligatoires), dont les propriétés mappées sont renseignées.
+    ///     Loads a graph in React Flow format. Without a source: replaces <see cref="Nodes" /> and <see cref="Edges" />.
+    ///     With a source: empties the collection and adds to it the ViewModels created by <see cref="NodeFactory" /> /
+    ///     <see cref="EdgeFactory" /> (required), whose mapped properties are filled in.
     /// </summary>
     public void LoadJson(string json)
     {
@@ -245,8 +245,8 @@ public partial class FlowView
 }
 
 /// <summary>
-///     Garde une propriété de sélection (<see cref="FlowView.SelectedNodes" />…) synchronisée avec la sélection réelle,
-///     dans les deux sens : la vue la met à jour quand la sélection change, et sélectionne quand on l'écrit.
+///     Keeps a selection property (<see cref="FlowView.SelectedNodes" />…) synchronized with the actual selection,
+///     in both directions: the view updates it when the selection changes, and selects when it is written.
 /// </summary>
 internal sealed class SelectionMirror
 {
@@ -256,7 +256,7 @@ internal sealed class SelectionMirror
     private readonly Func<object, string?> _idOf;
     private readonly Action<List<string>> _apply;
     private List<string> _ids = new();
-    private IList? _owned; // la liste que nous avons créée (jamais modifiée sur place : un binding OneWay n'en serait pas notifié)
+    private IList? _owned; // the list we created (never modified in place: a OneWay binding would not be notified of it)
     private INotifyCollectionChanged? _watched;
     private bool _syncing, _inCollectionEvent;
 
@@ -270,12 +270,12 @@ internal sealed class SelectionMirror
         _apply = apply;
     }
 
-    /// <summary>La sélection réelle est <paramref name="ids" /> : met à jour la propriété si elle diffère.</summary>
+    /// <summary>The actual selection is <paramref name="ids" />: updates the property if it differs.</summary>
     public void Update(List<string> ids)
     {
         if (_ids.SequenceEqual(ids)) return;
         _ids = ids.ToList();
-        CommandManager.InvalidateRequerySuggested(); // Supprimer / Désélectionner dépendent de la sélection
+        CommandManager.InvalidateRequerySuggested(); // Delete / Clear selection depend on the selection
         var elements = _ids.Select(_elementOf).Where(e => e != null).Cast<object>().ToList();
         _syncing = true;
         try
@@ -283,14 +283,14 @@ internal sealed class SelectionMirror
             if (_flow.GetValue(_property) is IList { IsReadOnly: false, IsFixedSize: false } external &&
                 !ReferenceEquals(external, _owned) && external is INotifyCollectionChanged)
             {
-                if (SameContent(external, elements)) return; // déjà à jour (cas de la modification qui a provoqué cette sélection)
+                if (SameContent(external, elements)) return; // already up to date (case of the change that caused this selection)
                 if (_inCollectionEvent)
                 {
-                    // Une ObservableCollection refuse d'être modifiée pendant son propre événement : on reporte.
+                    // An ObservableCollection refuses to be modified during its own event: we defer.
                     var wanted = elements;
                     _flow.Dispatcher.BeginInvoke(() =>
                     {
-                        if (!_ids.SequenceEqual(wanted.Select(_idOf))) return; // la sélection a encore changé entre-temps
+                        if (!_ids.SequenceEqual(wanted.Select(_idOf))) return; // the selection has changed again in the meantime
                         _syncing = true;
                         try
                         {
@@ -305,7 +305,7 @@ internal sealed class SelectionMirror
                     return;
                 }
 
-                external.Clear(); // collection du ViewModel : mise à jour sur place
+                external.Clear(); // ViewModel collection: updated in place
                 foreach (var element in elements) external.Add(element);
             }
             else
@@ -321,7 +321,7 @@ internal sealed class SelectionMirror
         }
     }
 
-    /// <summary>La propriété a reçu une valeur de l'extérieur : sélectionne ces éléments.</summary>
+    /// <summary>The property received a value from outside: selects these elements.</summary>
     public void OnAssigned(IList? value)
     {
         if (_syncing) return;
@@ -332,7 +332,7 @@ internal sealed class SelectionMirror
     private void Watch(INotifyCollectionChanged? collection)
     {
         if (ReferenceEquals(collection, _watched)) return;
-        // Abonnement faible : la collection liée vit souvent plus longtemps que la vue.
+        // Weak subscription: the bound collection often lives longer than the view.
         if (_watched != null) CollectionChangedEventManager.RemoveHandler(_watched, OnCollectionChanged);
         _watched = collection;
         if (_watched != null) CollectionChangedEventManager.AddHandler(_watched, OnCollectionChanged);

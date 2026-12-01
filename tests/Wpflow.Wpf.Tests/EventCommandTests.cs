@@ -4,10 +4,10 @@ using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Chaque évènement de <see cref="FlowView" /> doit être accessible à un ViewModel par une commande.</summary>
+/// <summary>Each event of <see cref="FlowView" /> must be reachable by a ViewModel through a command.</summary>
 public class EventCommandTests
 {
-    /// <summary>Évènements dont la commande reçoit les arguments de l'évènement.</summary>
+    /// <summary>Events whose command receives the arguments of the event.</summary>
     internal static readonly Dictionary<string, string> Notified = new()
     {
         ["FlowInitialized"] = "InitCommand", ["ErrorOccurred"] = "ErrorCommand", ["StateChanged"] = "StateChangedCommand",
@@ -26,7 +26,7 @@ public class EventCommandTests
         ["Deleted"] = "DeletedCommand", ["SelectionChanged"] = "SelectionChangedCommand", ["NodesReady"] = "NodesReadyCommand"
     };
 
-    /// <summary>Évènements dont la commande existait, avec son propre paramètre (voir doc/learn/13-mvvm.md).</summary>
+    /// <summary>Events whose command already existed, with its own parameter (see doc/learn/13-mvvm.md).</summary>
     internal static readonly Dictionary<string, string> Dedicated = new()
     {
         ["NodeClick"] = "NodeClickCommand", ["EdgeClick"] = "EdgeClickCommand", ["PaneClick"] = "PaneClickCommand",
@@ -35,7 +35,7 @@ public class EventCommandTests
         ["PaneContextMenuRequested"] = "PaneContextMenuCommand", ["SelectionContextMenuRequested"] = "SelectionContextMenuCommand",
         ["ConnectRequested"] = "ConnectCommand", ["ConnectStarted"] = "ConnectStartCommand", ["ConnectEnded"] = "ConnectEndCommand",
         ["NodeDragStopped"] = "NodeDragStopCommand", ["DropRequested"] = "DropCommand",
-        ["BeforeDelete"] = "BeforeDeleteAsync" // une fonction liable : elle répond, une commande ne le pourrait pas
+        ["BeforeDelete"] = "BeforeDeleteAsync" // a bindable function: it answers, a command could not
     };
 
     private sealed class Recorder : ICommand

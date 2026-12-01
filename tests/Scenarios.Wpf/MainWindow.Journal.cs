@@ -5,12 +5,12 @@ using Wpflow.Wpf;
 
 namespace Scenarios.Wpf;
 
-// Le journal de la matrice des évènements : chaque évènement public, avec son sujet (voir Scenarios.EventCatalog).
+// The log of the matrix of events: each public event, with its subject (see Scenarios.EventCatalog).
 public partial class MainWindow
 {
     internal EventJournal? Journal { get; private set; }
 
-    /// <summary>Abonne le journal à la vue. Les compagnons (contrôles, minimap) sont ajoutés par <see cref="AddCompanions" />.</summary>
+    /// <summary>Subscribes the log to the view. The companions (controls, minimap) are added by <see cref="AddCompanions" />.</summary>
     internal EventJournal AttachJournal()
     {
         var j = Journal = new EventJournal();
@@ -74,7 +74,7 @@ public partial class MainWindow
         return j;
     }
 
-    /// <summary>Les contrôles et la minimap, posés sur la vue le temps de la matrice.</summary>
+    /// <summary>The controls and the minimap, placed on the view for the duration of the matrix.</summary>
     internal (FlowControls Controls, MiniMap Map) AddCompanions()
     {
         var controls = new FlowControls();
@@ -90,7 +90,7 @@ public partial class MainWindow
 
     internal void RemoveCompanions() => Flow.Content = null;
 
-    // Les évènements des compagnons placés dans un modèle de node (MainWindow.xaml).
+    // The events of the companions placed in a node template (MainWindow.xaml).
     private void OnResizeStarted(object? sender, NodeResizeEventArgs e) => Journal?.Add("ResizeStart", e.NodeId);
     private void OnResizing(object? sender, NodeResizeEventArgs e) => Journal?.Add("Resize", e.NodeId);
     private void OnResizeEnded(object? sender, NodeResizeEventArgs e) => Journal?.Add("ResizeEnd", e.NodeId);

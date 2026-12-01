@@ -1,14 +1,14 @@
-@* Le contenu d'une table. L'état propre à l'affichage (renommage en cours, contrôles) vit ICI : un modèle de node est
-   mémorisé et ne se redessine pas quand seul l'état du composant parent change (doc/blazor.md). *@
+@* The content of a table. The state specific to the display (renaming in progress, controls) lives HERE: a node template is
+   memoized and is not redrawn when only the state of the parent component changes (doc/blazor.md). *@
 @{
-    // Mode contrôlé : Data est la table. MVVM : c'est le ViewModel.
+    // Controlled mode: Data is the table. MVVM: it is the ViewModel.
     var table = Node.Data as Table ?? ((TableViewModel)Node.Data!).ToTable();
 }
 <div class="table @(Node.Selected ? "selected" : "") @(table.Collapsed ? "collapsed" : "")">
     <div class="title">@table.Name <small class="rows">@table.Rows</small></div>
     @foreach (var column in table.Columns)
     {
-        @* Repliée : les lignes sont masquées et leurs handles ramenés sur le titre, pour garder les relations. *@
+        @* Collapsed: the rows are hidden and their handles brought back to the title, to keep the relations. *@
         <div class="column" data-column="@column.Name" @key="column.Name" @ondblclick="() => StartRename(column.Name)">
             <FlowHandle Type="HandleType.Target" Position="Position.Left" HandleId="@column.Name" />
             @if (_editing == column.Name)
@@ -30,7 +30,7 @@
             <select class="w-select" @bind="_choice"><option value="a">a</option><option value="b">b</option></select>
             <input class="w-check" type="checkbox" @bind="_checked" />
             <a class="w-link" href="#ancre">lien</a>
-            <p class="w-text">texte à sélectionner dans un node</p>
+            <p class="w-text">text to select in a node</p>
             <div class="w-scroll nowheel">@for (var i = 0; i < 20; i++) { <div>ligne @i</div> }</div>
             <span class="w-state">@_choice @_checked</span>
         </div>

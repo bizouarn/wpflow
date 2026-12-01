@@ -4,10 +4,10 @@ using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Les méthodes publiques du <c>FlowView</c> Blazor le sont aussi en WPF.</summary>
+/// <summary>The public methods of the Blazor <c>FlowView</c> are also public in WPF.</summary>
 public class ApiParityTests
 {
-    // La réflexion, et non un simple appel : ce projet voit aussi les membres internes (InternalsVisibleTo).
+    // Reflection, and not a simple call: this project also sees the internal members (InternalsVisibleTo).
     [Theory]
     [InlineData("ApplyNodeChanges")]
     [InlineData("ApplyEdgeChanges")]
@@ -32,7 +32,7 @@ public class ApiParityTests
         var svg = System.Xml.Linq.XDocument.Parse(flow.ExportSvg(padding: 5, background: "#123456"));
 
         var shapes = svg.Descendants().ToList();
-        Assert.Equal(3, shapes.Count(e => e.Name.LocalName == "rect")); // le fond et les deux nodes
+        Assert.Equal(3, shapes.Count(e => e.Name.LocalName == "rect")); // the background and the two nodes
         var path = Assert.Single(shapes, e => e.Name.LocalName == "path");
         Assert.StartsWith("M", path.Attribute("d")!.Value);
         Assert.Contains(shapes, e => e.Attribute("fill")?.Value == "#123456");
@@ -43,7 +43,7 @@ public class ApiParityTests
     {
         Sta.Run(() =>
         {
-            var flow = CustomizationTests.Realize(); // nodes « a » et « b », edge « e » de a vers b
+            var flow = CustomizationTests.Realize(); // nodes "a" and "b", edge "e" from a to b
             string Selected() => string.Join(",", flow.Nodes.Where(n => n.Selected).Select(n => n.Id)
                 .Concat(flow.Edges.Where(e => e.Selected).Select(e => e.Id)));
 
@@ -61,7 +61,7 @@ public class ApiParityTests
             flow.ClearSelection();
             Assert.Equal("", Selected());
 
-            // ElementsSelectable faux : SelectOnly ne peut que désélectionner.
+            // ElementsSelectable false: SelectOnly can only deselect.
             flow.SelectOnly("a", null);
             flow.ElementsSelectable = false;
             flow.SelectOnly("b", "e");
@@ -82,7 +82,7 @@ public class ApiParityTests
             flow.SetLocked(false);
             Assert.False(flow.IsLocked);
 
-            // Changes injectés par l'application : appliqués et annoncés comme ceux d'un geste.
+            // Changes injected by the application: applied and announced like those of a gesture.
             var announced = 0;
             flow.NodeChangesRequested += (_, _) => announced++;
             flow.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(7, 8))]);
@@ -96,7 +96,7 @@ public class ApiParityTests
             Assert.True(deleted.Status == TaskStatus.RanToCompletion && deleted.Result);
             Assert.Equal(["b"], flow.Nodes.Select(n => n.Id));
             Assert.Empty(flow.Edges);
-            Assert.False(flow.DeleteSelected().Result); // plus rien de sélectionné
+            Assert.False(flow.DeleteSelected().Result); // nothing is selected any more
 
             Assert.True(flow.CanUndo);
             flow.ClearHistory();

@@ -7,7 +7,7 @@ using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Prism : <c>BindableBase</c> et <c>DelegateCommand</c>.</summary>
+/// <summary>Prism: <c>BindableBase</c> and <c>DelegateCommand</c>.</summary>
 public class PrismNode : BindableBase
 {
     private double _x, _y;
@@ -22,7 +22,7 @@ public class PrismNode : BindableBase
     public string Title { get => _title; set => SetProperty(ref _title, value); }
 }
 
-/// <summary>ReactiveUI : <c>ReactiveObject</c> et <c>ReactiveCommand</c>.</summary>
+/// <summary>ReactiveUI: <c>ReactiveObject</c> and <c>ReactiveCommand</c>.</summary>
 public class ReactiveNode : ReactiveObject
 {
     private double _x, _y;
@@ -35,7 +35,7 @@ public class ReactiveNode : ReactiveObject
     public bool IsSelected { get => _selected; set => this.RaiseAndSetIfChanged(ref _selected, value); }
 }
 
-/// <summary>Vérifie, avec les vrais paquets, que Prism et ReactiveUI fonctionnent sans adaptation.</summary>
+/// <summary>Checks, with the real packages, that Prism and ReactiveUI work without adaptation.</summary>
 public class MvvmFrameworksTests
 {
     [Fact]
@@ -53,7 +53,7 @@ public class MvvmFrameworksTests
             Assert.Equal((5, 6), (nodes[0].X, nodes[0].Y));
             Assert.True(nodes[0].IsSelected);
 
-            // Un DelegateCommand de Prism branché sur ConnectCommand : CanExecute filtre, Execute reçoit la Connection.
+            // A Prism DelegateCommand plugged into ConnectCommand: CanExecute filters, Execute receives the Connection.
             Connection? received = null;
             var command = new DelegateCommand<Connection>(c => received = c, c => c.Target != "forbidden");
             flow.ConnectCommand = command;
@@ -79,7 +79,7 @@ public class MvvmFrameworksTests
             Assert.Equal((9, 8), (nodes[0].X, nodes[0].Y));
             Assert.True(nodes[0].IsSelected);
 
-            // ReactiveCommand est un ICommand : il se lie aux commandes de FlowView.
+            // ReactiveCommand is an ICommand: it binds to the commands of FlowView.
             var received = new List<Connection>();
             var command = ReactiveCommand.Create<Connection>(received.Add, outputScheduler: ReactiveUI.Primitives.Concurrency.ImmediateSequencer.Instance);
             flow.ConnectCommand = command;

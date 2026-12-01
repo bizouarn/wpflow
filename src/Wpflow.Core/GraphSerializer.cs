@@ -3,13 +3,13 @@ using System.Text.Json.Nodes;
 
 namespace Wpflow.Core;
 
-/// <summary>État sérialisable d'un graphe.</summary>
+/// <summary>Serializable state of a graph.</summary>
 public sealed record FlowGraph(IReadOnlyList<Node> Nodes, IReadOnlyList<Edge> Edges, Viewport Viewport);
 
 /// <summary>
-///     Sérialisation JSON proche de <c>toObject()</c> de React Flow (<c>nodes</c>, <c>edges</c>, <c>viewport</c>),
-///     ce qui permet d'échanger des graphes avec une application React Flow.
-///     <see cref="Node.Data" /> est écrit tel quel (types simples, dictionnaires, objets sérialisables) et relu comme
+///     JSON serialization close to React Flow's <c>toObject()</c> (<c>nodes</c>, <c>edges</c>, <c>viewport</c>),
+///     which makes it possible to exchange graphs with a React Flow application.
+///     <see cref="Node.Data" /> is written as is (simple types, dictionaries, serializable objects) and read back as
 ///     <see cref="JsonElement" />.
 /// </summary>
 public static class GraphSerializer
@@ -17,8 +17,8 @@ public static class GraphSerializer
     private static readonly JsonSerializerOptions DataOptions = new() { WriteIndented = false };
 
     /// <summary>
-    ///     Écrit le graphe. <paramref name="data" /> remplace <see cref="Node.Data" /> à l'écriture (par exemple pour écrire un
-    ///     objet de transfert à la place d'un ViewModel) ; <c>null</c> = <see cref="Node.Data" /> tel quel.
+    ///     Writes the graph. <paramref name="data" /> replaces <see cref="Node.Data" /> when writing (for example to write a
+    ///     transfer object in place of a ViewModel); <c>null</c> = <see cref="Node.Data" /> as is.
     /// </summary>
     public static string ToJson(IEnumerable<Node> nodes, IEnumerable<Edge> edges, Viewport viewport,
         bool indented = true, Func<Node, object?>? data = null)
@@ -93,7 +93,7 @@ public static class GraphSerializer
         object? data = e.TryGetProperty("data", out var d) ? d.Clone() : null;
 
         return new Node(
-            Id: Str(e, "id") ?? throw new JsonException("Node sans id."),
+            Id: Str(e, "id") ?? throw new JsonException("Node without id."),
             Position: pos,
             Type: Str(e, "type") ?? "default",
             Data: data,
@@ -191,8 +191,8 @@ public static class GraphSerializer
         return o;
     }
 
-    // React Flow accepte une chaîne ("arrowclosed") ou un objet { type: "arrowclosed", color, width, height, strokeWidth } ;
-    // un autre type est une clé de marqueur personnalisé.
+    // React Flow accepts a string ("arrowclosed") or an object { type: "arrowclosed", color, width, height, strokeWidth };
+    // any other type is a custom marker key.
     private static (EdgeMarker Marker, string? Key, EdgeMarkerOptions? Options) MarkerFromJson(JsonElement e, string name)
     {
         if (!e.TryGetProperty(name, out var m)) return (EdgeMarker.None, null, null);
@@ -242,9 +242,9 @@ public static class GraphSerializer
             path = new EdgePathOptions(Num(po, "curvature"), Num(po, "borderRadius"), Num(po, "offset"), Num(po, "stepPosition"));
 
         return new Edge(
-            Id: Str(e, "id") ?? throw new JsonException("Edge sans id."),
-            Source: Str(e, "source") ?? throw new JsonException("Edge sans source."),
-            Target: Str(e, "target") ?? throw new JsonException("Edge sans target."),
+            Id: Str(e, "id") ?? throw new JsonException("Edge without id."),
+            Source: Str(e, "source") ?? throw new JsonException("Edge without source."),
+            Target: Str(e, "target") ?? throw new JsonException("Edge without target."),
             SourceHandle: Str(e, "sourceHandle"),
             TargetHandle: Str(e, "targetHandle"),
             Type: Str(e, "type") ?? "default",
@@ -270,7 +270,7 @@ public static class GraphSerializer
             MarkerStartOptions: start.Options);
     }
 
-    // extent: "parent" (géré par ExtentParent) ou [[x1,y1],[x2,y2]].
+    // extent: "parent" (handled by ExtentParent) or [[x1,y1],[x2,y2]].
     private static Rect? ExtentOf(JsonElement e)
     {
         if (!e.TryGetProperty("extent", out var x) || x.ValueKind != JsonValueKind.Array || x.GetArrayLength() != 2) return null;

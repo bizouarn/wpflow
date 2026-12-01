@@ -8,13 +8,13 @@ using Wpflow.Core;
 namespace Wpflow.Blazor.Tests;
 
 /// <summary>
-///     Comme les nodes, un edge n'est redessiné que si ce qui le dessine a changé : lui-même, ses extrémités, ses deux nodes
-///     ou les réglages de la vue. Redessiner tous les edges d'un grand graphe à chaque pas d'un geste le rend inutilisable.
-///     Le témoin est le modèle d'edge, appelé à chaque dessin d'un edge.
+///     As for the nodes, an edge is only redrawn if what draws it has changed: itself, its ends, its two nodes
+///     or the settings of the view. Redrawing all the edges of a large graph at each step of a gesture makes it unusable.
+///     The witness is the edge template, called at each drawing of an edge.
 /// </summary>
 public sealed class EdgeReuseTests : FlowViewTestContext
 {
-    /// <summary>Un parent comme celui d'une application : il garde les données et se redessine à chaque évènement reçu.</summary>
+    /// <summary>A parent like an application's: it keeps the data and redraws at each event received.</summary>
     private sealed class Host : ComponentBase
     {
         [Parameter] public Dictionary<string, object> Settings { get; set; } = new();
@@ -50,7 +50,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
             builder.OpenElement(0, "path");
             builder.AddAttribute(1, "class", css);
             builder.AddAttribute(2, "d", context.Path.Path);
-            // Ce que le modèle lit de l'edge et de ses nodes doit rester à jour.
+            // What the template reads from the edge and its nodes must stay up to date.
             builder.AddAttribute(3, "data-edge", context.Edge.Id);
             builder.CloseElement();
         }
@@ -91,7 +91,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         for (var i = 1; i <= 5; i++) await Move(host, 40 + i * 6, 20);
 
         Assert.DoesNotContain("e-cd", _drawn);
-        Assert.Equal(5, _drawn.Count(id => id == "e-ab")); // une fois par pas, malgré les rendus du parent
+        Assert.Equal(5, _drawn.Count(id => id == "e-ab")); // once per step, despite the renders of the parent
         Assert.NotEqual(path, host.Find("[data-edge='e-ab']").GetAttribute("d"));
     }
 
@@ -114,9 +114,9 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         await Move(host, 460, 510);
         for (var i = 1; i <= 5; i++) await Move(host, 460 + i * 3, 520);
 
-        Assert.Empty(_drawn); // rien n'est sélectionné
+        Assert.Empty(_drawn); // nothing is selected
 
-        await Move(host, -10, -10); // le rectangle prend a et b, donc leur edge
+        await Move(host, -10, -10); // the rectangle takes a and b, hence their edge
 
         Assert.DoesNotContain("e-cd", _drawn);
         Assert.Contains("wf-selected", host.Find("[data-node-id='a']").ClassName);
@@ -141,7 +141,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         Assert.Empty(host.FindAll(".wf-connection-line"));
     }
 
-    // Le témoin d'un parcours de la couche : le nom accessible est demandé à chaque node à chaque fois.
+    // The witness of a walk through the layer: the accessible name is requested for each node every time.
     private int _walked;
 
     private void CountWalks(Dictionary<string, object> settings)
@@ -180,7 +180,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         Assert.Equal(0, _walked);
     }
 
-    /// <summary>La liste est la même, pas son contenu : l'application l'a modifiée sur place avant de se redessiner.</summary>
+    /// <summary>The list is the same, not its content: the application modified it in place before redrawing.</summary>
     [Fact]
     public async Task A_list_changed_in_place_is_still_drawn()
     {
@@ -199,8 +199,8 @@ public sealed class EdgeReuseTests : FlowViewTestContext
     }
 
     /// <summary>
-    ///     Le pont JS découpe les mesures d'un grand graphe en dizaines de messages (limite de Blazor Server). Les appliquer
-    ///     un à un parcourrait le graphe à chaque message : elles ne le sont qu'une fois, au dernier.
+    ///     The JS bridge splits the measurements of a large graph into dozens of messages (Blazor Server limit). Applying them
+    ///     one by one would traverse the graph at each message: they are only applied once, with the last one.
     /// </summary>
     [Fact]
     public async Task Measures_sent_in_several_messages_are_applied_once()
@@ -213,7 +213,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         });
         (applied, _walked) = (0, 0);
         var view = host.Instance.View;
-        var split = Measured("c", 130); // un node à nombreux handles, coupé entre deux messages
+        var split = Measured("c", 130); // a node with many handles, split between two messages
         var start = new MeasuredNode { Id = "c", Width = 130, Height = 40, Handles = [split.Handles[0]], Partial = true, More = true };
         var first = Measured("a", 110);
         first.More = true;
@@ -237,7 +237,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         var host = await Open();
 
         await host.InvokeAsync(() => host.Instance.View.ApplyNodeChanges(
-            [new NodeReplaceChange("c", host.Instance.View.Nodes.Single(n => n.Id == "c") with { Data = "autre" })]));
+            [new NodeReplaceChange("c", host.Instance.View.Nodes.Single(n => n.Id == "c") with { Data = "other" })]));
 
         Assert.Equal(["e-cd"], _drawn.Distinct());
     }
@@ -251,7 +251,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
 
         Assert.Equal(["e-ab"], _drawn.Distinct());
         Assert.Contains("wf-selected", host.FindAll(".wf-edge")[1].ClassName + host.FindAll(".wf-edge")[0].ClassName);
-        Assert.Equal(2, host.FindAll(".wf-edge-anchor").Count); // les ancres de reconnexion de l'edge sélectionné
+        Assert.Equal(2, host.FindAll(".wf-edge-anchor").Count); // the reconnection anchors of the selected edge
     }
 
     [Fact]
@@ -277,17 +277,17 @@ public sealed class EdgeReuseTests : FlowViewTestContext
     public async Task A_redeclared_template_redraws_every_edge()
     {
         var host = await Open();
-        host.Instance.Settings[nameof(FlowView.EdgeTemplates)] = Templates("autre");
+        host.Instance.Settings[nameof(FlowView.EdgeTemplates)] = Templates("other");
 
         host.Render(p => p.Add(h => h.Settings, host.Instance.Settings));
 
-        Assert.Equal(2, host.FindAll("path.autre").Count);
+        Assert.Equal(2, host.FindAll("path.other").Count);
     }
 
     [Fact]
     public async Task A_label_follows_its_edge()
     {
-        var host = await Open(s => s[nameof(FlowView.Edges)] = (IReadOnlyList<Edge>)[First with { Label = "un" }, Second]);
+        var host = await Open(s => s[nameof(FlowView.Edges)] = (IReadOnlyList<Edge>)[First with { Label = "one" }, Second]);
 
         await host.InvokeAsync(() => host.Instance.View.ApplyEdgeChanges(
             [new EdgeReplaceChange("e-ab", host.Instance.View.Edges[0] with { Label = "deux" })]));

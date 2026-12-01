@@ -5,9 +5,9 @@ using Wpflow.Core;
 namespace Wpflow.Wpf;
 
 /// <summary>
-///     Barre d'outils d'une sélection multiple (exemple « Multi Select toolbar ») : apparaît au-dessus du rectangle qui
-///     englobe les nodes sélectionnés dès que <see cref="MinSelected" /> nodes le sont. À placer dans le contenu (overlay)
-///     d'un <see cref="FlowView" />, ou ailleurs avec <c>Flow="{Binding ElementName=Flow}"</c>.
+///     Toolbar for a multiple selection (example "Multi Select toolbar"): appears above the rectangle that
+///     encloses the selected nodes as soon as <see cref="MinSelected" /> nodes are selected. To place in the content (overlay)
+///     of a <see cref="FlowView" />, or elsewhere with <c>Flow="{Binding ElementName=Flow}"</c>.
 /// </summary>
 public sealed class SelectionToolbar : ContentControl
 {
@@ -16,19 +16,19 @@ public sealed class SelectionToolbar : ContentControl
     public static readonly DependencyProperty FlowProperty = DependencyProperty.Register(
         nameof(Flow), typeof(FlowView), typeof(SelectionToolbar), new PropertyMetadata(null, (d, _) => ((SelectionToolbar)d).Attach()));
 
-    /// <summary>Nombre minimal de nodes sélectionnés pour afficher la barre.</summary>
+    /// <summary>Minimum number of selected nodes to display the toolbar.</summary>
     public static readonly DependencyProperty MinSelectedProperty = DependencyProperty.Register(
         nameof(MinSelected), typeof(int), typeof(SelectionToolbar), new PropertyMetadata(2, (d, _) => ((SelectionToolbar)d).Update()));
 
-    /// <summary>Distance entre le haut de la sélection et la barre.</summary>
+    /// <summary>Distance between the top of the selection and the toolbar.</summary>
     public static readonly DependencyProperty OffsetProperty = DependencyProperty.Register(
         nameof(Offset), typeof(double), typeof(SelectionToolbar), new PropertyMetadata(10.0, (d, _) => ((SelectionToolbar)d).Update()));
 
-    /// <summary>Nodes concernés (<c>nodeId</c> en tableau) ; <c>null</c> = les nodes sélectionnés. Avec une liste, la barre s'affiche dès que l'un d'eux est sélectionné.</summary>
+    /// <summary>Nodes concerned (<c>nodeId</c> as an array); <c>null</c> = the selected nodes. With a list, the toolbar is shown as soon as one of them is selected.</summary>
     public static readonly DependencyProperty NodeIdsProperty = DependencyProperty.Register(
         nameof(NodeIds), typeof(IEnumerable<string>), typeof(SelectionToolbar), new PropertyMetadata(null, (d, _) => ((SelectionToolbar)d).Update()));
 
-    /// <summary>Force la visibilité ; <c>null</c> = automatique.</summary>
+    /// <summary>Forces the visibility; <c>null</c> = automatic.</summary>
     public static readonly DependencyProperty IsToolbarVisibleProperty = DependencyProperty.Register(
         nameof(IsToolbarVisible), typeof(bool?), typeof(SelectionToolbar), new PropertyMetadata(null, (d, _) => ((SelectionToolbar)d).Update()));
 

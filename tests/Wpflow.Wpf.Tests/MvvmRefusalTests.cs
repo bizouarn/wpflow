@@ -5,7 +5,7 @@ using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Un ViewModel qui refuse ou ajuste ce que la vue lui écrit : la vue doit suivre le ViewModel, pas l'inverse.</summary>
+/// <summary>A ViewModel that refuses or adjusts what the view writes to it: the view must follow the ViewModel, not the reverse.</summary>
 public class MvvmRefusalTests
 {
     private sealed class GuardedVm : INotifyPropertyChanged
@@ -14,7 +14,7 @@ public class MvvmRefusalTests
 
         public string Id { get; init; } = "a";
 
-        /// <summary>Jamais négatif : une valeur refusée est ramenée à 0.</summary>
+        /// <summary>Never negative: a refused value is brought back to 0.</summary>
         public double X
         {
             get => _x;
@@ -27,7 +27,7 @@ public class MvvmRefusalTests
 
         public double Y { get; set; }
 
-        /// <summary>Verrouillé : la sélection est refusée, et le ViewModel le signale.</summary>
+        /// <summary>Locked: the selection is refused, and the ViewModel reports it.</summary>
         public bool IsSelected
         {
             get => false;
@@ -78,6 +78,6 @@ public class MvvmRefusalTests
         flow.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(30, 20))]);
 
         Assert.Equal(new XYPosition(30, 20), flow.Nodes[0].Position);
-        Assert.Equal(1, pushes); // pas de seconde mise à jour quand rien n'a été ajusté
+        Assert.Equal(1, pushes); // no second update when nothing was adjusted
     });
 }

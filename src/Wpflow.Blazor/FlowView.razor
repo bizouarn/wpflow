@@ -1,14 +1,14 @@
 @namespace Wpflow.Blazor
 
 @{
-    // Le pan ne change que la transformation du calque : la couche des nodes et des edges n'est pas refaite (voir FlowView.Layer).
+    // Panning only changes the transform of the layer: the nodes and edges layer is not redone (see FlowView.Layer).
     if (!KeepsLayer()) _layerRevision++;
     _keepsNextRender = false;
     _forceLayer = false;
 }
 
 <CascadingValue Value="this" IsFixed="true">
-    <div @ref="_root" class="@RootClass" style="@Style" tabindex="0" role="application" aria-label="Éditeur de graphe"
+    <div @ref="_root" class="@RootClass" style="@Style" tabindex="0" role="application" aria-label="Graph editor"
          @onpointerdown="OnPanePointerDown" @onkeydown="OnKeyDown" @onkeyup="OnKeyUp"
          @onpointermove="HoverMoveHandler" @onpointerenter="PaneEnterHandler" @onpointerleave="PaneLeaveHandler"
          @ondblclick="PaneDoubleClick" @oncontextmenu="PaneContextMenu" @oncontextmenu:preventDefault="OnPaneContextMenu.HasDelegate"
@@ -21,7 +21,7 @@
             var dot = Math.Max(0.5, (layer.Size ?? 1) * Viewport.Zoom);
             var arm = (layer.Size ?? 3) * Viewport.Zoom;
             var color = layer.Color ?? "var(--wf-dot)";
-            // Le motif est rogné à sa tuile : la croix est tracée au centre, et la tuile reculée d'une demi-case (comme en WPF).
+            // The pattern is clipped to its tile: the cross is drawn in the center, and the tile moved back by half a cell (as in WPF).
             var half = gap / 2;
             var shift = layer.Variant == BackgroundVariant.Cross ? half : 0;
             <svg class="wf-background" aria-hidden="true">
@@ -76,7 +76,7 @@
                 @foreach (var ev in edgeViews)
                 {
                     var edge = ev.Edge;
-                    @* Comme les nodes, un edge n'est redessiné que s'il a changé (ev.Stamp). *@
+                    @* As with the nodes, an edge is only redrawn if it changed (ev.Stamp). *@
                     <FlowLayer @key="edge.Id" Revision="ev.Stamp">
                         <g class="wf-edge @(edge.Selected ? "wf-selected" : "") @(edge.Animated ? "wf-edge-animated" : "")"
                            role="group" aria-label="@EdgeLabelText(ev)" aria-selected="@(edge.Selected ? "true" : "false")"
@@ -137,7 +137,7 @@
                 </FlowLayer>
             }
             </FlowLayer>
-            @* Le fil tiré, au-dessus des nodes comme en WPF et hors de la couche : le suivre ne la refait pas. *@
+            @* The wire being drawn, above the nodes as in WPF and outside the layer: following it does not redo the layer. *@
             @if (ConnectionPath() is { } cp)
             {
                 <svg class="wf-edges wf-connection-layer">

@@ -4,10 +4,10 @@ using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
-/// <summary>Options d'interaction globales, auto-défilement et finitions du lot P1.</summary>
+/// <summary>Global interaction options, automatic scrolling and the finishing touches of batch P1.</summary>
 public class InteractionTests
 {
-    // Le calcul du défilement automatique est dans le noyau (AutoPan.Delta, testé dans Wpflow.Core.Tests).
+    // The automatic scrolling computation is in the core (AutoPan.Delta, tested in Wpflow.Core.Tests).
 
     [Fact]
     public void Global_interaction_options_default_to_true()

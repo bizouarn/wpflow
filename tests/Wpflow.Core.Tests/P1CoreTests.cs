@@ -33,8 +33,8 @@ public class GraphQueriesTests
         Assert.Equal("xy-edge__c-d", added[^1].Id);
 
         Assert.Same(Edges, GraphQueries.AddEdge(new Edge("e1", "x", "y"), Edges)); // id existant
-        Assert.Same(Edges, GraphQueries.AddEdge(new Edge("autre", "a", "b"), Edges)); // même connexion
-        Assert.Equal(4, GraphQueries.AddEdge(new Edge("autre", "a", "b", SourceHandle: "h"), Edges).Count); // handle différent
+        Assert.Same(Edges, GraphQueries.AddEdge(new Edge("other", "a", "b"), Edges)); // same connection
+        Assert.Equal(4, GraphQueries.AddEdge(new Edge("other", "a", "b", SourceHandle: "h"), Edges).Count); // different handle
     }
 }
 
@@ -47,7 +47,7 @@ public class NodeResizeAspectTests
     {
         var r = NodeResize.Resize(ResizeDirection.BottomRight, Start, 40, 5, keepAspectRatio: true);
         Assert.Equal(2, r.Width / r.Height, 6);
-        Assert.Equal(240, r.Width, 6); // la dimension qui a le plus changé (largeur +20 %) l'emporte
+        Assert.Equal(240, r.Width, 6); // the dimension that changed the most (width +20%) wins
         Assert.Equal((100, 100), (r.X, r.Y));
     }
 
@@ -74,7 +74,7 @@ public class NodeResizeAspectTests
     public void Limits_apply_to_the_scale_and_keep_the_ratio()
     {
         var small = NodeResize.Resize(ResizeDirection.BottomRight, Start, -190, -90, minWidth: 100, minHeight: 20, keepAspectRatio: true);
-        Assert.Equal(100, small.Width, 6); // minWidth/200 = 0,5 est le facteur plancher
+        Assert.Equal(100, small.Width, 6); // minWidth/200 = 0.5 is the floor factor
         Assert.Equal(50, small.Height, 6);
 
         var big = NodeResize.Resize(ResizeDirection.BottomRight, Start, 1000, 0, maxWidth: 400, keepAspectRatio: true);

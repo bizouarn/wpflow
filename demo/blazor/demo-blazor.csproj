@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <!-- Hôte Blazor Server de la démo (le composant est dans demo-blazor-shared). -->
+  <!-- Blazor Server host of the demo (the component is in demo-blazor-shared). -->
   <PropertyGroup>
-    <!-- Sur un poste sans runtime .NET 8, WPFLOW_SERVER_DEMO_TFM=net10.0 : une application net8.0 exécutée par roll-forward
-         sur ASP.NET 10 ne sert pas _framework/blazor.web.js (404). -->
+    <!-- On a machine without the .NET 8 runtime, WPFLOW_SERVER_DEMO_TFM=net10.0: a net8.0 application run by roll-forward
+         on ASP.NET 10 does not serve _framework/blazor.web.js (404). -->
     <TargetFramework>net8.0</TargetFramework>
     <TargetFramework Condition="'$(WPFLOW_SERVER_DEMO_TFM)' != ''">$(WPFLOW_SERVER_DEMO_TFM)</TargetFramework>
     <Nullable>enable</Nullable>

@@ -5,8 +5,8 @@ using Wpflow.Core;
 namespace Wpflow.Wpf;
 
 /// <summary>
-///     Un redimensionnement en cours, commun à <see cref="NodeResizer" /> et <see cref="NodeResizeControl" /> : historique,
-///     changes du node et arguments de leurs évènements. Chaque méthode renvoie <c>null</c> quand il n'y a rien à notifier.
+///     A resize in progress, shared by <see cref="NodeResizer" /> and <see cref="NodeResizeControl" />: history,
+///     node changes and arguments of their events. Each method returns <c>null</c> when there is nothing to notify.
 /// </summary>
 internal sealed class ResizeGesture(FrameworkElement owner)
 {

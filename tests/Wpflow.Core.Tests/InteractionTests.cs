@@ -2,22 +2,22 @@ using Wpflow.Core;
 
 namespace Wpflow.Core.Tests;
 
-/// <summary>Logique d'interaction partagée par les vues WPF et Blazor.</summary>
+/// <summary>Interaction logic shared by the WPF and Blazor views.</summary>
 public sealed class InteractionTests
 {
     private static Node N(string id, double x, double y, double w = 100, double h = 40, string? parent = null) =>
         new(id, new XYPosition(x, y), Width: w, Height: h, ParentId: parent);
 
-    // ---------- Défilement automatique ----------
+    // ---------- Automatic scrolling ----------
 
     [Fact]
     public void AutoPan_scrolls_toward_the_content_near_an_edge()
     {
         Assert.Equal((0.0, 0.0), AutoPan.Delta(400, 300, 800, 600, 15));
-        Assert.Equal((15.0, 0.0), AutoPan.Delta(0, 300, 800, 600, 15)); // bord gauche : le contenu va à droite
+        Assert.Equal((15.0, 0.0), AutoPan.Delta(0, 300, 800, 600, 15)); // left edge: the content goes to the right
         Assert.Equal((-15.0, 0.0), AutoPan.Delta(800, 300, 800, 600, 15));
-        Assert.Equal((0.0, 7.5), AutoPan.Delta(400, 20, 800, 600, 15)); // à mi-chemin de la zone de 40 px
-        Assert.Equal((15.0, 15.0), AutoPan.Delta(-50, -50, 800, 600, 15)); // hors de la zone : borné
+        Assert.Equal((0.0, 7.5), AutoPan.Delta(400, 20, 800, 600, 15)); // halfway through the 40 px zone
+        Assert.Equal((15.0, 15.0), AutoPan.Delta(-50, -50, 800, 600, 15)); // outside the zone: capped
     }
 
     // ---------- Molette ----------
@@ -27,7 +27,7 @@ public sealed class InteractionTests
     {
         var zoom = WheelInput.Resolve(0, -100, false, false, true, false, 0.5, PanOnScrollMode.Free, true);
         Assert.Equal(WheelKind.Zoom, zoom.Kind);
-        Assert.True(zoom.ZoomFactor > 1); // molette vers le haut : zoom avant
+        Assert.True(zoom.ZoomFactor > 1); // wheel up: zoom in
         Assert.True(zoom.Handled);
 
         var pan = WheelInput.Resolve(0, 100, false, false, true, true, 0.5, PanOnScrollMode.Free, true);
@@ -77,7 +77,7 @@ public sealed class InteractionTests
         var one = ViewFitting.Compute(nodes, 800, 600, 0.1, 2, 0.1, new FitViewOptions(NodeIds: ["a"]))!.Value;
 
         Assert.True(all.Zoom < 1);
-        Assert.Equal(2, one.Zoom); // un seul petit node : zoom maximal
+        Assert.Equal(2, one.Zoom); // a single small node: maximum zoom
         Assert.Null(ViewFitting.Compute(nodes, 0, 600, 0.1, 2, 0.1));
         Assert.Null(ViewFitting.Compute([new Node("x", XYPosition.Zero)], 800, 600, 0.1, 2, 0.1));
         Assert.NotNull(ViewFitting.Compute(nodes, 800, 600, 0.1, 2, 0.1, new FitViewOptions(IncludeHiddenNodes: true)));
@@ -99,13 +99,13 @@ public sealed class InteractionTests
     public void MiniMap_layout_keeps_the_aspect_ratio_and_a_margin()
     {
         var l = MiniMapMath.Compute(new Rect(0, 0, 400, 100), new Rect(0, 0, 200, 100), 200, 150);
-        Assert.True(l.Height > 150 && l.Width > 400 && l.X < 0); // le contenu 400 x 100 est cadré dans le ratio 4:3, avec une marge
+        Assert.True(l.Height > 150 && l.Width > 400 && l.X < 0); // the 400 x 100 content is framed in the 4:3 ratio, with a margin
         Assert.Equal(200 / l.Width, l.Scale, 6);
         var onlyView = MiniMapMath.Compute(null, new Rect(0, 0, 200, 150), 200, 150);
         Assert.Equal((-5.0, -5.0, 210.0), (onlyView.X, onlyView.Y, onlyView.Width));
     }
 
-    // ---------- Contraintes de déplacement ----------
+    // ---------- Movement constraints ----------
 
     [Fact]
     public void OriginOffset_and_absolute_positions_account_for_the_origin_and_the_parent()
@@ -130,14 +130,14 @@ public sealed class InteractionTests
         var parent = N("p", 100, 100, 200, 100); // position absolue
         var child = N("c", 10, 10, 40, 20, "p") with { ExtentParent = true };
 
-        // extent parent : 200 - 40 = 160 de large au plus, 100 - 20 = 80 de haut
+        // parent extent: 200 - 40 = 160 wide at most, 100 - 20 = 80 high
         Assert.Equal(new XYPosition(160, 80), NodeConstraints.Constrain(child, new XYPosition(999, 999), parent, null, XYPosition.Zero));
         Assert.Equal(new XYPosition(0, 0), NodeConstraints.Constrain(child, new XYPosition(-5, -5), parent, null, XYPosition.Zero));
 
         var free = N("f", 0, 0, 100, 40);
         var limit = new Rect(0, 0, 500, 300);
         Assert.Equal(new XYPosition(400, 260), NodeConstraints.Constrain(free, new XYPosition(900, 900), null, limit, XYPosition.Zero));
-        // l'extent propre au node l'emporte sur l'extent global
+        // the node's own extent takes precedence over the global extent
         var own = free with { Extent = new Rect(0, 0, 200, 100) };
         Assert.Equal(new XYPosition(100, 60), NodeConstraints.Constrain(own, new XYPosition(900, 900), null, limit, XYPosition.Zero));
     }
@@ -147,7 +147,7 @@ public sealed class InteractionTests
     {
         var n = N("n", 0, 0, 100, 40);
         var limit = new Rect(0, 0, 500, 300);
-        // stocké = centre : le coin haut-gauche ne peut pas sortir de [0, 400] x [0, 260]
+        // stored = center: the top-left corner cannot leave [0, 400] x [0, 260]
         var p = NodeConstraints.Constrain(n, new XYPosition(900, 900), null, limit, new XYPosition(0.5, 0.5));
         Assert.Equal(new XYPosition(450, 280), p);
     }
@@ -173,13 +173,13 @@ public sealed class InteractionTests
         IReadOnlyList<Node> nodes = [N("a", 0, 0) with { Selected = true }, N("b", 9, 9)];
 
         Assert.Equal(["b"], DragSelection.CollectStart(nodes, true, true, false, "b").Keys);
-        // Mode contrôlé : la sélection de « b » est demandée mais pas encore dans la liste. L'ancienne sélection ne doit pas partir
-        // à sa place (défaut vu dans l'éditeur de schéma témoin) ; avec Ctrl/Maj, elle accompagne le node saisi.
+        // Controlled mode: the selection of "b" is requested but not yet in the list. The previous selection must not leave
+        // in its place (defect seen in the reference schema editor); with Ctrl/Shift, it accompanies the grabbed node.
         Assert.Equal(["b"], DragSelection.CollectStart(nodes, true, true, true, "b").Keys);
         Assert.Equal(["a", "b"], DragSelection.CollectStart(nodes, true, true, true, "b", additive: true).Keys.OrderBy(x => x));
-        // Une fois la sélection appliquée, toute la sélection suit.
+        // Once the selection is applied, the whole selection follows.
         Assert.Equal(["a", "b"], DragSelection.CollectStart([nodes[0], nodes[1] with { Selected = true }], true, true, true, "b").Keys.OrderBy(x => x));
-        Assert.Equal(["b"], DragSelection.CollectStart(nodes, true, false, true, "b").Keys); // pas de sélection possible
+        Assert.Equal(["b"], DragSelection.CollectStart(nodes, true, false, true, "b").Keys); // no selection possible
         Assert.Empty(DragSelection.CollectStart([N("b", 0, 0) with { Draggable = false }], true, false, true, "b"));
     }
 
@@ -190,7 +190,7 @@ public sealed class InteractionTests
         Assert.Equal(2, NodeZOrder.Compute(n, 2, FlowZIndexMode.Basic, true, false));
         Assert.Equal(1002, NodeZOrder.Compute(n with { Selected = true }, 2, FlowZIndexMode.Basic, true, false));
         Assert.Equal(2, NodeZOrder.Compute(n with { Selected = true }, 2, FlowZIndexMode.Basic, false, false));
-        Assert.Equal(1002, NodeZOrder.Compute(n, 2, FlowZIndexMode.Auto, true, true)); // élevé par un descendant
+        Assert.Equal(1002, NodeZOrder.Compute(n, 2, FlowZIndexMode.Auto, true, true)); // elevated by a descendant
         Assert.Equal(2, NodeZOrder.Compute(n with { Type = "group", Selected = true }, 2, FlowZIndexMode.Basic, true, false));
         Assert.Equal(0, NodeZOrder.Compute(n with { Selected = true }, 2, FlowZIndexMode.Manual, true, false));
         Assert.Equal(7, NodeZOrder.Compute(n with { ZIndex = 7 }, 2, FlowZIndexMode.Manual, true, false));
@@ -285,7 +285,7 @@ public sealed class InteractionTests
         Assert.Equal(("b", HandleType.Target), (hit!.NodeId, hit.Info.Type));
 
         Assert.Null(ConnectionSearch.FindCandidate(src, new XYPosition(600, 500), 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id)));
-        // le handle source de b est compatible en mode lâche
+        // the source handle of b is compatible in loose mode
         var loose = ConnectionSearch.FindCandidate(src, new XYPosition(350, 140), 20, ConnectionMode.Loose, Handles(), id => nodes.GetValueOrDefault(id));
         Assert.Equal("x", loose!.Info.Id);
         Assert.Null(ConnectionSearch.FindCandidate(src, new XYPosition(350, 140), 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id)));
@@ -300,7 +300,7 @@ public sealed class InteractionTests
         Assert.Null(ConnectionSearch.FindCandidate(src, new XYPosition(352, 98), 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id)));
         nodes["b"] = N("b", 300, 100) with { Hidden = true };
         Assert.Null(ConnectionSearch.FindCandidate(src, new XYPosition(352, 98), 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id)));
-        // le node d'origine n'est jamais sa propre cible
+        // the original node is never its own target
         Assert.Null(ConnectionSearch.FindCandidate(new HandleRef("a", Handles()["a"][0]), new XYPosition(50, 44), 20, ConnectionMode.Loose,
             new Dictionary<string, IReadOnlyList<HandleInfo>> { ["a"] = Handles()["a"] }, id => nodes.GetValueOrDefault(id) ?? N("a", 0, 0)));
     }
@@ -313,7 +313,7 @@ public sealed class InteractionTests
         var edges = new[] { new Edge("e", "a", "b") };
 
         Assert.False(ConnectionSearch.Validate(src, target, edges, null, null, out _)); // doublon
-        Assert.True(ConnectionSearch.Validate(src, target, edges, "e", null, out var c)); // l'edge déplacé n'est pas un doublon
+        Assert.True(ConnectionSearch.Validate(src, target, edges, "e", null, out var c)); // the moved edge is not a duplicate
         Assert.Equal(new Connection("a", "b", null, null), c);
         Assert.True(ConnectionSearch.Validate(src, target, [], null, null, out _));
         Assert.False(ConnectionSearch.Validate(src, target, [], null, _ => false, out _));
@@ -330,7 +330,7 @@ public sealed class InteractionTests
         Assert.Equal(("a", "b"), (c.Source, c.Target));
     }
 
-    // ---------- Extrémités d'edges ----------
+    // ---------- Edge ends ----------
 
     [Fact]
     public void EdgeEndpoints_attach_to_the_handle_border_or_the_fallback_side()
@@ -342,7 +342,7 @@ public sealed class InteractionTests
         Assert.Equal((new XYPosition(50, 44), Position.Bottom), (ends.Source, ends.SourcePosition));
         Assert.Equal((new XYPosition(350, 96), Position.Top), (ends.Target, ends.TargetPosition));
 
-        // sans handle mesuré : milieu du côté de repli
+        // without a measured handle: middle of the fallback side
         var bare = EdgeEndpoints.Resolve(new Edge("e", "a", "b"), id => nodes.GetValueOrDefault(id), _ => null, Position.Right, Position.Left)!.Value;
         Assert.Equal(new XYPosition(100, 20), bare.Source);
         Assert.Equal(new XYPosition(300, 120), bare.Target);
@@ -361,7 +361,7 @@ public sealed class InteractionTests
 
         var ends = EdgeEndpoints.Resolve(new Edge("e", "a", "b", null, "y"), id => nodes.GetValueOrDefault(id), id => handles.GetValueOrDefault(id),
             Position.Right, Position.Left);
-        // la liste mesurée de b ne contient pas "y" : l'extrémité se replie sur le milieu du côté
+        // the measured list of b does not contain "y": the end falls back to the middle of the side
         Assert.Equal((new XYPosition(300, 120), Position.Left), (ends!.Value.Target, ends.Value.TargetPosition));
 
         var declared = EdgeEndpoints.Resolve(new Edge("e", "a", "b", null, "y"), id => nodes.GetValueOrDefault(id),
@@ -437,13 +437,13 @@ public sealed class InteractionTests
         var plan = GraphDeletion.Plan(nodes, edges, ["p", "keep"], ["e3"])!;
 
         Assert.Equal(["c", "p"], plan.Nodes.OrderBy(i => i));
-        Assert.Empty(plan.Edges); // e3 n'est pas supprimable
+        Assert.Empty(plan.Edges); // e3 is not deletable
         Assert.Equal(["e1"], plan.EdgesOfNodes);
         Assert.Null(GraphDeletion.Plan(nodes, edges, ["keep"], null));
         Assert.Null(GraphDeletion.Plan(nodes, edges, null, null));
     }
 
-    // ---------- Sélection ----------
+    // ---------- Selection ----------
 
     [Fact]
     public void Select_changes_make_the_selection_equal_to_the_ids()
@@ -456,7 +456,7 @@ public sealed class InteractionTests
         Assert.Equal([new EdgeSelectChange("e", false)], ec);
 
         var (add, _) = SelectionOps.Select(nodes, edges, ["b"], [], true);
-        Assert.Equal([new NodeSelectChange("b", true)], add); // a reste sélectionné
+        Assert.Equal([new NodeSelectChange("b", true)], add); // a stays selected
 
         var (off, eoff) = SelectionOps.Select(nodes, edges, ["b"], ["e"], false, elementsSelectable: false);
         Assert.Equal([new NodeSelectChange("a", false)], off);
@@ -468,7 +468,7 @@ public sealed class InteractionTests
     {
         IReadOnlyList<Node> nodes = [N("a", 0, 0), N("b", 150, 0), N("c", 500, 500), N("h", 10, 10) with { Hidden = true }];
         IReadOnlyList<Edge> edges = [new Edge("ab", "a", "b"), new Edge("bc", "b", "c")];
-        var box = new Rect(-10, -10, 200, 60); // recouvre a entièrement, b partiellement
+        var box = new Rect(-10, -10, 200, 60); // covers a entirely, b partially
 
         var partial = SelectionOps.Box(box, nodes, edges, FlowSelectionMode.Partial);
         Assert.Equal(["a", "b"], partial.Nodes.OrderBy(i => i));
@@ -484,12 +484,12 @@ public sealed class InteractionTests
     {
         Assert.Equal(new Rect(2, 3, 8, 7), SelectionOps.Area(new XYPosition(10, 3), new XYPosition(2, 10)));
 
-        Assert.Equal("Node X sélectionné", SelectionOps.AnnounceNode(new Node("n", XYPosition.Zero, Data: "X"), null));
-        Assert.Equal("Node n sélectionné", SelectionOps.AnnounceNode(new Node("n", XYPosition.Zero), null));
-        Assert.Equal("Mon node sélectionné", SelectionOps.AnnounceNode(new Node("n", XYPosition.Zero), _ => "Mon node"));
-        Assert.Equal("Direct sélectionné", SelectionOps.AnnounceNode(new Node("n", XYPosition.Zero, AriaLabel: "Direct"), _ => "Mon node"));
-        Assert.Equal("Edge e sélectionné", SelectionOps.AnnounceEdge(new Edge("e", "a", "b"), null));
-        Assert.Equal("Lien sélectionné", SelectionOps.AnnounceEdge(new Edge("e", "a", "b"), _ => "Lien"));
+        Assert.Equal("Node X selected", SelectionOps.AnnounceNode(new Node("n", XYPosition.Zero, Data: "X"), null));
+        Assert.Equal("Node n selected", SelectionOps.AnnounceNode(new Node("n", XYPosition.Zero), null));
+        Assert.Equal("Mon node selected", SelectionOps.AnnounceNode(new Node("n", XYPosition.Zero), _ => "Mon node"));
+        Assert.Equal("Direct selected", SelectionOps.AnnounceNode(new Node("n", XYPosition.Zero, AriaLabel: "Direct"), _ => "Mon node"));
+        Assert.Equal("Edge e selected", SelectionOps.AnnounceEdge(new Edge("e", "a", "b"), null));
+        Assert.Equal("Lien selected", SelectionOps.AnnounceEdge(new Edge("e", "a", "b"), _ => "Lien"));
     }
 
     [Fact]
