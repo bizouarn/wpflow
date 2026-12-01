@@ -754,18 +754,46 @@ public partial class FlowView
 
     // ---------- Automatic scrolling near the edges ----------
 
-    private Timer? _autoPanTimer;
+    private const int AutoPanPeriod = 16; // milliseconds from one step to the next
+
+    private CancellationTokenSource? _autoPan;
+    private bool _deferViewportRender; // the auto-pan step draws the view and the gesture at once
+    private int _renderCount;
 
     private void StartAutoPan()
     {
-        if (_autoPanTimer != null) return;
-        _autoPanTimer = new Timer(_ => _ = InvokeAsync(AutoPanTick), null, 30, 16);
+        if (_autoPan != null) return;
+        _autoPan = new CancellationTokenSource();
+        _ = AutoPanLoop(_autoPan.Token);
     }
 
     private void StopAutoPan()
     {
-        _autoPanTimer?.Dispose();
-        _autoPanTimer = null;
+        _autoPan?.Cancel();
+        _autoPan?.Dispose();
+        _autoPan = null;
+    }
+
+    // A step only starts once the previous one is done: with a periodic timer, the steps of a large graph, longer than the
+    // period, pile up and the browser no longer gets to paint or to read the pointer.
+    private async Task AutoPanLoop(CancellationToken stop)
+    {
+        var step = new System.Diagnostics.Stopwatch();
+        try
+        {
+            await Task.Delay(30, stop);
+            while (!stop.IsCancellationRequested)
+            {
+                step.Restart();
+                await InvokeAsync(AutoPanTick);
+                // After a long step, a whole period without work: a shorter pause does not guarantee that a frame is painted.
+                var spent = (int)step.ElapsedMilliseconds;
+                await Task.Delay(spent <= AutoPanPeriod / 2 ? AutoPanPeriod - spent : AutoPanPeriod, stop);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
     }
 
     private async Task AutoPanTick()
@@ -773,7 +801,21 @@ public partial class FlowView
         if (_mode == Mode.None || !_moved || _width <= 0) return;
         var (dx, dy) = AutoPan.Delta(_pointer.X, _pointer.Y, _width, _height, AutoPanSpeed);
         if (dx == 0 && dy == 0) return;
-        await SetViewport(ViewportMath.PanBy(Viewport, dx, dy));
-        if (_mode == Mode.DragNodes || _mode == Mode.Connect || _mode == Mode.Reconnect || _mode == Mode.Box) await ApplyGesture(false);
+        var renders = _renderCount;
+        _deferViewportRender = true;
+        try
+        {
+            await SetViewport(ViewportMath.PanBy(Viewport, dx, dy));
+        }
+        finally
+        {
+            _deferViewportRender = false;
+        }
+
+        if (_mode is Mode.DragNodes or Mode.Connect or Mode.Reconnect or Mode.Box) await ApplyGesture(false);
+        // A bound list (@bind-Nodes), the wire or the rectangle already drew the step; otherwise it is drawn here.
+        if (_renderCount != renders) return;
+        _keepsNextRender = true;
+        StateHasChanged();
     }
 }

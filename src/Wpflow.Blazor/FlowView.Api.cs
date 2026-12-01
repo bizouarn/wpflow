@@ -58,6 +58,7 @@ public partial class FlowView
         await NotifyKeepingLayer(() => OnMove.InvokeAsync(v));
         // Here and not after the render: the parent would redraw there later, without the view knowing why.
         await RaiseStateChangeIfNeeded();
+        if (_deferViewportRender) return;
         _keepsNextRender = true;
         StateHasChanged();
     }

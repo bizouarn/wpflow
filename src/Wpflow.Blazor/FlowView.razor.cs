@@ -577,6 +577,12 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         {
             if (e.Hidden) continue;
 
+            // First, because it costs much less than resolving the ends: on a large graph, almost every edge is off the view.
+            // A node never measured has an assumed size, as in WPF: otherwise the edges of absent nodes would all stay.
+            if (zones is { } z && _absNodes.ContainsKey(e.Source) && _absNodes.ContainsKey(e.Target)
+                && EdgePresence(e, z) != VirtualizationRule.Presence.Shown)
+                continue;
+
             // Resolution shared with the WPF view: measured handles, announced handles, otherwise middle of the side.
             if (EdgeEndpoints.Resolve(e, _absoluteLookup, _handleLookup, Position.Bottom, Position.Top) is not { } ends)
             {
@@ -585,10 +591,6 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 _unresolvedEdges.Add(e.Id);
                 continue;
             }
-
-            // A node never measured has an assumed size, as in WPF: otherwise the edges of absent nodes would all stay.
-            if (zones is { } z && EdgePresence(e, z) != VirtualizationRule.Presence.Shown)
-                continue;
 
             // An edge whose key has not changed keeps its path and is not redrawn (moving a node only redoes the
             // edges of that node).

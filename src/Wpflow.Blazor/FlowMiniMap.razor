@@ -13,14 +13,21 @@
              @onwheel="e => Wheel(e)" @onwheel:stopPropagation>
             @* The rectangles are in flow coordinates: a pan only changes the frame and the veil. *@
             <FlowLayer Revision="NodesRevision(scale)">
-                @foreach (var (node, r) in Flow.MiniMapNodes())
+                @* By blocks: dragging a node only redraws the block that holds it, not the thousands of other rectangles. *@
+                @for (var i = 0; i < _blocks.Count; i++)
                 {
-                    var n = node;
-                    var fill = NodeColor?.Invoke(n) ?? (n.Selected ? "var(--wf-minimap-node-selected)" : "var(--wf-minimap-node)");
-                    var stroke = NodeStrokeColor?.Invoke(n);
-                    <rect @key="n.Id" class="wf-minimap-node" x="@FlowView.F(r.X)" y="@FlowView.F(r.Y)" width="@FlowView.F(r.Width)" height="@FlowView.F(r.Height)"
-                          rx="@FlowView.F(NodeBorderRadius * scale)" fill="@fill" stroke="@stroke" stroke-width="@(stroke == null ? null : FlowView.F(NodeStrokeWidth * scale))"
-                          @onpointerdown="PressHandler(n)" />
+                    var block = _blocks[i];
+                    <FlowLayer @key="i" Revision="block.Revision">
+                        @foreach (var rect in block.Rects)
+                        {
+                            var n = rect.Node;
+                            var r = rect.Bounds;
+                            var stroke = rect.Stroke;
+                            <rect @key="n.Id" class="wf-minimap-node" x="@FlowView.F(r.X)" y="@FlowView.F(r.Y)" width="@FlowView.F(r.Width)" height="@FlowView.F(r.Height)"
+                                  rx="@FlowView.F(NodeBorderRadius * scale)" fill="@rect.Fill" stroke="@stroke" stroke-width="@(stroke == null ? null : FlowView.F(NodeStrokeWidth * scale))"
+                                  @onpointerdown="PressHandler(n)" />
+                        }
+                    </FlowLayer>
                 }
             </FlowLayer>
             <path fill-rule="evenodd" fill="@(MaskColor ?? "var(--wf-minimap-mask)")" pointer-events="none"
@@ -68,22 +75,66 @@
 
     protected override void OnInitialized() => _following = Flow?.Follow(() => _ = InvokeAsync(StateHasChanged));
 
-    private (int Nodes, int Scale, object?, object?, double, double, bool) _drawn;
+    private (int Nodes, (int Scale, object?, object?, double, double, bool) Style) _drawn;
     private int _revision;
 
-    // Changes when the rectangles must be redone: the nodes changed, or a setting from here. Neither a movement of the view nor the
-    // virtualization concern them. The scale, which only sets the roundings and strokes, counts in steps of about 10%.
+    private const int BlockSize = 50;
+
+    /// <summary>What a rectangle shows: a block is redrawn when one of these values changes.</summary>
+    private readonly record struct MiniRect(Node Node, Wpflow.Core.Rect Bounds, string Fill, string? Stroke)
+    {
+        public bool Equals(MiniRect other) =>
+            ReferenceEquals(Node, other.Node) && Bounds == other.Bounds && Fill == other.Fill && Stroke == other.Stroke;
+
+        public override int GetHashCode() => Node.Id.GetHashCode();
+    }
+
+    private sealed record Block(MiniRect[] Rects, int Revision);
+
+    private readonly List<Block> _blocks = [];
+    private int _blockRevision;
+
+    // Changes when the rectangles must be looked at again: the nodes changed, or a setting from here. Neither a movement of the view
+    // nor the virtualization concern them. The scale, which only sets the roundings and strokes, counts in steps of about 28%:
+    // each step redraws every rectangle, and a node dragged out of the graph enlarges the scale continuously.
     private int NodesRevision(double scale)
     {
-        var state = (Flow!.NodesVersion, (int)Math.Round(Math.Log(Math.Max(scale, 1e-6)) * 10), (object?)NodeColor,
+        var style = ((int)Math.Round(Math.Log(Math.Max(scale, 1e-6)) * 4), (object?)NodeColor,
             (object?)NodeStrokeColor, NodeStrokeWidth, NodeBorderRadius, OnNodeClick.HasDelegate);
+        var state = (Flow!.NodesVersion, style);
         if (!state.Equals(_drawn))
         {
+            var restyled = !style.Equals(_drawn.Style);
             _drawn = state;
             _revision++;
+            UpdateBlocks(restyled);
         }
 
         return _revision;
+    }
+
+    private void UpdateBlocks(bool restyled)
+    {
+        var nodes = Flow!.MiniMapNodes();
+        var count = (nodes.Count + BlockSize - 1) / BlockSize;
+        if (_blocks.Count > count) _blocks.RemoveRange(count, _blocks.Count - count);
+        var rects = new MiniRect[BlockSize];
+        for (var b = 0; b < count; b++)
+        {
+            var length = Math.Min(BlockSize, nodes.Count - b * BlockSize);
+            for (var i = 0; i < length; i++)
+            {
+                var (n, r) = nodes[b * BlockSize + i];
+                var fill = NodeColor?.Invoke(n) ?? (n.Selected ? "var(--wf-minimap-node-selected)" : "var(--wf-minimap-node)");
+                rects[i] = new MiniRect(n, r, fill, NodeStrokeColor?.Invoke(n));
+            }
+
+            var drawn = rects.AsSpan(0, length);
+            if (!restyled && b < _blocks.Count && drawn.SequenceEqual<MiniRect>(_blocks[b].Rects)) continue;
+            var block = new Block(drawn.ToArray(), ++_blockRevision);
+            if (b < _blocks.Count) _blocks[b] = block;
+            else _blocks.Add(block);
+        }
     }
 
     public void Dispose() => _following?.Dispose();

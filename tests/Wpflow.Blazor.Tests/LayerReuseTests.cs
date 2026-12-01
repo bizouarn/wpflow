@@ -180,6 +180,43 @@ public sealed class LayerReuseTests : FlowViewTestContext
         Assert.NotEqual(first, host.Find(".wf-minimap-node").GetAttribute("x"));
     }
 
+    /// <summary>The minimap is drawn by blocks: a change, an addition or a removal must reach the right rectangles.</summary>
+    [Fact]
+    public async Task A_minimap_of_several_blocks_follows_moves_removals_and_additions()
+    {
+        var nodes = Enumerable.Range(0, 120)
+            .Select(i => new Node($"n{i}", new XYPosition(i * 200, 0), Data: $"{i}"))
+            .ToList();
+        var settings = Settings(false, nodes, []);
+        settings[nameof(FlowView.ChildContent)] = (RenderFragment)(b =>
+        {
+            b.OpenComponent<FlowMiniMap>(0);
+            b.CloseComponent();
+        });
+        var host = Render<Host>(p => p.Add(h => h.Settings, settings));
+        await host.InvokeAsync(() => host.Instance.View.OnRootRect(0, 0, 800, 600));
+        await host.InvokeAsync(() => host.Instance.View.OnMeasured(nodes.Select(n => Measured(n.Id)).ToList()));
+
+        string?[] Drawn() => host.FindAll(".wf-minimap-node").Select(r => r.GetAttribute("x")).ToArray();
+        string?[] Expected() => host.Instance.View.Nodes.Select(n => (string?)n.Position.X.ToString()).ToArray();
+
+        async Task Apply(NodeChange change)
+        {
+            await host.InvokeAsync(() => host.Instance.View.ApplyNodeChanges([change]));
+            host.Render();
+            Assert.Equal(Expected(), Drawn());
+        }
+
+        Assert.Equal(Expected(), Drawn());
+        await Apply(new NodePositionChange("n75", new XYPosition(-40, 0))); // second block
+        await Apply(new NodeRemoveChange("n10")); // every following block shifts
+        await Apply(new NodeAddChange(new Node("added", new XYPosition(33, 0)) { Width = 150, Height = 40 }));
+        foreach (var id in host.Instance.View.Nodes.Skip(50).Select(n => n.Id).ToList()) // down to a single block
+            await host.InvokeAsync(() => host.Instance.View.ApplyNodeChanges([new NodeRemoveChange(id)]));
+        host.Render();
+        Assert.Equal(Expected(), Drawn());
+    }
+
     /// <summary>
     ///     Virtualization redoes the layer when nodes appear: the minimap, which shows them all, has nothing to
     ///     redraw. Without <c>OnNodeClick</c>, its rectangles have no handler to renew either.
