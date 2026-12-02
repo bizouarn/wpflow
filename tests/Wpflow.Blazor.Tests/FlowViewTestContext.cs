@@ -1,7 +1,6 @@
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
-using Wpflow.Blazor;
 using Wpflow.Core;
 
 namespace Wpflow.Blazor.Tests;

@@ -1,9 +1,6 @@
 using System.Collections.ObjectModel;
-using Prism.Commands;
-using Prism.Mvvm;
 using ReactiveUI;
 using Wpflow.Core;
-using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 

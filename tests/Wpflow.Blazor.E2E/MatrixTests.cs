@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Playwright;
 using Scenarios;
 

@@ -5,7 +5,6 @@ using System.Windows.Shapes;
 using Rect = System.Windows.Rect;
 using Path = System.Windows.Shapes.Path;
 using Wpflow.Core;
-using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 

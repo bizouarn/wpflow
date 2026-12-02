@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using Wpflow.Core;
-using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 

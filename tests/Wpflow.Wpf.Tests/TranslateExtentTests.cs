@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Data;
 using Wpflow.Core;
-using Wpflow.Wpf;
 using Rect = System.Windows.Rect;
 
 namespace Wpflow.Wpf.Tests;

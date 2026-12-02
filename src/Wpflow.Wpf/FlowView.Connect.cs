@@ -2,7 +2,6 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using Wpflow.Core;
-using Path = System.Windows.Shapes.Path;
 
 namespace Wpflow.Wpf;
 

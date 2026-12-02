@@ -1,5 +1,3 @@
-using Wpflow.Core;
-
 namespace Wpflow.Core.Tests;
 
 /// <summary>Interaction logic shared by the WPF and Blazor views.</summary>

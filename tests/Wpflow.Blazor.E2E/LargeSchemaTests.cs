@@ -1,5 +1,3 @@
-using Microsoft.Playwright;
-
 namespace Wpflow.Blazor.E2E;
 
 // The large graph takes a whole core for tens of seconds: it runs on its own.

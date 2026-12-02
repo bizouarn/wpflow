@@ -5,7 +5,6 @@ using System.Windows.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Wpflow.Core;
-using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 

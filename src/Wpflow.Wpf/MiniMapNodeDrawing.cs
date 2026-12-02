@@ -1,4 +1,3 @@
-using System.Windows;
 using System.Windows.Media;
 using Wpflow.Core;
 using Rect = System.Windows.Rect;

@@ -1,7 +1,3 @@
-using System.Windows;
-using Wpflow.Core;
-using Wpflow.Wpf;
-
 namespace Wpflow.Wpf.Tests;
 
 /// <summary>Global interaction options, automatic scrolling and the finishing touches of batch P1.</summary>

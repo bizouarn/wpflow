@@ -1,5 +1,3 @@
-using Wpflow.Core;
-
 namespace Wpflow.Core.Tests;
 
 /// <summary>A rotated node carries its handles along: the edges and the connections must follow them.</summary>

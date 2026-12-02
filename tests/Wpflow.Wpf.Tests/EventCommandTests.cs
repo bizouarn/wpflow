@@ -1,6 +1,5 @@
 using System.Reflection;
 using System.Windows.Input;
-using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 

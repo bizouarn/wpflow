@@ -1,4 +1,3 @@
-using Wpflow.Core;
 using Presence = Wpflow.Core.VirtualizationRule.Presence;
 
 namespace Wpflow.Core.Tests;

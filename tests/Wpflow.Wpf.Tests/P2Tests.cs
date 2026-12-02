@@ -3,8 +3,6 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Wpflow.Core;
-using Wpflow.Wpf;
-using Rect = System.Windows.Rect;
 
 namespace Wpflow.Wpf.Tests;
 

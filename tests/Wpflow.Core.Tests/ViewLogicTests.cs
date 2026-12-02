@@ -1,5 +1,3 @@
-using Wpflow.Core;
-
 namespace Wpflow.Core.Tests;
 
 /// <summary>The logic shared by both views that is not public (<c>Interaction/Shared</c>), and the search of the targeted handle.</summary>

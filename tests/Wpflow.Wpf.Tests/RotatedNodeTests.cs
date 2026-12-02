@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Media;
 using Wpflow.Core;
-using Wpflow.Wpf;
 
 namespace Wpflow.Wpf.Tests;
 
