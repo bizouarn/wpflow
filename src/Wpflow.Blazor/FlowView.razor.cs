@@ -130,7 +130,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         NoteNodesChanged(changes);
         NodesVersion++;
         _indexedNodes = Nodes;
-        _seenNodes = Nodes.ToArray(); // what the application will give back, if it keeps what it was given
+        Remember(Nodes, ref _seenNodes); // what the application will give back, if it keeps what it was given
         (_nodeIndex, _previousIndex) = (_previousIndex, _nodeIndex);
         _nodeIndex.Clear();
         (_absNodes, _previousAbsNodes) = (_previousAbsNodes, _absNodes);

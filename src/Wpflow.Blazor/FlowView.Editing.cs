@@ -27,7 +27,24 @@ public partial class FlowView
         RebuildIndex(changes);
         _nodeSource?.WriteBack(changes); // a ViewModel that adjusts or refuses a value is read back
         await NodesChanged.InvokeAsync(Nodes);
-        if (changes.Any(c => c is NodeSelectChange or NodeRemoveChange or NodeAddChange or NodeReplaceChange)) await AfterSelectionMaybeChanged();
+        if (ChangesSelection(changes)) await AfterSelectionMaybeChanged();
+    }
+
+    // A loop and not Any(): this runs at every step of a drag, whose changes are all positions.
+    private static bool ChangesSelection(IReadOnlyList<NodeChange> changes)
+    {
+        for (var i = 0; i < changes.Count; i++)
+            if (changes[i] is NodeSelectChange or NodeRemoveChange or NodeAddChange or NodeReplaceChange)
+                return true;
+        return false;
+    }
+
+    private static bool ChangesSelection(IReadOnlyList<EdgeChange> changes)
+    {
+        for (var i = 0; i < changes.Count; i++)
+            if (changes[i] is EdgeSelectChange or EdgeRemoveChange or EdgeAddChange or EdgeReplaceChange)
+                return true;
+        return false;
     }
 
     public async Task ApplyEdgeChanges(IReadOnlyList<EdgeChange> changes)
@@ -40,7 +57,7 @@ public partial class FlowView
         Edges = Changes.Apply(changes, Edges);
         _edgeSource?.WriteBack(changes);
         await EdgesChanged.InvokeAsync(Edges);
-        if (changes.Any(c => c is EdgeSelectChange or EdgeRemoveChange or EdgeAddChange or EdgeReplaceChange)) await AfterSelectionMaybeChanged();
+        if (ChangesSelection(changes)) await AfterSelectionMaybeChanged();
     }
 
     // ---------- Selection ----------

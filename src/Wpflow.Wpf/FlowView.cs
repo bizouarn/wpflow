@@ -919,9 +919,26 @@ public partial class FlowView : ContentControl
         Nodes = Changes.Apply(changes, Nodes);
         _nodeSource?.WriteBack(changes); // a ViewModel that adjusts or refuses a value is read back
         if (AnnounceSelection)
-            foreach (var c in changes.OfType<NodeSelectChange>().Where(c => c.Selected))
-                if (Nodes.FirstOrDefault(x => x.Id == c.Id) is { } picked)
+            for (var i = 0; i < changes.Count; i++) // a loop and not LINQ: every step of a drag comes through here
+                if (changes[i] is NodeSelectChange { Selected: true } c && NodeById(c.Id) is { } picked)
                     Announce(SelectionOps.AnnounceNode(picked, NodeAriaLabelProvider));
+    }
+
+    // A loop and not FirstOrDefault(x => ...): a lambda that captures a variable of the loop allocates at every pass.
+    private Node? NodeById(string id)
+    {
+        for (var i = 0; i < Nodes.Count; i++)
+            if (Nodes[i].Id == id)
+                return Nodes[i];
+        return null;
+    }
+
+    private Edge? EdgeById(string id)
+    {
+        for (var i = 0; i < Edges.Count; i++)
+            if (Edges[i].Id == id)
+                return Edges[i];
+        return null;
     }
 
     /// <summary>Like <see cref="ApplyNodeChanges" />, for the edges.</summary>
@@ -936,8 +953,9 @@ public partial class FlowView : ContentControl
         Edges = Changes.Apply(changes, Edges);
         _edgeSource?.WriteBack(changes);
         if (AnnounceSelection)
-            foreach (var c in changes.OfType<EdgeSelectChange>().Where(c => c.Selected))
-                Announce(SelectionOps.AnnounceEdge(Edges.First(x => x.Id == c.Id), EdgeAriaLabelProvider));
+            for (var i = 0; i < changes.Count; i++)
+                if (changes[i] is EdgeSelectChange { Selected: true } c)
+                    Announce(SelectionOps.AnnounceEdge(EdgeById(c.Id)!, EdgeAriaLabelProvider));
     }
 
     private void Select(IEnumerable<string> nodeIds, IEnumerable<string> edgeIds, bool additive)

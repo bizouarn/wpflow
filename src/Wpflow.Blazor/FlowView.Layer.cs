@@ -40,7 +40,7 @@ public partial class FlowView
     private bool SameNodes()
     {
         if (Same(Nodes, _seenNodes)) return true;
-        _seenNodes = Nodes.ToArray();
+        Remember(Nodes, ref _seenNodes);
         return false;
     }
 
@@ -48,8 +48,21 @@ public partial class FlowView
     private bool SameEdges()
     {
         if (Same(Edges, _seenEdges)) return true;
-        _seenEdges = Edges.ToArray();
+        Remember(Edges, ref _seenEdges);
         return false;
+    }
+
+    /// <summary>
+    ///     Keeps the elements of <paramref name="list" /> in <paramref name="seen" />, which is only ever compared: an array of the
+    ///     right size is filled again instead of a new one being made at every step of a gesture.
+    /// </summary>
+    private static void Remember<T>(IReadOnlyList<T> list, ref T[] seen)
+    {
+        if (seen.Length != list.Count) seen = new T[list.Count];
+        if (list is ICollection<T> collection) collection.CopyTo(seen, 0);
+        else
+            for (var i = 0; i < seen.Length; i++)
+                seen[i] = list[i];
     }
 
     private static bool Same<T>(IReadOnlyList<T> list, T[] seen) where T : class
