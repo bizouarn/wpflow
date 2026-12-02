@@ -418,11 +418,25 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         await SetViewport(ViewportMath.PanBy(v, pan.X, pan.Y));
     });
 
+    /// <summary>Is there a node, and does each one that is not hidden have a size (measured or announced)?</summary>
+    private bool AllSizesKnown() =>
+        Nodes.Count > 0 && !Nodes.Any(n => !n.Hidden && n.Width == null && (n.InitialWidth == null || n.InitialHeight == null));
+
+    /// <summary>
+    ///     Before the size of the view is known, nothing is rendered when the nodes can be fitted without being rendered: the first
+    ///     render would otherwise create every node and edge, only for the virtualization to remove most of them right after.
+    /// </summary>
+    private bool WaitsForViewSize => OnlyRenderVisibleElements && FitViewOnInit && !_didFit && _width <= 0 && AllSizesKnown();
+
     private async Task TryFitOnInit()
     {
-        if (_didFit || !FitViewOnInit || _width <= 0 || Nodes.Count == 0 || Nodes.Any(n => !n.Hidden && n.Width == null)) return;
+        // A node that announces its size (InitialWidth/InitialHeight) does not have to be rendered to be fitted: with
+        // virtualization, the first render then only creates the nodes that are in the view.
+        if (_didFit || !FitViewOnInit || _width <= 0 || !AllSizesKnown()) return;
         _didFit = true;
-        await FitView(FitViewOptions);
+        var options = FitViewOptions;
+        if (ViewFitting.Compute(Nodes.Select(Virtualization.WithInitialSize), _width, _height, MinZoom, MaxZoom, FitViewPadding, options) is { } viewport)
+            await SetViewport(viewport, options?.Duration ?? default);
     }
 
     // ---------- Coordinates ----------
@@ -478,6 +492,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     {
         _renderNodes.Clear();
         _renderedIds.Clear();
+        if (WaitsForViewSize) return _renderNodes;
         var view = VisibleRect();
         (Rect, Rect)? zones = Virtualizes ? Virtualization.Zones(view, Viewport.Zoom) : null;
         // What is drawn here is up to date for this view. Without virtualization there is nothing to compare with: the
@@ -573,6 +588,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         _rawLookup ??= id => _nodeIndex.GetValueOrDefault(id);
         _absoluteLookup ??= id => _absNodes.GetValueOrDefault(id);
         _handleLookup ??= id => _handles.GetValueOrDefault(id);
+        if (WaitsForViewSize) yield break;
         var visible = VisibleRect();
         (Rect, Rect)? zones = Virtualizes ? Virtualization.Zones(visible, Viewport.Zoom) : null;
         _unresolvedEdges.Clear();
