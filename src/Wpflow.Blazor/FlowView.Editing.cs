@@ -24,7 +24,7 @@ public partial class FlowView
         if (!AutoApplyChanges) return;
         _forceLayer = true;
         Nodes = Changes.Apply(changes, Nodes);
-        RebuildIndex();
+        RebuildIndex(changes);
         _nodeSource?.WriteBack(changes); // a ViewModel that adjusts or refuses a value is read back
         await NodesChanged.InvokeAsync(Nodes);
         if (changes.Any(c => c is NodeSelectChange or NodeRemoveChange or NodeAddChange or NodeReplaceChange)) await AfterSelectionMaybeChanged();

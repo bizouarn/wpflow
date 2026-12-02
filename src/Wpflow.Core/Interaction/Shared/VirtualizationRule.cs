@@ -25,10 +25,13 @@ internal static class VirtualizationRule
         selected ? Presence.Shown : Of(node, show, keep);
 
     /// <summary>An edge follows the rectangle that encloses its two nodes.</summary>
-    public static Presence OfEdge(Rect source, Rect target, Rect show, Rect keep) =>
-        GraphUtils.IsEdgeVisible(source, target, show) ? Presence.Shown
-        : GraphUtils.IsEdgeVisible(source, target, keep) ? Presence.Kept
-        : Presence.Absent;
+    public static Presence OfEdge(Rect source, Rect target, Rect show, Rect keep)
+    {
+        // The box of GraphUtils.IsEdgeVisible, made once for both zones: this runs for every edge of the graph.
+        var box = Rect.Union(source, target);
+        box = new Rect(box.X, box.Y, Math.Max(box.Width, 1), Math.Max(box.Height, 1));
+        return box.Overlaps(show) ? Presence.Shown : box.Overlaps(keep) ? Presence.Kept : Presence.Absent;
+    }
 
     /// <summary>
     ///     Is what is drawn no longer suitable? An element to display is missing, or a drawn element has left the keep zone.

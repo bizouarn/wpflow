@@ -62,4 +62,25 @@ public class VirtualizationRuleTests
         Assert.False(VirtualizationRule.IsOutdated(false, Presence.Kept));
         Assert.False(VirtualizationRule.IsOutdated(false, Presence.Absent));
     }
+
+    /// <summary>The presence of an edge is the same box as <see cref="GraphUtils.IsEdgeVisible" />, made once.</summary>
+    [Theory]
+    [InlineData(-400, 400)]   // crosses the view
+    [InlineData(115, 130)]    // only in the kept zone
+    [InlineData(400, 500)]    // far
+    [InlineData(50, 50)]      // two nodes at the same place
+    public void An_edge_is_shown_when_its_box_is_visible_and_kept_when_it_is_in_the_kept_zone(double from, double to)
+    {
+        var shown = GraphUtils.IsEdgeVisible(At(from), At(to), Show);
+        var kept = GraphUtils.IsEdgeVisible(At(from), At(to), Keep);
+        Assert.Equal(shown, VirtualizationRule.OfEdge(At(from), At(to), Show, Keep) == Presence.Shown);
+        Assert.Equal(!shown && kept, VirtualizationRule.OfEdge(At(from), At(to), Show, Keep) == Presence.Kept);
+    }
+
+    [Fact]
+    public void A_flat_edge_between_two_nodes_on_a_line_can_still_be_seen()
+    {
+        var flat = new Rect(10, 50, 0, 0);
+        Assert.Equal(Presence.Shown, VirtualizationRule.OfEdge(flat, flat, Show, Keep));
+    }
 }

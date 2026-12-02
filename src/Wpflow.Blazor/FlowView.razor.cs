@@ -73,18 +73,26 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         // A render of the parent that changes nothing keeps the layer: what changes it is looked up below.
         _keepsNextRender = true;
         ConfigureSources();
-        var changedInPlace = !SameElements();
-        if (changedInPlace) _forceLayer = true;
-        if (changedInPlace || !ReferenceEquals(_indexedNodes, Nodes)) RebuildIndex();
+        // Not those that the view applied itself: it indexed them, and what it changed it knows (see FlowView.EdgeCulling).
+        var nodesChanged = !ReferenceEquals(_indexedNodes, Nodes) || !SameNodes();
+        var edgesChanged = !SameEdges();
+        if (nodesChanged || edgesChanged) _forceLayer = true;
+        if (edgesChanged) NoteEdgesChanged();
+        if (nodesChanged) RebuildIndex();
         if (_edgeCache.Count > Edges.Count) PruneEdgeCache();
         // What changes the content of the nodes and edges layer (apart from the viewport): it is then redone.
-        var signature = HashCode.Combine(HashCode.Combine(Nodes, Edges, NodeTemplate, NodeTemplates, EdgeTemplates, EdgeTypes, EdgeLabelTemplate, MarkerTemplates),
+        // The settings alone, without the lists: those change at every step of a drag, and the edges off the view need to know that
+        // they have not (see FlowView.EdgeCulling).
+        var settings = HashCode.Combine(HashCode.Combine(NodeTemplate, NodeTemplates, EdgeTemplates, EdgeTypes, EdgeLabelTemplate, MarkerTemplates),
             HashCode.Combine(IsLocked, ZIndexMode, ElevateNodesOnSelect, ElevateEdgesOnSelect, NodeOrigin, DefaultMarkerColor, NodesFocusable, EdgesFocusable),
             HashCode.Combine(DisableKeyboardA11y, NodeAriaLabelProvider, EdgeAriaLabelProvider, EdgesReconnectable, ReconnectRadius, ConnectionLineTemplate, ConnectionLineType),
             HashCode.Combine(OnlyRenderVisibleElements, OnNodeContextMenu.HasDelegate, OnSelectionContextMenu.HasDelegate, OnNodeMouseEnter.HasDelegate,
                 OnNodeMouseLeave.HasDelegate, HashCode.Combine(OnEdgeMouseEnter.HasDelegate, OnEdgeMouseLeave.HasDelegate),
                 HashCode.Combine(OnEdgeContextMenu.HasDelegate, OnNodeMouseMove.HasDelegate, OnEdgeMouseMove.HasDelegate, EdgeHitWidth,
                     PaneHoverWanted)));
+        if (settings != _settingsSignature) _culledStale = true; // the origin, the edge elevation… may change which edges are off the view
+        _settingsSignature = settings;
+        var signature = HashCode.Combine(Nodes, Edges, settings);
         if (signature != _layerSignature) _forceLayer = true;
         _layerSignature = signature;
         await ApplyBoundSelection();
@@ -97,7 +105,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         }
     }
 
-    private int _layerSignature;
+    private int _layerSignature, _settingsSignature;
     private IReadOnlyList<Node>? _selectionNodes;
     private IReadOnlyList<Edge>? _selectionEdges;
 
@@ -111,10 +119,16 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     /// <summary>Changes with the list of nodes (content, positions, sizes): the minimap then redraws its rectangles.</summary>
     internal int NodesVersion { get; private set; }
 
-    private void RebuildIndex()
+    /// <param name="changes">
+    ///     What changed, if the caller knows it (<see cref="ApplyNodeChanges" />): the edges off the view that are not those of
+    ///     these nodes need no new look. Without it, everything is looked at again.
+    /// </param>
+    private void RebuildIndex(IReadOnlyList<NodeChange>? changes = null)
     {
+        NoteNodesChanged(changes);
         NodesVersion++;
         _indexedNodes = Nodes;
+        _seenNodes = Nodes.ToArray(); // what the application will give back, if it keeps what it was given
         (_nodeIndex, _previousIndex) = (_previousIndex, _nodeIndex);
         _nodeIndex.Clear();
         (_absNodes, _previousAbsNodes) = (_previousAbsNodes, _absNodes);
@@ -464,10 +478,11 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     {
         _renderNodes.Clear();
         _renderedIds.Clear();
-        (Rect, Rect)? zones = Virtualizes ? ViewZones() : null;
+        var view = VisibleRect();
+        (Rect, Rect)? zones = Virtualizes ? Virtualization.Zones(view, Viewport.Zoom) : null;
         // What is drawn here is up to date for this view. Without virtualization there is nothing to compare with: the
         // first check after it starts looks at everything.
-        _checkedView = Virtualizes ? (ViewportMath.GetVisibleRect(Viewport, _width, _height), Viewport.Zoom) : null;
+        _checkedView = Virtualizes ? (view, Viewport.Zoom) : null;
         foreach (var n in Nodes)
             if (!n.Hidden && (zones is not { } z || NodePresence(n, z) == VirtualizationRule.Presence.Shown))
             {
@@ -558,33 +573,34 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         _rawLookup ??= id => _nodeIndex.GetValueOrDefault(id);
         _absoluteLookup ??= id => _absNodes.GetValueOrDefault(id);
         _handleLookup ??= id => _handles.GetValueOrDefault(id);
-        (Rect, Rect)? zones = Virtualizes ? ViewZones() : null;
+        var visible = VisibleRect();
+        (Rect, Rect)? zones = Virtualizes ? Virtualization.Zones(visible, Viewport.Zoom) : null;
         _unresolvedEdges.Clear();
         _edgeContexts.Clear();
         var settings = EdgeSettings();
         if (!settings.Equals(_edgeSettings)) _edgeCache.Clear();
         _edgeSettings = settings;
-        var needsSort = false;
-        for (var i = 0; i < Edges.Count; i++)
+        // An edge off the view is not looked at again while nothing it depends on has changed (see FlowView.EdgeCulling). A mask
+        // that was kept means that no edge needed sorting: the list is the same and so are its settings.
+        var reuse = CanSkipCulled(visible);
+        var needsSort = !reuse && EdgesNeedSort();
+        var tracked = zones != null && !needsSort; // the mask is by index in Edges, which sorting would change
+        BeginCullingPass(reuse, tracked);
+        IReadOnlyList<Edge> ordered = needsSort ? Edges.OrderBy(e => EdgeZOrder.Compute(e, ElevateEdgesOnSelect)).ToList() : Edges;
+        for (var i = 0; i < ordered.Count; i++)
         {
-            var edge = Edges[i];
-            if (edge.ZIndex != null || (ElevateEdgesOnSelect && edge.Selected))
-            {
-                needsSort = true;
-                break;
-            }
-        }
-
-        IEnumerable<Edge> ordered = needsSort ? Edges.OrderBy(e => EdgeZOrder.Compute(e, ElevateEdgesOnSelect)) : Edges;
-        foreach (var e in ordered)
-        {
+            var e = ordered[i];
             if (e.Hidden) continue;
+            if (reuse && _culled[i]) continue;
 
             // First, because it costs much less than resolving the ends: on a large graph, almost every edge is off the view.
             // A node never measured has an assumed size, as in WPF: otherwise the edges of absent nodes would all stay.
             if (zones is { } z && _absNodes.ContainsKey(e.Source) && _absNodes.ContainsKey(e.Target)
                 && EdgePresence(e, z) != VirtualizationRule.Presence.Shown)
+            {
+                if (tracked && !reuse) _culled[i] = true;
                 continue;
+            }
 
             // Resolution shared with the WPF view: measured handles, announced handles, otherwise middle of the side.
             if (EdgeEndpoints.Resolve(e, _absoluteLookup, _handleLookup, Position.Bottom, Position.Top) is not { } ends)
@@ -616,9 +632,24 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             _edgeCache[e.Id] = (key, view);
             yield return view;
         }
+
+        EndCullingPass(visible, reuse, tracked);
     }
 
-    private Rect ViewRect(string id) => _absNodes[id].Rect ?? Virtualization.AssumedRect(_absNodes[id]);
+    /// <summary>Does an edge have a <c>ZIndex</c>, or is one elevated by its selection? Then they are not drawn in the order of the list.</summary>
+    private bool EdgesNeedSort()
+    {
+        for (var i = 0; i < Edges.Count; i++)
+            if (Edges[i].ZIndex != null || (ElevateEdgesOnSelect && Edges[i].Selected))
+                return true;
+        return false;
+    }
+
+    private Rect ViewRect(string id)
+    {
+        var node = _absNodes[id];
+        return node.Rect ?? Virtualization.AssumedRect(node);
+    }
 
     private void ReportError(string code, string message)
     {
@@ -743,23 +774,20 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     /// <summary>Area shown by the minimap and visible area (flow coordinates).</summary>
     internal (Rect View, Rect Visible) MiniMapView(double width, double height)
     {
-        var visible = ViewportMath.GetVisibleRect(Viewport, _width, _height);
+        var visible = VisibleRect();
         var l = MiniMapMath.Compute(CachedNodesBounds(), visible, width, height);
         return (new Rect(l.X, l.Y, l.Width, l.Height), visible);
     }
 
     /// <summary>Rectangles of the nodes for the minimap (flow coordinates).</summary>
-    internal List<(Node Node, Rect Rect)> MiniMapNodes()
+    internal IEnumerable<(Node Node, Rect Rect)> MiniMapNodes()
     {
-        var nodes = new List<(Node, Rect)>(Nodes.Count);
         foreach (var n in Nodes)
             if (!n.Hidden && n.Width is { } w && n.Height is { } h)
             {
                 var p = _useAbs ? _abs[n.Id] : n.Position;
-                nodes.Add((n, new Rect(p.X, p.Y, w, h)));
+                yield return (n, new Rect(p.X, p.Y, w, h));
             }
-
-        return nodes;
     }
 
     /// <summary>Bounding rectangle of the selected nodes, in screen pixels (for <see cref="SelectionToolbar" />).</summary>

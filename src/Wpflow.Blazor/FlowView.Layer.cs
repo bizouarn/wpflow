@@ -33,47 +33,46 @@ public partial class FlowView
     private Edge[] _seenEdges = [];
 
     /// <summary>
-    ///     Are the nodes and edges received, one by one, those of the last render of the parent? Comparing the elements and not the
-    ///     lists also takes into account a list that the application modifies in place. The records are immutable: the same
-    ///     reference means the same element.
+    ///     Are the nodes received, one by one, those that were last seen: at the last render of the parent, or when the view indexed
+    ///     them (the view itself replaces them when it applies changes)? Comparing the elements and not the lists also takes into
+    ///     account a list that the application modifies in place. The records are immutable: the same reference means the same element.
     /// </summary>
-    private bool SameElements()
+    private bool SameNodes()
     {
-        var same = true;
-        if (!Same(Nodes, _seenNodes))
-        {
-            _seenNodes = Nodes.ToArray();
-            same = false;
-        }
+        if (Same(Nodes, _seenNodes)) return true;
+        _seenNodes = Nodes.ToArray();
+        return false;
+    }
 
-        if (!Same(Edges, _seenEdges))
-        {
-            _seenEdges = Edges.ToArray();
-            same = false;
-        }
+    /// <summary>The same for the edges, as of the last render of the parent.</summary>
+    private bool SameEdges()
+    {
+        if (Same(Edges, _seenEdges)) return true;
+        _seenEdges = Edges.ToArray();
+        return false;
+    }
 
-        return same;
-
-        static bool Same<T>(IReadOnlyList<T> list, T[] seen) where T : class
-        {
-            if (list.Count != seen.Length) return false;
-            for (var i = 0; i < seen.Length; i++)
-                if (!ReferenceEquals(list[i], seen[i]))
-                    return false;
-            return true;
-        }
+    private static bool Same<T>(IReadOnlyList<T> list, T[] seen) where T : class
+    {
+        if (list.Count != seen.Length) return false;
+        for (var i = 0; i < seen.Length; i++)
+            if (!ReferenceEquals(list[i], seen[i]))
+                return false;
+        return true;
     }
 
     /// <summary>Decides, once per render, whether the layer is redone.</summary>
     private bool KeepsLayer() =>
         !_forceLayer && (_keepsNextRender || _keepingCallbacks > 0) && !(OnlyRenderVisibleElements && VisibleSetOutdated());
 
+    /// <summary>The part of the flow that the view shows.</summary>
+    private Rect VisibleRect() => ViewportMath.GetVisibleRect(Viewport, _width, _height);
+
     /// <summary>The display and keep zones of the current view (virtualization).</summary>
-    private (Rect Show, Rect Keep) ViewZones() =>
-        Virtualization.Zones(ViewportMath.GetVisibleRect(Viewport, _width, _height), Viewport.Zoom);
+    private (Rect Show, Rect Keep) ViewZones() => Virtualization.Zones(VisibleRect(), Viewport.Zoom);
 
     private VirtualizationRule.Presence NodePresence(Node n, (Rect Show, Rect Keep) zones) =>
-        VirtualizationRule.OfNode(n.Selected, Virtualization.AssumedRect(n, AbsolutePosition(n.Id)), zones.Show, zones.Keep);
+        VirtualizationRule.OfNode(n.Selected, Virtualization.AssumedRect(n, _useAbs ? AbsolutePosition(n.Id) : null), zones.Show, zones.Keep);
 
     private VirtualizationRule.Presence EdgePresence(Edge e, (Rect Show, Rect Keep) zones) =>
         VirtualizationRule.OfEdge(ViewRect(e.Source), ViewRect(e.Target), zones.Show, zones.Keep);
@@ -89,7 +88,7 @@ public partial class FlowView
     private bool VisibleSetOutdated()
     {
         if (!Virtualizes) return false;
-        var view = ViewportMath.GetVisibleRect(Viewport, _width, _height);
+        var view = VisibleRect();
         if (_checkedView is { } known && !VirtualizationRule.NeedsRecheck(known.View, known.Zoom, view, Viewport.Zoom))
             return false;
         var zones = Virtualization.Zones(view, Viewport.Zoom);
