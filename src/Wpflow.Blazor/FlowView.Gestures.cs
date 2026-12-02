@@ -851,14 +851,17 @@ public partial class FlowView
     private void UpdateBoxSelection()
     {
         var area = SelectionOps.Area(_startFlow, ScreenToFlow(_boxEnd));
-        var (picked, pickedEdges) = SelectionOps.Box(area, _absNodes.Values, Edges, SelectionMode);
-        if (_pressedMulti) picked.UnionWith(_boxBase);
-        var (nodeChanges, edgeChanges) = SelectionOps.Select(Nodes, Edges, picked, pickedEdges, false, CanSelect);
+        SelectionOps.Box(area, _absNodes.Values, Edges, SelectionMode, _boxNodes, _boxEdges);
+        if (_pressedMulti) _boxNodes.UnionWith(_boxBase);
+        var (nodeChanges, edgeChanges) = SelectionOps.Select(Nodes, Edges, _boxNodes, _boxEdges, false, CanSelect);
         if (nodeChanges.Count > 0) _ = ApplyNodeChanges(nodeChanges);
         if (edgeChanges.Count > 0) _ = ApplyEdgeChanges(edgeChanges);
     }
 
     private HashSet<string> _boxBase = new();
+
+    // Reused at each move of the selection rectangle.
+    private readonly HashSet<string> _boxNodes = new(), _boxEdges = new();
 
     // ---------- Automatic scrolling near the edges ----------
 

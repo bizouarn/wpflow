@@ -377,7 +377,10 @@ public partial class FlowView
             if (_mode != Mode.Select) return; // a handler interrupted the gesture
         }
 
-        var (picked, pickedEdges) = SelectionOps.Box(rect, _nodeIndex.Values, Edges, SelectionMode);
-        Select(picked, pickedEdges, false);
+        SelectionOps.Box(rect, _nodeIndex.Values, Edges, SelectionMode, _boxNodes, _boxEdges);
+        Select(_boxNodes, _boxEdges, false);
     }
+
+    // Reused at each move of the selection rectangle.
+    private readonly HashSet<string> _boxNodes = new(), _boxEdges = new();
 }

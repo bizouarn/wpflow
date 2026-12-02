@@ -255,10 +255,32 @@ public static class SelectionOps
     public static (HashSet<string> Nodes, List<string> Edges) Box(Rect box, IEnumerable<Node> absolute, IReadOnlyList<Edge> edges,
         FlowSelectionMode mode)
     {
+        var picked = new HashSet<string>();
+        var pickedEdges = new HashSet<string>();
+        Box(box, absolute, edges, mode, picked, pickedEdges);
+        return (picked, pickedEdges.ToList());
+    }
+
+    /// <summary>
+    ///     As <see cref="Box(Rect, IEnumerable{Node}, IReadOnlyList{Edge}, FlowSelectionMode)" />, but fills two sets that the caller
+    ///     keeps from one call to the next (they are cleared first): a selection rectangle is recomputed on every pointer move, and
+    ///     the sets are accepted as they are by <see cref="Select" />.
+    /// </summary>
+    public static void Box(Rect box, IEnumerable<Node> absolute, IReadOnlyList<Edge> edges, FlowSelectionMode mode,
+        HashSet<string> pickedNodes, HashSet<string> pickedEdges)
+    {
         var full = mode == FlowSelectionMode.Full;
-        var picked = absolute.Where(n => !n.Hidden && n.Rect is { } r && (full ? box.Contains(r) : r.Overlaps(box))).Select(n => n.Id).ToHashSet();
-        var pickedEdges = edges.Where(e => picked.Contains(e.Source) && picked.Contains(e.Target)).Select(e => e.Id).ToList();
-        return (picked, pickedEdges);
+        pickedNodes.Clear();
+        pickedEdges.Clear();
+        foreach (var n in absolute)
+            if (!n.Hidden && n.Rect is { } r && (full ? box.Contains(r) : r.Overlaps(box)))
+                pickedNodes.Add(n.Id);
+        if (pickedNodes.Count == 0) return;
+        for (var i = 0; i < edges.Count; i++)
+        {
+            var e = edges[i];
+            if (pickedNodes.Contains(e.Source) && pickedNodes.Contains(e.Target)) pickedEdges.Add(e.Id);
+        }
     }
 
     /// <summary>Rectangle between two flow points.</summary>

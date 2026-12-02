@@ -518,6 +518,22 @@ public sealed class InteractionTests
     }
 
     [Fact]
+    public void Box_selection_into_reused_sets_clears_them_first()
+    {
+        IReadOnlyList<Node> nodes = [N("a", 0, 0), N("b", 150, 0), N("c", 500, 500)];
+        IReadOnlyList<Edge> edges = [new Edge("ab", "a", "b"), new Edge("bc", "b", "c")];
+        HashSet<string> pickedNodes = ["stale"], pickedEdges = ["stale"];
+
+        SelectionOps.Box(new Rect(-10, -10, 200, 60), nodes, edges, FlowSelectionMode.Partial, pickedNodes, pickedEdges);
+        Assert.Equal(["a", "b"], pickedNodes.OrderBy(i => i));
+        Assert.Equal(["ab"], pickedEdges);
+
+        SelectionOps.Box(new Rect(900, 900, 10, 10), nodes, edges, FlowSelectionMode.Partial, pickedNodes, pickedEdges);
+        Assert.Empty(pickedNodes);
+        Assert.Empty(pickedEdges);
+    }
+
+    [Fact]
     public void Area_orders_the_corners_and_announcements_use_labels()
     {
         Assert.Equal(new Rect(2, 3, 8, 7), SelectionOps.Area(new XYPosition(10, 3), new XYPosition(2, 10)));
