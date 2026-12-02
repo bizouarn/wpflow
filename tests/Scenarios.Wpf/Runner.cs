@@ -353,7 +353,7 @@ internal static class Runner
         foreach (var (cardinality, shape, endMarker, startMarker) in new[]
                  {
                      ("1-1", "right angles", false, false), ("1-n", "bezier", true, false), ("n-n", "straight", false, true),
-                     ("1-1", "angles droits", false, false)
+                     ("1-1", "right angles", false, false)
                  })
         {
             Store.SetCardinality("r-lines", cardinality);

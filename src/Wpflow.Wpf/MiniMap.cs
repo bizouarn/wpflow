@@ -24,8 +24,18 @@ public sealed class MiniMap : FrameworkElement
     private XYPosition _dragCenter;
     private RectangleGeometry? _clipGeometry;
     private double _clipW, _clipH;
-    private Dictionary<Brush, Pen>? _strokePens;
-    private double _strokePenWidth;
+    private readonly MiniMapNodeDrawing _nodes = new();
+    private readonly MatrixTransform _nodesTransform = new(); // flow coordinates -> minimap
+    private NodesState? _drawnNodes;
+    private int _boundsVersion = -1;
+    private Core.Rect? _bounds;
+
+    /// <summary>What the kept rectangles depend on, apart from the <see cref="NodeColor" /> and <see cref="NodeStrokeColor" /> results.</summary>
+    private readonly record struct NodesState(int Version, int ScaleStep, Brush Fill, Brush SelectedFill, double Radius,
+        double StrokeWidth, Func<Node, Brush?>? Color, Func<Node, Brush?>? Stroke);
+
+    /// <summary>The kept rectangles, one drawing per block (used by the tests).</summary>
+    internal IEnumerable<DrawingGroup> NodeBlocks => _nodes.Blocks;
 
     public MiniMap()
     {
@@ -158,6 +168,9 @@ public sealed class MiniMap : FrameworkElement
     {
         Detach();
         _flow = Flow ?? (IsLoaded ? FlowView.FindAncestor<FlowView>(this) : null);
+        // The versions of two views have nothing in common.
+        _drawnNodes = null;
+        _boundsVersion = -1;
         if (_flow != null) _flow.StateChanged += OnFlowChanged;
         InvalidateVisual();
     }
@@ -184,7 +197,13 @@ public sealed class MiniMap : FrameworkElement
         if (_flow == null || w <= 0 || h <= 0) return;
 
         var visible = ViewportMath.GetVisibleRect(_flow.Viewport, _flow.ActualWidth, _flow.ActualHeight);
-        var layout = MiniMapMath.Compute(GraphUtils.GetNodesBounds(_flow.AbsoluteNodes), visible, w, h);
+        if (_boundsVersion != _flow.NodesVersion) // walking every node is only needed once they have changed
+        {
+            _boundsVersion = _flow.NodesVersion;
+            _bounds = GraphUtils.GetNodesBounds(_flow.AbsoluteNodes);
+        }
+
+        var layout = MiniMapMath.Compute(_bounds, visible, w, h);
         _scale = layout.Scale;
         _originX = layout.X;
         _originY = layout.Y;
@@ -203,37 +222,34 @@ public sealed class MiniMap : FrameworkElement
             _clipGeometry = Frozen(new RectangleGeometry(new Rect(0, 0, w, h)));
         }
 
-        var strokeWidth = NodeStrokeWidth;
-        if (stroke != null)
-        {
-            if (_strokePens == null) _strokePens = new Dictionary<Brush, Pen>();
-            else if (_strokePenWidth != strokeWidth) _strokePens.Clear();
-            _strokePenWidth = strokeWidth;
-        }
-
         dc.PushClip(_clipGeometry);
-        foreach (var node in _flow.AbsoluteNodes)
+        if (renderer != null)
         {
-            if (node.Rect is not { } r) continue;
-            var rect = new Rect((r.X - layout.X) * _scale, (r.Y - layout.Y) * _scale, r.Width * _scale, r.Height * _scale);
-            if (renderer != null)
+            // A free drawing may depend on anything: it is redone at each frame, in minimap coordinates.
+            foreach (var node in _flow.AbsoluteNodes)
+                if (node.Rect is { } r)
+                    renderer(dc, node, new Rect((r.X - layout.X) * _scale, (r.Y - layout.Y) * _scale, r.Width * _scale,
+                        r.Height * _scale));
+        }
+        else
+        {
+            // The scale only sets the roundings and strokes, in steps of about 28%: each step redraws every rectangle, and
+            // a node dragged out of the graph changes the scale continuously.
+            var step = (int)Math.Round(Math.Log(Math.Max(_scale, 1e-6)) * 4);
+            var state = new NodesState(_flow.NodesVersion, step, nodeBrush, selectedBrush, radius, NodeStrokeWidth, color, stroke);
+            // A color delegate may read something else than the node: its results are looked at again at each frame.
+            if (color != null || stroke != null || state != _drawnNodes)
             {
-                renderer(dc, node, rect);
-                continue;
+                var drawnScale = Math.Exp(step / 4.0);
+                _nodes.Update(_flow.AbsoluteNodes, nodeBrush, selectedBrush, color, stroke, radius / drawnScale,
+                    NodeStrokeWidth / drawnScale);
+                _drawnNodes = state;
             }
 
-            var fill = color?.Invoke(node) ?? (node.Selected ? selectedBrush : nodeBrush);
-            Pen? pen = null;
-            if (stroke?.Invoke(node) is { } s)
-            {
-                if (!_strokePens!.TryGetValue(s, out pen))
-                {
-                    pen = new Pen(s, strokeWidth);
-                    if (pen.CanFreeze) pen.Freeze();
-                    _strokePens[s] = pen;
-                }
-            }
-            dc.DrawRoundedRectangle(fill, pen, rect, radius, radius);
+            _nodesTransform.Matrix = new Matrix(_scale, 0, 0, _scale, -layout.X * _scale, -layout.Y * _scale);
+            dc.PushTransform(_nodesTransform);
+            _nodes.Render(dc);
+            dc.Pop();
         }
 
         var view = new Rect((visible.X - layout.X) * _scale, (visible.Y - layout.Y) * _scale, visible.Width * _scale,

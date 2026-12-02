@@ -117,7 +117,7 @@ public partial class FlowView : ContentControl
     /// <summary>Pan limits (<c>translateExtent</c>), in flow coordinates; <c>null</c> = unlimited.</summary>
     public static readonly DependencyProperty TranslateExtentProperty = DependencyProperty.Register(
         nameof(TranslateExtent), typeof(Core.Rect?), typeof(FlowView),
-        new PropertyMetadata(null, (d, _) => d.CoerceValue(ViewportProperty)));
+        new PropertyMetadata(null, (d, _) => ((FlowView)d).ReclampViewport()));
 
     /// <summary>Only renders the visible nodes and edges (<c>onlyRenderVisibleElements</c>): essential beyond ~2,000 nodes.</summary>
     public static readonly DependencyProperty OnlyRenderVisibleElementsProperty = DependencyProperty.Register(
@@ -416,7 +416,7 @@ public partial class FlowView : ContentControl
         ApplyColorMode();
         SizeChanged += (_, _) =>
         {
-            CoerceValue(ViewportProperty);
+            ReclampViewport();
             UpdateVirtualization();
             TryFitOnInit();
             RaiseInitializedIfReady();
@@ -481,6 +481,7 @@ public partial class FlowView : ContentControl
         // A new template starts from an empty canvas: the hosts of the old one are no longer in the tree.
         _hosts.Clear();
         _nodeIndex.Clear();
+        NodesVersion++;
         _previousIndex.Clear();
         _handleMap.Clear();
         _measured.Clear();
@@ -601,6 +602,7 @@ public partial class FlowView : ContentControl
         _rawIndex.Clear();
         _useRaw = _hasTree || shifted; // without a tree or an origin, _nodeIndex already contains the nodes as supplied
 
+        NodesVersion++; // before anything below raises an event: a listener must see the new nodes as new
         _changedNodes.Clear();
         var added = false;
         var kept = 0;
@@ -693,6 +695,11 @@ public partial class FlowView : ContentControl
         ViewportMoved?.Invoke(this, new ViewportMoveEventArgs(v));
         RaiseStateChanged();
     }
+
+    // Brings the view shown inside the limit again. Not CoerceValue: WPF keeps the requested value under the coerced one and
+    // starts again from it, so lifting the limit would send the view back to a position it had refused. SetCurrentValue
+    // keeps the bindings.
+    private void ReclampViewport() => SetCurrentValue(ViewportProperty, Viewport);
 
     private Viewport CoerceViewport(Viewport v)
     {
@@ -831,6 +838,9 @@ public partial class FlowView : ContentControl
 
     #endregion
 
+
+    /// <summary>Changes with the nodes (content, positions, sizes), not with the viewport: lets MiniMap keep its drawing.</summary>
+    internal int NodesVersion { get; private set; }
 
     internal void RaiseStateChanged() => StateChanged?.Invoke(this, EventArgs.Empty);
 

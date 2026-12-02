@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fix (WPF `TranslateExtent`)
+
+- WPF: a position refused by `TranslateExtent` no longer comes back. The view used to keep the requested position under the limited one, so removing or widening the limit, or resizing the view, could make it jump away from the graph. It now stays where it is shown, as in Blazor.
+
+### Performance
+
+- Large graphs, Blazor: smoother node drag, auto-scrolling, pan and wire pulling. The minimap only redraws the blocks of nodes that changed, edges outside the view are skipped early, and with `OnlyRenderVisibleElements` the graph is only walked once the view has travelled 100 pixels.
+- Large graphs, WPF: the minimap keeps its rectangles from one frame to the next. A `NodeRenderer` is still called at each frame, as are `NodeColor` and `NodeStrokeColor`.
+
 ## 1.2.1
 
 ### .NET 10 target

@@ -543,13 +543,13 @@ internal static class HostileRunner
         {
             if (!armed || at != where) return;
             thrown++;
-            throw new InvalidOperationException("Exception de l'application : " + at);
+            throw new InvalidOperationException("Exception from the application: " + at);
         }
 
         p.View.NodeDragStarted += (_, _) => Throw("start");
-        p.View.NodeDragStopped += (_, _) => Throw("fin");
+        p.View.NodeDragStopped += (_, _) => Throw("end");
         p.View.NodeClick += (_, _) => Throw("click");
-        p.View.ConnectRequested += (_, _) => Throw("connexion");
+        p.View.ConnectRequested += (_, _) => Throw("connection");
         p.View.ConnectStarted += (_, _) => Throw("connect start");
         Show(p.View);
         await Settle(900);
@@ -586,7 +586,7 @@ internal static class HostileRunner
         // A connection may have been made before the exception: the graph starts again from its initial state.
         p.View.Edges = [new Edge("e", "a", "b")];
         await Task.Delay(300);
-        await AimRight(p, "ensuite, ");
+        await AimRight(p, "then, ");
     }
 
     // ---------------- lifetime ----------------

@@ -206,8 +206,8 @@ internal static class ExamplesSelfTest
         // translateExtent: an extreme pan stays within the limits (or centered if the extent is smaller than the view).
         _win.Extent.IsChecked = true;
         _win.OnOptionsChanged(null, null);
-        var start = Screen(f, new Point(f.ActualWidth - 60, f.ActualHeight - 60));
-        await Drag(start, (start.X - 900, start.Y - 700));
+        var start = Screen(f, new Point(f.ActualWidth - 60, 60)); // on the background: the minimap and the controls are at the bottom
+        await Drag(start, (start.X - 700, start.Y + 500));
         var visible = ViewportMath.GetVisibleRect(f.Viewport, f.ActualWidth, f.ActualHeight);
         var extent = new Wpflow.Core.Rect(-100, -100, 800, 500);
         var xOk = visible.X >= extent.X - 1 && visible.Right <= extent.Right + 1 || visible.Width > extent.Width && Math.Abs(visible.Center.X - extent.Center.X) < 1;
