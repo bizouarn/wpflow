@@ -2,14 +2,29 @@
 
 ## Unreleased
 
+### Change (texts in English)
+
+- Every text the libraries produce is now in English instead of French. An application, a test or a screen reader script that matches these texts must be updated:
+  - Blazor: the controls ("Zoom in", "Zoom out", "Fit view", "Lock" / "Unlock" for the title and accessible name), the accessible name of the editor ("Graph editor"), the default accessible name of an edge ("Edge from {source} to {target}"), the announcements of the selection ("Selection cleared", "{n} elements selected", "{name} selected") and the title of the rotation handle.
+  - WPF: the texts of the routed commands of `FlowCommands` ("Zoom in", "Zoom out", "Fit the graph", "Redo", "Select all", "Clear selection", "Delete selection").
+  - Core: the messages of the `JsonException` raised by `GraphSerializer` ("Node without id.", "Edge without source."…) and of the `InvalidOperationException` raised by `NodesSource` / `EdgesSource` when a graph is loaded without a factory.
+- The documentation, the XML comments, the demos, the tests and the scripts are in English too.
+
 ### Fix (WPF `TranslateExtent`)
 
 - WPF: a position refused by `TranslateExtent` no longer comes back. The view used to keep the requested position under the limited one, so removing or widening the limit, or resizing the view, could make it jump away from the graph. It now stays where it is shown, as in Blazor.
 
 ### Performance
 
-- Large graphs, Blazor: smoother node drag, auto-scrolling, pan and wire pulling. The minimap only redraws the blocks of nodes that changed, edges outside the view are skipped early, and with `OnlyRenderVisibleElements` the graph is only walked once the view has travelled 100 pixels.
-- Large graphs, WPF: the minimap keeps its rectangles from one frame to the next. A `NodeRenderer` is still called at each frame, as are `NodeColor` and `NodeStrokeColor`.
+- Large graphs, Blazor: the minimap only redraws the blocks of 50 nodes that changed, so dragging a node no longer redraws every rectangle. At 1,000 nodes, a drag that auto-scrolls went from about 5 to about 14 frames per second; at 3,000 nodes, from about 2 to about 9.
+- Blazor: auto-scrolling (node drag, wire, selection box) waits for each step to finish before starting the next, so the steps of a large graph no longer pile up and starve the browser, and it draws the view and the gesture once per step instead of twice.
+- Blazor: edges outside the view are skipped before their ends are resolved, and with `OnlyRenderVisibleElements` the graph is only walked once the view has travelled 100 pixels. Panning, zooming out and pulling a wire at 3,000 nodes went from about 14 to about 25 frames per second.
+- Large graphs, WPF: the minimap keeps its rectangles from one frame to the next, so a pan only moves them and a moved node redraws its own block. At 3,000 nodes, a pan step went from about 40 ms to 7 ms and a node drag step from about 40 ms to 8 ms; the image is unchanged. A `NodeRenderer` is still called at each frame, as are `NodeColor` and `NodeStrokeColor`.
+
+### Tests and tooling
+
+- The WPF self-tests pass again (581 checks in Windows Sandbox): the translateExtent example no longer starts its drag on the minimap, and three texts left in French made two scenarios and two hostile-condition checks fail. The button of the table node in the Blazor scenarios reads "clicks", as its test expects.
+- Dependencies: ReactiveUI 28.0.0 in `Wpflow.Wpf.Tests` (Dependabot). `CLAUDE.md` is shorter.
 
 ## 1.2.1
 
