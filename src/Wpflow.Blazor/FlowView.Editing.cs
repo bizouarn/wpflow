@@ -329,8 +329,11 @@ public partial class FlowView
         var start = DragSelection.CollectStart(Nodes, CanDrag, CanSelect, SelectNodesOnDrag);
         if (start.Count == 0) return;
         PushHistory();
-        await ApplyNodeChanges(start.Select(kv => (NodeChange)new NodePositionChange(kv.Key,
-            ConstrainPosition(_nodeIndex[kv.Key], new XYPosition(kv.Value.X + dx, kv.Value.Y + dy)))).ToList());
+        var moves = new NodeChange[start.Count];
+        var i = 0;
+        foreach (var kv in start)
+            moves[i++] = new NodePositionChange(kv.Key, ConstrainPosition(_nodeIndex[kv.Key], new XYPosition(kv.Value.X + dx, kv.Value.Y + dy)));
+        await ApplyNodeChanges(moves);
         if (AutoPanOnNodeFocus) await EnsureVisible(start.Keys.First());
     }
 

@@ -15,9 +15,15 @@ internal static class ParentExpansion
     internal sealed record Expansion(IReadOnlyList<NodeChange> Changes, XYPosition Shift);
 
     /// <summary>The parents that the moved nodes can enlarge, to be processed one by one.</summary>
-    public static IReadOnlyList<string> Parents(IEnumerable<string> moved, Func<string, Node?> getNode) =>
-        moved.Select(getNode).Where(n => n is { ExpandParent: true, ParentId: not null })
-            .Select(n => n!.ParentId!).Distinct().ToList();
+    public static IReadOnlyList<string> Parents(IEnumerable<string> moved, Func<string, Node?> getNode)
+    {
+        // Called at every move of a drag, and most nodes have no parent to enlarge: nothing is allocated until one is found.
+        List<string>? parents = null;
+        foreach (var id in moved)
+            if (getNode(id) is { ExpandParent: true, ParentId: { } parentId } && (parents == null || !parents.Contains(parentId)))
+                (parents ??= []).Add(parentId);
+        return parents ?? (IReadOnlyList<string>)Array.Empty<string>();
+    }
 
     /// <summary>
     ///     The enlargement of <paramref name="parentId" />, or <c>null</c> if the moved children fit in it.

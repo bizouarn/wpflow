@@ -867,9 +867,9 @@ public partial class FlowView : ContentControl
         var changes = measured
             .Where(m => _nodeIndex.TryGetValue(m.Key, out var n) && (n.Width != m.Value.W || n.Height != m.Value.H))
             .Select(m => (NodeChange)new NodeDimensionsChange(m.Key, m.Value.W, m.Value.H))
-            .ToList();
+            .ToArray();
 
-        if (changes.Count > 0) ApplyNodeChanges(changes);
+        if (changes.Length > 0) ApplyNodeChanges(changes);
         else _edgeLayer?.Refresh(this, measured.Select(m => m.Key).ToHashSet());
 
         TryFitOnInit();

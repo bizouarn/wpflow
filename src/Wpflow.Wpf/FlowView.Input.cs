@@ -315,7 +315,7 @@ public partial class FlowView
 
     private NodeDragEventArgs? DragArgs(Point pos)
     {
-        var ids = _dragStart.Keys.ToList();
+        var ids = KeysOf(_dragStart);
         return new NodeDragEventArgs(ids, ElementsOfNodes(ids), ScreenToFlow(pos));
     }
 
@@ -333,29 +333,46 @@ public partial class FlowView
             PushHistory();
             _pendingSelect = null; // SelectNodesOnDrag false: a dragged node stays unselected
 
-            ApplyNodeChanges(_dragStart.Keys.Select(id => (NodeChange)new NodeInteractionChange(id, Dragging: true)).ToList());
+            var starting = new NodeChange[_dragStart.Count];
+            var s = 0;
+            foreach (var id in _dragStart.Keys) starting[s++] = new NodeInteractionChange(id, Dragging: true);
+            ApplyNodeChanges(starting);
             if (NodeDragStarted != null) NodeDragStarted(this, DragArgs(pos)!);
             if (_dragStart.Count > 1 && SelectionDragStarted != null) SelectionDragStarted(this, DragArgs(pos)!);
             if (_mode != Mode.DragNodes) return; // a handler interrupted the gesture
         }
 
-        ApplyNodeChanges(_dragStart.Select(kv =>
+        // One change per dragged node, in an array of the right size: this runs at every mouse move.
+        var moves = new NodeChange[_dragStart.Count];
+        var i = 0;
+        foreach (var kv in _dragStart)
         {
             var p = new XYPosition(kv.Value.X + dx, kv.Value.Y + dy);
             if (SnapToGrid) p = ViewportMath.SnapPosition(p, SnapGrid, SnapGrid);
-            return (NodeChange)new NodePositionChange(kv.Key, ConstrainPosition(kv.Key, p));
-        }).ToList());
+            moves[i++] = new NodePositionChange(kv.Key, ConstrainPosition(kv.Key, p));
+        }
+
+        ApplyNodeChanges(moves);
         ExpandParents();
         if (_mode != Mode.DragNodes) return;
         if (NodeDragging != null) NodeDragging(this, DragArgs(pos)!);
         if (_dragStart.Count > 1 && SelectionDragging != null) SelectionDragging(this, DragArgs(pos)!);
     }
 
+    /// <summary>The keys, copied into an array of the right size (the dictionary changes while they are walked).</summary>
+    private static string[] KeysOf(Dictionary<string, XYPosition> source)
+    {
+        if (source.Count == 0) return [];
+        var keys = new string[source.Count];
+        source.Keys.CopyTo(keys, 0);
+        return keys;
+    }
+
     /// <summary>Enlarges the parents that the moved children overflow (<see cref="ParentExpansion" />).</summary>
     internal void ExpandParents()
     {
         if (!_hasTree) return;
-        ExpandParents(_dragStart.Keys.ToList());
+        ExpandParents(KeysOf(_dragStart));
     }
 
     internal void ExpandParents(IReadOnlyCollection<string> moved)
@@ -364,7 +381,7 @@ public partial class FlowView
         {
             if (ParentExpansion.Compute(parentId, moved, RawNode, Nodes, NodeOrigin) is not { } expansion) continue;
             if (expansion.Shift != XYPosition.Zero)
-                foreach (var id in _dragStart.Keys.ToList()) // without a gesture in progress, _dragStart is empty
+                foreach (var id in KeysOf(_dragStart)) // without a gesture in progress, _dragStart is empty
                     if (RawNode(id)?.ParentId == parentId)
                         _dragStart[id] -= expansion.Shift; // the movement in progress is measured in the new frame
 
@@ -463,7 +480,7 @@ public partial class FlowView
 
     private void FinishDrag(NodeDragEventArgs dragged)
     {
-        ApplyNodeChanges(dragged.NodeIds.Select(id => (NodeChange)new NodeInteractionChange(id, Dragging: false)).ToList());
+        ApplyNodeChanges(dragged.NodeIds.Select(id => (NodeChange)new NodeInteractionChange(id, Dragging: false)).ToArray());
         NodeDragStopped?.Invoke(this, dragged);
         if (dragged.NodeIds.Count > 1) SelectionDragStopped?.Invoke(this, dragged);
         Run(NodeDragStopCommand, dragged.Elements);
@@ -666,8 +683,11 @@ public partial class FlowView
         var start = CollectDragStart();
         if (start.Count == 0) return;
         PushHistory();
-        ApplyNodeChanges(start.Select(kv => (NodeChange)new NodePositionChange(kv.Key,
-            ConstrainPosition(kv.Key, new XYPosition(kv.Value.X + dx, kv.Value.Y + dy)))).ToList());
+        var moves = new NodeChange[start.Count];
+        var i = 0;
+        foreach (var kv in start)
+            moves[i++] = new NodePositionChange(kv.Key, ConstrainPosition(kv.Key, new XYPosition(kv.Value.X + dx, kv.Value.Y + dy)));
+        ApplyNodeChanges(moves);
         if (AutoPanOnNodeFocus && start.Keys.FirstOrDefault() is { } first && _nodeIndex.TryGetValue(first, out var moved) && moved.Rect is { } r)
             EnsureVisible(r);
     }

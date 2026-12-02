@@ -489,7 +489,23 @@ public partial class FlowView
 
     // ---------- Glisser ----------
 
-    private IReadOnlyList<Node> DraggedNodes() => _dragStart.Keys.Select(id => _nodeIndex[id]).ToList();
+    private IReadOnlyList<Node> DraggedNodes()
+    {
+        // At every move of a drag: an array of the right size, no enumerator chain.
+        var nodes = new Node[_dragStart.Count];
+        var i = 0;
+        foreach (var id in _dragStart.Keys) nodes[i++] = _nodeIndex[id];
+        return nodes;
+    }
+
+    /// <summary>The keys, copied into an array of the right size (the dictionary changes while they are walked).</summary>
+    private static string[] KeysOf(Dictionary<string, XYPosition> source)
+    {
+        if (source.Count == 0) return [];
+        var keys = new string[source.Count];
+        source.Keys.CopyTo(keys, 0);
+        return keys;
+    }
 
     private async Task DragTo(double dx, double dy, bool first)
     {
@@ -504,7 +520,7 @@ public partial class FlowView
             // A node dragged without a prior selection (SelectNodesOnDrag false) stays unselected.
         }
 
-        var changes = new List<NodeChange>();
+        var changes = new List<NodeChange>(first ? _dragStart.Count * 2 : _dragStart.Count);
         foreach (var (id, start) in _dragStart)
         {
             if (first) changes.Add(new NodeInteractionChange(id, true));
@@ -527,12 +543,12 @@ public partial class FlowView
     {
         if (_depth.Count == 0) return;
         _rawLookup ??= id => _nodeIndex.GetValueOrDefault(id);
-        var moved = _dragStart.Keys.ToList();
+        var moved = KeysOf(_dragStart);
         foreach (var parentId in ParentExpansion.Parents(moved, _rawLookup))
         {
             if (ParentExpansion.Compute(parentId, moved, _rawLookup, Nodes, NodeOrigin) is not { } expansion) continue;
             if (expansion.Shift != XYPosition.Zero)
-                foreach (var id in _dragStart.Keys.ToList()) // a gesture that ended in the meantime emptied _dragStart
+                foreach (var id in KeysOf(_dragStart)) // a gesture that ended in the meantime emptied _dragStart
                     if (_nodeIndex.GetValueOrDefault(id)?.ParentId == parentId)
                         _dragStart[id] -= expansion.Shift; // the movement in progress is measured in the new frame
 
@@ -547,8 +563,8 @@ public partial class FlowView
     private async Task FinishDrag(FlowPointer pointer)
     {
         var nodes = DraggedNodes();
-        await ApplyNodeChanges(_dragStart.Keys.Select(id => (NodeChange)new NodeInteractionChange(id, false)).ToList());
-        var final = _dragStart.Keys.Select(id => _nodeIndex[id]).ToList();
+        await ApplyNodeChanges(_dragStart.Keys.Select(id => (NodeChange)new NodeInteractionChange(id, false)).ToArray());
+        var final = DraggedNodes();
         var args = new NodeDragEventArgs(_nodeIndex[_pressedNode ?? nodes[0].Id], final, pointer);
         await OnNodeDragStop.InvokeAsync(args);
         if (final.Count > 1) await OnSelectionDragStop.InvokeAsync(args);

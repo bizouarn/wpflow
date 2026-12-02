@@ -245,12 +245,12 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
         // Nodes that appeared or disappeared from the DOM: (un)hooks the observation of their size.
         // Copy: each await yields control, a render may modify _renderedIds during the enumeration.
-        foreach (var id in _renderedIds.ToList())
+        foreach (var id in _renderedIds.ToArray())
             if (_observed.Add(id))
                 await _module.InvokeVoidAsync("observeNode", _root, id);
         if (_observed.Count > _renderedIds.Count)
         {
-            foreach (var id in _observed.Where(id => !_renderedIds.Contains(id)).ToList())
+            foreach (var id in _observed.Where(id => !_renderedIds.Contains(id)).ToArray())
             {
                 _observed.Remove(id);
                 await _module.InvokeVoidAsync("unobserveNode", _root, id);
