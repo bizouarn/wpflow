@@ -559,11 +559,12 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     ///     What the drawing of an edge depends on: the edge (reference), its ends, its two nodes (an edge template can
     ///     read them) and the types. The other settings of the view are in <see cref="EdgeSettings" />.
     /// </summary>
-    private readonly record struct EdgeKey(Edge Edge, EdgeEnds Ends, Node SourceNode, Node TargetNode, object? Types, object? Templates,
-        string? MarkerColor)
+    private readonly record struct EdgeKey(Edge Edge, EdgeEnds Ends, Node SourceNode, Node TargetNode, IReadOnlyList<HandleInfo>? SourceHandles,
+        IReadOnlyList<HandleInfo>? TargetHandles, object? Types, object? Templates, string? MarkerColor)
     {
         public bool Equals(EdgeKey other) => ReferenceEquals(Edge, other.Edge) && Ends == other.Ends
                                              && ReferenceEquals(SourceNode, other.SourceNode) && ReferenceEquals(TargetNode, other.TargetNode)
+                                             && ReferenceEquals(SourceHandles, other.SourceHandles) && ReferenceEquals(TargetHandles, other.TargetHandles)
                                              && ReferenceEquals(Types, other.Types) && ReferenceEquals(Templates, other.Templates)
                                              && MarkerColor == other.MarkerColor;
 
@@ -630,6 +631,21 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 continue;
             }
 
+            // The same edge between the same two nodes with the same handles has the same ends: nothing to resolve (on a large graph
+            // this is most of the edges that are drawn, at each step).
+            if (_edgeCache.TryGetValue(e.Id, out var same) && ReferenceEquals(same.Key.Edge, e)
+                && _absNodes.TryGetValue(e.Source, out var sourceNode) && ReferenceEquals(same.Key.SourceNode, sourceNode)
+                && _absNodes.TryGetValue(e.Target, out var targetNode) && ReferenceEquals(same.Key.TargetNode, targetNode)
+                && ReferenceEquals(same.Key.SourceHandles, _handles.GetValueOrDefault(e.Source))
+                && ReferenceEquals(same.Key.TargetHandles, _handles.GetValueOrDefault(e.Target))
+                && ReferenceEquals(same.Key.Types, EdgeTypes) && ReferenceEquals(same.Key.Templates, EdgeTemplates)
+                && same.Key.MarkerColor == DefaultMarkerColor)
+            {
+                _edgeContexts[e.Id] = same.View.Context;
+                yield return same.View;
+                continue;
+            }
+
             // Resolution shared with the WPF view: measured handles, announced handles, otherwise middle of the side.
             if (EdgeEndpoints.Resolve(e, _absoluteLookup, _handleLookup, Position.Bottom, Position.Top) is not { } ends)
             {
@@ -641,7 +657,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
             // An edge whose key has not changed keeps its path and is not redrawn (moving a node only redoes the
             // edges of that node).
-            var key = new EdgeKey(e, ends, _absNodes[e.Source], _absNodes[e.Target], EdgeTypes, EdgeTemplates, DefaultMarkerColor);
+            var key = new EdgeKey(e, ends, _absNodes[e.Source], _absNodes[e.Target], _handles.GetValueOrDefault(e.Source),
+                _handles.GetValueOrDefault(e.Target), EdgeTypes, EdgeTemplates, DefaultMarkerColor);
             if (_edgeCache.TryGetValue(e.Id, out var cached) && cached.Key.Equals(key))
             {
                 _edgeContexts[e.Id] = cached.View.Context;
