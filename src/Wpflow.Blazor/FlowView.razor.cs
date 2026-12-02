@@ -859,7 +859,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     {
         if (!ShowsConnection || _from is not { } f || handle == null) return null;
         if (f.NodeId == nodeId && f.Handle.Id == handle.Id && f.Handle.Type == handle.Type) return "wf-connecting";
-        return _candidate is { } c && c.NodeId == nodeId && c.Handle.Id == handle.Id && c.Handle.Type == handle.Type ? (_candidateValid ? "wf-valid" : "wf-invalid") : null;
+        return _candidate is { } c && c.NodeId == nodeId && c.Handle.Id == handle.Id && c.Handle.Type == handle.Type ? (_candidatePending ? "wf-pending" : _candidateValid ? "wf-valid" : "wf-invalid") : null;
     }
 
     /// <summary>Measured handle matching (<paramref name="nodeId" />, <paramref name="handleId" />, <paramref name="type" />).</summary>

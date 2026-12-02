@@ -47,6 +47,7 @@ The `Content` is an **overlay** displayed above the graph; it only accepts one e
 | `ConnectionMode` | `ConnectionMode` | `Strict` | `Strict` or `Loose`. |
 | `ConnectionRadius` | `double` | 20 | Snap distance of a connection. |
 | `IsValidConnection` | `Func<Connection,bool>?` | `null` | Custom validation (dependency property, bindable). |
+| `IsValidConnectionAsync` | `Func<Connection,CancellationToken,Task<bool>>?` | `null` | Asynchronous validation (server call, database), consulted after the synchronous checks and only for a connection that passed them. While the wire hovers a handle it runs in the background (handle `Pending` in WPF, class `wf-pending` in Blazor); the token is canceled when the wire leaves the handle or the gesture ends. On release the view waits for the result. A validator that throws refuses the connection. |
 
 ## Appearance
 

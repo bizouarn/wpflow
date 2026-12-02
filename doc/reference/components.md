@@ -12,7 +12,7 @@ Connection point, to place in a node template (child of the root `Grid`). Equiva
 | `Position` | `Position` | `Top` | Side of the node: `Left`, `Top`, `Right`, `Bottom`. |
 | `HandleId` | `string?` | `null` | Identifier (`Edge.SourceHandle` / `TargetHandle`). |
 | `Offset` | `double` | `NaN` | Offset along the side from the top (left/right) or from the left (top/bottom); `NaN` = centred. |
-| `ConnectionStatus` | `HandleConnectionStatus` | `None` | Driven by the view during a wire: `Origin`, `Valid`, `Invalid`; the default drawing changes colour, a `Template` can use it. |
+| `ConnectionStatus` | `HandleConnectionStatus` | `None` | Driven by the view during a wire: `Origin`, `Valid`, `Invalid`, `Pending` (asynchronous validation not answered yet); the default drawing changes colour, a `Template` can use it. |
 | `IsConnectable` | `bool` | `true` | The handle accepts connections. |
 | `IsConnectableStart` / `IsConnectableEnd` | `bool` | `true` | A connection can start from / end at this handle. |
 | `IsValidConnection` | `Func<Connection,bool>?` | `null` | Validator specific to the handle, in addition to the view's. |

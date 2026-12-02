@@ -39,6 +39,17 @@ public partial class FlowView
     private (string NodeId, HandleInfo Handle)? _from;
     private (string NodeId, HandleInfo Handle)? _candidate;
     private bool _candidateValid;
+    private bool _candidatePending; // the asynchronous validator has not answered yet for the candidate
+    private AsyncValidation? _asyncValidation;
+
+    /// <summary>Asynchronous validation in progress (or answered) for a connection; <c>Result</c> is set as soon as the answer is known.</summary>
+    private sealed class AsyncValidation(Connection connection, CancellationTokenSource cts)
+    {
+        public Connection Connection { get; } = connection;
+        public CancellationTokenSource Cts { get; } = cts;
+        public Task<bool> Task { get; set; } = null!;
+        public bool? Result { get; set; }
+    }
     private bool _clickMode;
     private XYPosition _cursorFlow;
     private XYPosition _boxEnd;
@@ -578,13 +589,87 @@ public partial class FlowView
     private (string NodeId, HandleInfo Handle)? FindCandidate(XYPosition flow)
     {
         _candidateValid = false;
-        if (_from is not { } from) return null;
+        _candidatePending = false;
+        if (_from is not { } from)
+        {
+            CancelAsyncValidation();
+            return null;
+        }
+
         var hit = ConnectionSearch.FindCandidate(new HandleRef(from.NodeId, from.Handle), flow, ConnectionRadius / Viewport.Zoom, ConnectionMode,
             _handles, id => _absNodes.GetValueOrDefault(id));
-        if (hit == null) return null;
+        if (hit == null)
+        {
+            CancelAsyncValidation();
+            return null;
+        }
+
         var target = (hit.NodeId, hit.Info);
-        _candidateValid = TryBuild(from, target) != null;
+        var built = TryBuild(from, target);
+        if (built == null || IsValidConnectionAsync == null)
+        {
+            CancelAsyncValidation();
+            _candidateValid = built != null;
+        }
+        else
+        {
+            // Synchronous checks passed: the asynchronous validator decides; the answer of the hover is reused on every move.
+            var validation = BeginAsyncValidation(built);
+            _candidatePending = validation.Result == null;
+            _candidateValid = validation.Result == true;
+        }
+
         return target;
+    }
+
+    /// <summary>Starts (or keeps, if it is the same connection) the asynchronous validation of <paramref name="connection" />.</summary>
+    private AsyncValidation BeginAsyncValidation(Connection connection)
+    {
+        if (_asyncValidation is { } current && current.Connection == connection) return current;
+        CancelAsyncValidation();
+        var validation = new AsyncValidation(connection, new CancellationTokenSource());
+        _asyncValidation = validation;
+        validation.Task = RunAsyncValidator(validation);
+        return validation;
+    }
+
+    private async Task<bool> RunAsyncValidator(AsyncValidation validation)
+    {
+        var connection = validation.Connection;
+        var token = validation.Cts.Token;
+        var ok = await Connections.IsValidAsync(connection, IsValidConnectionAsync, token);
+        if (token.IsCancellationRequested) return false;
+        validation.Result = ok;
+        // The answer arrives while the wire still hovers the handle: the handle changes from pending to valid or refused.
+        await InvokeAsync(() =>
+        {
+            if (token.IsCancellationRequested || _candidate is not { } c || _from is not { } f ||
+                Connections.Create(f.NodeId, f.Handle.Id, f.Handle.Type, c.NodeId, c.Handle.Id) != connection) return;
+            _candidatePending = false;
+            _candidateValid = ok;
+            _keepsNextRender = true; // the wire is outside the layer
+            StateHasChanged();
+        });
+        return ok;
+    }
+
+    private void CancelAsyncValidation()
+    {
+        if (_asyncValidation is not { } v) return;
+        _asyncValidation = null;
+        v.Cts.Cancel();
+        v.Cts.Dispose();
+    }
+
+    /// <summary>
+    ///     Final decision on release: the connection if it is accepted, waiting for the asynchronous validator if it has not
+    ///     answered yet (<c>null</c> if refused).
+    /// </summary>
+    private async Task<Connection?> ConfirmAsync(Connection? connection)
+    {
+        if (connection == null || IsValidConnectionAsync == null) return connection;
+        var ok = await BeginAsyncValidation(connection).Task;
+        return ok ? connection : null;
     }
 
     /// <summary>The connection from <paramref name="from" /> to <paramref name="to" />, or <c>null</c> if it is refused (duplicate, validators).</summary>
@@ -607,10 +692,11 @@ public partial class FlowView
         var candidate = _candidate;
         var args = _connectArgs ?? (from is { } f ? new ConnectStartEventArgs(f.NodeId, f.Handle.Id, f.Handle.Type) : null);
         Connection? connection = null;
-        if (from is { } fr && candidate is { } to) connection = TryBuild(fr, to);
-
         var wasClick = _clickMode;
         _clickMode = false;
+        // With an asynchronous validator, the release waits for its answer (the gesture state stays as it is meanwhile).
+        if (from is { } fr && candidate is { } to) connection = await ConfirmAsync(TryBuild(fr, to));
+        CancelAsyncValidation();
         _from = null;
         _candidate = null;
         _forceLayer = true; // the wire disappears
@@ -651,6 +737,7 @@ public partial class FlowView
         _clickMode = false;
         _from = null;
         _candidate = null;
+        CancelAsyncValidation();
         _connectArgs = null;
         if (args != null) await OnClickConnectEnd.InvokeAsync(new ConnectEndEventArgs(args, null, false, MakePointer(_pointer)));
         Refresh();
@@ -681,7 +768,9 @@ public partial class FlowView
         }
 
         Connection? connection = null;
-        if (_candidate is { } to && TryBuild(from, to) is { } built)
+        var confirmed = _candidate is { } cand ? await ConfirmAsync(TryBuild(from, cand)) : null;
+        CancelAsyncValidation();
+        if (confirmed is { } built)
         {
             connection = built;
             // The edge as it is now: the press selected it since the gesture retained it.
@@ -727,7 +816,8 @@ public partial class FlowView
     {
         var inProgress = ShowsConnection;
         return new ConnectionState(inProgress, _from?.NodeId, _from?.Handle.Id, _from?.Handle.Type,
-            _candidate?.NodeId, _candidate?.Handle.Id, _candidate != null && _candidateValid, _cursorFlow, inProgress ? ConnectionPath() : null);
+            _candidate?.NodeId, _candidate?.Handle.Id, _candidate != null && _candidateValid, _cursorFlow, inProgress ? ConnectionPath() : null,
+            _candidate != null && _candidatePending);
     }
 
     // ---------- Selection rectangle ----------

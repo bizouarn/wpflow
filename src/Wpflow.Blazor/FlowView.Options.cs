@@ -77,6 +77,15 @@ public partial class FlowView
     [Parameter] public ConnectionMode ConnectionMode { get; set; } = ConnectionMode.Strict;
     [Parameter] public Func<Connection, bool>? IsValidConnection { get; set; }
 
+    /// <summary>
+    ///     Asynchronous validation of a connection (server call, database...), consulted after the synchronous checks
+    ///     (duplicate, <see cref="IsValidConnection" />, validators of the handles) and only for a connection that passed them.
+    ///     While the wire hovers a handle the validation runs in the background (the handle shows <c>wf-pending</c>); the token
+    ///     is canceled when the wire leaves the handle or the gesture ends. On release, the view waits for the result. A validator
+    ///     that throws refuses the connection.
+    /// </summary>
+    [Parameter] public Func<Connection, CancellationToken, Task<bool>>? IsValidConnectionAsync { get; set; }
+
     /// <summary>Radius (screen pixels) within which a handle snaps the wire (<c>connectionRadius</c>).</summary>
     [Parameter] public double ConnectionRadius { get; set; } = 20;
 

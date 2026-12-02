@@ -25,7 +25,7 @@ public partial class FlowView
         if (_connectionPath == null || !_nodeIndex.TryGetValue(from.NodeId, out var node)) return;
         var start = GraphUtils.GetHandlePosition(node, from.Info.Position, from.Info);
         var target = FindCandidate(from, mouseFlow);
-        bool? valid = target == null ? null : Validate(from, target, out _);
+        var valid = ResolveValidity(from, target);
 
         var end = mouseFlow;
         var startSide = GraphUtils.GetHandleSide(node, from.Info.Position);
@@ -91,7 +91,13 @@ public partial class FlowView
         _statusValid = valid;
         if (origin == null) return;
         Mark(origin, HandleConnectionStatus.Origin);
-        if (target != null) Mark(target, valid == true ? HandleConnectionStatus.Valid : HandleConnectionStatus.Invalid);
+        if (target != null)
+            Mark(target, valid switch
+            {
+                true => HandleConnectionStatus.Valid,
+                false => HandleConnectionStatus.Invalid,
+                null => HandleConnectionStatus.Pending
+            });
     }
 
     private void Mark(HandleRef reference, HandleConnectionStatus status)
@@ -120,6 +126,129 @@ public partial class FlowView
     private bool Validate(HandleRef from, HandleRef target, out Connection connection) =>
         ConnectionSearch.Validate(from, target, Edges, _reconnecting?.Id, IsValidConnection, out connection);
 
+    // ---------- Asynchronous validation (IsValidConnectionAsync) ----------
+
+    private AsyncValidation? _asyncValidation;
+    private bool _finishingConnect; // a release is waiting for the asynchronous validator: no new gesture meanwhile
+
+    /// <summary>Asynchronous validation in progress (or answered) for a connection; <c>Result</c> is set as soon as the answer is known.</summary>
+    private sealed class AsyncValidation(Connection connection, CancellationTokenSource cts)
+    {
+        public Connection Connection { get; } = connection;
+        public CancellationTokenSource Cts { get; } = cts;
+        public Task<bool> Task { get; set; } = null!;
+        public bool? Result { get; set; }
+    }
+
+    /// <summary>
+    ///     Validity of the connection towards <paramref name="target" />: <c>null</c> without a target or while the
+    ///     asynchronous validator has not answered (the target is then <see cref="HandleConnectionStatus.Pending" />).
+    /// </summary>
+    private bool? ResolveValidity(HandleRef from, HandleRef? target)
+    {
+        if (target == null || !Validate(from, target, out var connection))
+        {
+            CancelAsyncValidation();
+            return target == null ? null : false;
+        }
+
+        if (IsValidConnectionAsync == null)
+        {
+            CancelAsyncValidation();
+            return true;
+        }
+
+        return BeginAsyncValidation(connection).Result;
+    }
+
+    /// <summary>Starts (or keeps, if it is the same connection) the asynchronous validation of <paramref name="connection" />.</summary>
+    private AsyncValidation BeginAsyncValidation(Connection connection)
+    {
+        if (_asyncValidation is { } current && current.Connection == connection) return current;
+        CancelAsyncValidation();
+        var validation = new AsyncValidation(connection, new CancellationTokenSource());
+        _asyncValidation = validation;
+        validation.Task = RunAsyncValidator(validation);
+        return validation;
+    }
+
+    private async Task<bool> RunAsyncValidator(AsyncValidation validation)
+    {
+        var token = validation.Cts.Token;
+        var ok = await Connections.IsValidAsync(validation.Connection, IsValidConnectionAsync, token);
+        if (token.IsCancellationRequested) return false;
+        validation.Result = ok;
+        // The answer arrives while the wire still hovers the handle: the handle changes from pending to valid or refused.
+        if (!_finishingConnect && ReferenceEquals(_asyncValidation, validation) && (_connectFrom ?? _clickConnect) is { } from)
+            UpdateConnectionLine(from, ScreenToFlow(System.Windows.Input.Mouse.GetPosition(this)));
+        return ok;
+    }
+
+    private void CancelAsyncValidation()
+    {
+        if (_asyncValidation is not { } v) return;
+        _asyncValidation = null;
+        v.Cts.Cancel();
+        v.Cts.Dispose();
+    }
+
+    /// <summary>
+    ///     The validation to wait for before ending a connection released at <paramref name="mouseFlow" />, or <c>null</c> if
+    ///     the answer is already known (or there is nothing asynchronous to ask): the release then stays synchronous.
+    /// </summary>
+    private Task<bool>? PendingValidation(HandleRef from, XYPosition mouseFlow)
+    {
+        if (IsValidConnectionAsync == null) return null;
+        if (FindCandidate(from, mouseFlow) is not { } target || !Validate(from, target, out var connection)) return null;
+        var validation = BeginAsyncValidation(connection);
+        return validation.Result == null ? validation.Task : null;
+    }
+
+    /// <summary>Ends the gesture once the asynchronous validator has answered (the state of the gesture is kept until then).</summary>
+    private async void FinishConnectionDeferred(XYPosition mouseFlow, Task<bool> validation)
+    {
+        _finishingConnect = true;
+        try
+        {
+            await validation;
+            _finishingConnect = false;
+            FinishConnection(mouseFlow);
+        }
+        finally
+        {
+            _finishingConnect = false;
+            EndMode();
+        }
+    }
+
+    /// <summary>Second click of a two-click connection (on a handle or elsewhere): makes the connection, then ends the preview.</summary>
+    private void EndClickConnect(HandleRef armed, bool onHandle)
+    {
+        HandleRef? target = null;
+        Connection? connection = null;
+        if (onHandle) connection = TryConnect(armed, _mouseStartFlow, out target);
+        CancelAsyncValidation();
+        ClearConnectionLine();
+        SetConnecting(false);
+        ClickConnectEnded?.Invoke(this, new ConnectEndEventArgs(_mouseStartFlow, armed.NodeId, armed.Info.Id,
+            armed.Info.Type, target?.NodeId, target?.Info.Id, connection));
+    }
+
+    private async void EndClickConnectDeferred(HandleRef armed, Task<bool> validation)
+    {
+        _finishingConnect = true;
+        try
+        {
+            await validation;
+        }
+        finally
+        {
+            _finishingConnect = false;
+        }
+
+        EndClickConnect(armed, true);
+    }
+
     private Connection? TryConnect(HandleRef from, XYPosition mouseFlow, out HandleRef? target)
     {
         var connection = TryConnectCore(from, mouseFlow, out target);
@@ -142,6 +271,8 @@ public partial class FlowView
     {
         target = FindCandidate(from, mouseFlow);
         if (target is null || !Validate(from, target, out var connection)) return null;
+        // The release has already waited for the asynchronous validator (PendingValidation): its answer is known.
+        if (IsValidConnectionAsync != null && BeginAsyncValidation(connection).Result != true) return null;
 
         if (ConnectCommand is { } command)
         {

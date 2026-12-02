@@ -121,6 +121,22 @@ public partial class FlowView
         set => SetValue(IsValidConnectionProperty, value);
     }
 
+    /// <summary>
+    ///     Asynchronous validation of a connection (server call, database...), consulted after the synchronous checks
+    ///     (duplicate, <see cref="IsValidConnection" />, validators of the handles) and only for a connection that passed them.
+    ///     While the wire hovers a handle the validation runs in the background (the handle is
+    ///     <see cref="HandleConnectionStatus.Pending" />); the token is canceled when the wire leaves the handle or the gesture
+    ///     ends. On release, the view waits for the result. A validator that throws refuses the connection.
+    /// </summary>
+    public static readonly DependencyProperty IsValidConnectionAsyncProperty = DependencyProperty.Register(
+        nameof(IsValidConnectionAsync), typeof(Func<Connection, CancellationToken, Task<bool>>), typeof(FlowView), new PropertyMetadata(null));
+
+    public Func<Connection, CancellationToken, Task<bool>>? IsValidConnectionAsync
+    {
+        get => (Func<Connection, CancellationToken, Task<bool>>?)GetValue(IsValidConnectionAsyncProperty);
+        set => SetValue(IsValidConnectionAsyncProperty, value);
+    }
+
     #endregion
 
     #region Bindable state

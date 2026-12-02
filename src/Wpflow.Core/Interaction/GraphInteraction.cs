@@ -52,6 +52,19 @@ public static class ConnectionSearch
                && from.Info.IsValidConnection?.Invoke(c) != false
                && target.Info.IsValidConnection?.Invoke(c) != false;
     }
+
+    /// <summary>
+    ///     <see cref="Validate" /> followed by the asynchronous validator: the synchronous checks (duplicate, validators) run
+    ///     first, and the asynchronous validator is only called for a connection that passed them. Returns the connection, or
+    ///     <c>null</c> if it is refused (or if the validation is canceled).
+    /// </summary>
+    public static async Task<Connection?> ValidateAsync(HandleRef from, HandleRef target, IEnumerable<Edge> edges,
+        string? reconnectingEdgeId, Func<Connection, bool>? viewValidator,
+        Func<Connection, CancellationToken, Task<bool>>? asyncValidator, CancellationToken cancellationToken = default)
+    {
+        if (!Validate(from, target, edges, reconnectingEdgeId, viewValidator, out var connection)) return null;
+        return await Connections.IsValidAsync(connection, asyncValidator, cancellationToken).ConfigureAwait(true) ? connection : null;
+    }
 }
 
 /// <summary>Ends of an edge: attachment points and sides of the handles (flow coordinates).</summary>

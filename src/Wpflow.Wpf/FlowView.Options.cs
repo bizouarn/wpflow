@@ -17,7 +17,10 @@ public enum HandleConnectionStatus
     Valid,
 
     /// <summary>The wire is near this handle but the connection would be refused.</summary>
-    Invalid
+    Invalid,
+
+    /// <summary>The wire is near this handle and the asynchronous validation (<see cref="FlowView.IsValidConnectionAsync" />) has not answered yet.</summary>
+    Pending
 }
 
 /// <summary>Stacking of the nodes (<c>zIndexMode</c>).</summary>

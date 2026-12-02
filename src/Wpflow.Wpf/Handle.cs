@@ -51,6 +51,7 @@ public class Handle : Control
     private static readonly Brush DefaultFill = Freeze(new SolidColorBrush(Color.FromRgb(0x9c, 0xa3, 0xaf)));
     private static readonly Brush ValidFill = Freeze(new SolidColorBrush(Color.FromRgb(0x22, 0xc5, 0x5e)));
     private static readonly Brush InvalidFill = Freeze(new SolidColorBrush(Color.FromRgb(0xef, 0x44, 0x44)));
+    private static readonly Brush PendingFill = Freeze(new SolidColorBrush(Color.FromRgb(0xf5, 0xc4, 0x51)));
     private static readonly Brush OriginFill = Freeze(new SolidColorBrush(Color.FromRgb(0x33, 0x67, 0xd9)));
 
     static Handle()
@@ -96,6 +97,7 @@ public class Handle : Control
             HandleConnectionStatus.Valid => ValidFill,
             HandleConnectionStatus.Invalid => InvalidFill,
             HandleConnectionStatus.Origin => OriginFill,
+            HandleConnectionStatus.Pending => PendingFill,
             _ => Background
         };
         dc.DrawEllipse(fill, pen, new Point(ActualWidth / 2, ActualHeight / 2),

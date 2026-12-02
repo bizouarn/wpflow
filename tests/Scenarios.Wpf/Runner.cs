@@ -58,7 +58,7 @@ internal static class Runner
         var scenarios = new (string Name, Func<Task> Body)[]
         {
             ("loading", Loading), ("targeted element", Targets), ("columns", Columns), ("renaming", Renaming),
-            ("menus", Menus), ("relations", Relations), ("connections", Connections), ("controlled", Controlled),
+            ("menus", Menus), ("relations", Relations), ("connections", Connections), ("slow validation", SlowValidation), ("controlled", Controlled),
             ("reload", Reload), ("json", Json), ("background updates", Background), ("WPF controls", Widgets),
             ("palette", DragFromPalette), ("200 tables", () => Large(false)), ("200 tables virtualized", () => Large(true)),
             ("other thread", OtherThread)
@@ -418,6 +418,55 @@ internal static class Runner
         await Task.Delay(500);
         Check("connection int -> int accepted", Store.Edges.Count == 3, $"{Store.Edges.Count} edges");
         CheckAttached("connection: the new edge is attached");
+    }
+
+    /// <summary>
+    ///     IsValidConnectionAsync: the handle is pending while the validator thinks, the release waits for its answer (the edge
+    ///     only appears once it says yes), and a refusal creates nothing.
+    /// </summary>
+    private static async Task SlowValidation()
+    {
+        var calls = 0;
+        var answer = false;
+        F.IsValidConnectionAsync = async (_, ct) =>
+        {
+            calls++;
+            await Task.Delay(1200, ct);
+            return answer;
+        };
+        try
+        {
+            var target = HandleOf("lines", "id", HandleType.Target);
+            var edges = Store.Edges.Count;
+
+            // The answer is no: nothing is created, however long the release waited.
+            await DragTo(Center(HandleOf("customers", "id", HandleType.Source)), Center(target));
+            await Task.Delay(1800);
+            Check("slow validation, refused: no connection", Store.Edges.Count == edges, $"{Store.Edges.Count} edges");
+            Check("slow validation, refused: the validator was asked once (the hover answer is reused)", calls == 1, $"{calls} call(s)");
+            Check("slow validation, refused: the handles return to rest", target.ConnectionStatus == HandleConnectionStatus.None,
+                $"{target.ConnectionStatus}");
+
+            // The answer is yes, after the release.
+            answer = true;
+            calls = 0;
+            var status = HandleConnectionStatus.None;
+            await DragHolding(Center(HandleOf("customers", "id", HandleType.Source)), (Center(target).X, Center(target).Y), async () =>
+            {
+                await Task.Delay(150);
+                status = target.ConnectionStatus;
+            });
+            Check("slow validation: the target handle is pending while the validator thinks", status == HandleConnectionStatus.Pending, $"{status}");
+            Check("slow validation: released before the answer, nothing is created yet", Store.Edges.Count == edges, $"{Store.Edges.Count} edges");
+            await Task.Delay(1600);
+            Check("slow validation: the connection is made once the validator says yes", Store.Edges.Count == edges + 1, $"{Store.Edges.Count} edges");
+            Check("slow validation: the validator was asked once", calls == 1, $"{calls} call(s)");
+            Check("slow validation: the handles return to rest", target.ConnectionStatus == HandleConnectionStatus.None, $"{target.ConnectionStatus}");
+        }
+        finally
+        {
+            F.IsValidConnectionAsync = null;
+        }
     }
 
     private static async Task Controlled()

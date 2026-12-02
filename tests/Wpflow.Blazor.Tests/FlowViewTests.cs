@@ -346,6 +346,85 @@ public sealed class FlowViewTests : FlowViewTestContext
     }
 
     [Fact]
+    public async Task IsValidConnectionAsync_marks_the_handle_pending_then_valid_and_the_release_waits_for_it()
+    {
+        var gate = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var calls = 0;
+        var h = Render(edges: [], configure: p => p.Add(f => f.IsValidConnectionAsync, (Connection _, CancellationToken _) =>
+        {
+            calls++;
+            return gate.Task;
+        }));
+        await Measure(h);
+
+        await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40);
+        await Move(h, 350, 100);
+        await Move(h, 351, 100); // the answer of the hover is reused
+        Assert.Equal(1, calls);
+        Assert.NotEmpty(h.Cut.FindAll(".wf-handle.wf-pending"));
+
+        var up = Up(h, 350, 100); // released before the answer: the gesture waits
+        Assert.False(up.IsCompleted);
+        Assert.Empty(h.Connections);
+        gate.SetResult(true);
+        await up;
+
+        Assert.Single(h.Connections);
+        Assert.Single(h.Edges);
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task IsValidConnectionAsync_can_refuse_a_connection_and_is_not_consulted_for_a_duplicate()
+    {
+        var calls = 0;
+        var h = Render(edges: [], configure: p => p.Add(f => f.IsValidConnectionAsync, (Connection _, CancellationToken _) =>
+        {
+            calls++;
+            return Task.FromResult(false);
+        }));
+        await Measure(h);
+
+        await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40);
+        await Move(h, 350, 100);
+        await Up(h, 350, 100);
+        Assert.Empty(h.Connections);
+        Assert.Empty(h.Edges);
+        Assert.Equal(1, calls);
+
+        var duplicate = Render(configure: p => p.Add(f => f.IsValidConnectionAsync, (Connection _, CancellationToken _) =>
+        {
+            calls++;
+            return Task.FromResult(true);
+        }));
+        await Measure(duplicate);
+        await Down(duplicate.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40);
+        await Move(duplicate, 350, 100);
+        await Up(duplicate, 350, 100);
+        Assert.Empty(duplicate.Connections);
+        Assert.Equal(1, calls);
+    }
+
+    [Fact]
+    public async Task IsValidConnectionAsync_is_canceled_when_the_wire_leaves_the_handle()
+    {
+        CancellationToken seen = default;
+        var h = Render(edges: [], configure: p => p.Add(f => f.IsValidConnectionAsync, (Connection _, CancellationToken ct) =>
+        {
+            seen = ct;
+            return new TaskCompletionSource<bool>().Task;
+        }));
+        await Measure(h);
+
+        await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40);
+        await Move(h, 350, 100);
+        Assert.True(seen.CanBeCanceled);
+        Assert.False(seen.IsCancellationRequested);
+        await Move(h, 600, 500); // away from any handle
+        Assert.True(seen.IsCancellationRequested);
+    }
+
+    [Fact]
     public async Task An_existing_connection_is_not_added_twice()
     {
         var h = Render();

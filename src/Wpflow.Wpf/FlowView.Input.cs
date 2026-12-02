@@ -33,6 +33,12 @@ public partial class FlowView
     protected override void OnMouseLeftButtonDown(MouseButtonEventArgs e)
     {
         base.OnMouseLeftButtonDown(e);
+        if (_finishingConnect)
+        {
+            e.Handled = true; // a connection is waiting for its asynchronous validation
+            return;
+        }
+
         Focus();
         StopViewportAnimation(false);
         var (host, handle, edgeId) = HitTarget(e.OriginalSource as DependencyObject);
@@ -76,13 +82,16 @@ public partial class FlowView
         if (_clickConnect is { } armed)
         {
             _clickConnect = null;
-            HandleRef? target = null;
-            Connection? connection = null;
-            if (handle != null) connection = TryConnect(armed, _mouseStartFlow, out target);
-            ClearConnectionLine();
-            SetConnecting(false);
-            ClickConnectEnded?.Invoke(this, new ConnectEndEventArgs(_mouseStartFlow, armed.NodeId, armed.Info.Id,
-                armed.Info.Type, target?.NodeId, target?.Info.Id, connection));
+            // With an asynchronous validator that has not answered, the connection ends once it has (the preview stays meanwhile).
+            if (handle != null && PendingValidation(armed, _mouseStartFlow) is { } waiting)
+            {
+                EndClickConnectDeferred(armed, waiting);
+                _pressedNode = null;
+                e.Handled = true;
+                return;
+            }
+
+            EndClickConnect(armed, handle != null);
             if (handle != null)
             {
                 _pressedNode = null; // this click ended the connection: it is not also a click on the node
@@ -391,11 +400,14 @@ public partial class FlowView
 
         HandleRef? armed = null;
         Core.Rect? box;
+        Task<bool>? waiting = null;
         try
         {
             if (wasConnect)
             {
                 if (ConnectOnClick && !moved && _reconnecting == null && _connectFrom != null) armed = _connectFrom;
+                // Asynchronous validator that has not answered: the gesture ends once it has (state and capture kept meanwhile).
+                else if (_connectFrom is { } pending && PendingValidation(pending, flow) is { } task) waiting = task;
                 else FinishConnection(flow);
             }
 
@@ -404,7 +416,13 @@ public partial class FlowView
         finally
         {
             // Even if an application handler throws an exception: the capture is released, the view stays usable.
-            EndMode();
+            if (waiting == null) EndMode();
+        }
+
+        if (waiting != null)
+        {
+            FinishConnectionDeferred(flow, waiting);
+            return;
         }
 
         if (armed != null)
@@ -502,6 +520,7 @@ public partial class FlowView
         SetConnecting(false);
         _dragStart = new Dictionary<string, XYPosition>();
         StopAutoPan();
+        CancelAsyncValidation();
         ClearConnectionLine();
         if (_selectionBox != null) _selectionBox.Visibility = Visibility.Collapsed;
         if (IsMouseCaptured) ReleaseMouseCapture();

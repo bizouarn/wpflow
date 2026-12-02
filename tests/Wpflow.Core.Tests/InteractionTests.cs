@@ -322,6 +322,46 @@ public sealed class InteractionTests
     }
 
     [Fact]
+    public async Task ValidateAsync_calls_the_async_validator_only_after_the_synchronous_checks()
+    {
+        var src = new HandleRef("a", Handles()["a"][1]);
+        var target = new HandleRef("b", Handles()["b"][0]);
+        var calls = 0;
+        Task<bool> Accept(Connection _, CancellationToken __)
+        {
+            calls++;
+            return Task.FromResult(true);
+        }
+
+        Assert.NotNull(await ConnectionSearch.ValidateAsync(src, target, [], null, null, Accept));
+        Assert.Equal(1, calls);
+        // duplicate or refused by a synchronous validator: the asynchronous one is not even consulted
+        Assert.Null(await ConnectionSearch.ValidateAsync(src, target, [new Edge("e", "a", "b")], null, null, Accept));
+        Assert.Null(await ConnectionSearch.ValidateAsync(src, target, [], null, _ => false, Accept));
+        Assert.Equal(1, calls);
+        // refused by the asynchronous validator
+        Assert.Null(await ConnectionSearch.ValidateAsync(src, target, [], null, null, async (_, _) =>
+        {
+            await Task.Delay(1);
+            return false;
+        }));
+        // without an asynchronous validator, only the synchronous checks count
+        Assert.NotNull(await ConnectionSearch.ValidateAsync(src, target, [], null, null, null));
+    }
+
+    [Fact]
+    public async Task IsValidAsync_refuses_when_the_validator_throws_or_is_canceled()
+    {
+        var c = new Connection("a", "b", null, null);
+        Assert.False(await Connections.IsValidAsync(c, (_, _) => throw new InvalidOperationException()));
+        Assert.False(await Connections.IsValidAsync(c, (_, _) => Task.FromException<bool>(new InvalidOperationException())));
+        using var cts = new CancellationTokenSource();
+        cts.Cancel();
+        Assert.False(await Connections.IsValidAsync(c, (_, ct) => Task.FromCanceled<bool>(ct), cts.Token));
+        Assert.True(await Connections.IsValidAsync(c, null));
+    }
+
+    [Fact]
     public void Validate_orients_a_connection_started_from_a_target_handle()
     {
         var src = new HandleRef("b", Handles()["b"][0]); // cible de b

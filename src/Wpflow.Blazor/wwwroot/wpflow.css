@@ -98,6 +98,7 @@
 .wf-handle-right { top: 50%; right: 0; transform: translate(50%, -50%); }
 .wf-handle.wf-connecting { background: var(--wf-connect); }
 .wf-handle.wf-valid { background: #55dd99; }
+.wf-handle.wf-pending { background: #f5c451; }
 
 .wf-selection-box {
     position: absolute; pointer-events: none; z-index: 5;

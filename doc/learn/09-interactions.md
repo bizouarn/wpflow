@@ -63,6 +63,14 @@ Flow.IsValidConnection = c => c.Source != c.Target                      // no lo
 
 The predicate receives the `Connection`, already oriented. Returning `false` cancels the gesture. Exact duplicates are always refused.
 
+When the rule needs a server or a database, use `IsValidConnectionAsync` (Blazor: the parameter of the same name) instead:
+
+```csharp
+Flow.IsValidConnectionAsync = async (c, ct) => await api.CanLinkAsync(c.Source, c.Target, ct);
+```
+
+It runs after the synchronous checks (duplicate, `IsValidConnection`, validators of the handles) and only for a connection that passed them. While the wire hovers a handle the validation runs in the background and the handle is `Pending` (class `wf-pending` in Blazor); the token is canceled as soon as the wire leaves the handle or the gesture ends. If the button is released before the answer, the view **waits for it** before ending the gesture. A validator that throws refuses the connection.
+
 ### Reacting to a connection
 
 ```csharp

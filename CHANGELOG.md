@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added (asynchronous connection validation)
+
+- `IsValidConnectionAsync` (`Func<Connection, CancellationToken, Task<bool>>`) on `FlowView`, in WPF and Blazor: a validation that can call a server or a database. It runs after the synchronous checks and only for a connection that passed them. While the wire hovers a handle it runs in the background, the handle is `HandleConnectionStatus.Pending` (new value; class `wf-pending` in Blazor, `ConnectionState.IsValidating`) and the token is canceled when the wire leaves the handle or the gesture ends. If the button is released before the answer, the view waits for it. A validator that throws refuses the connection. Core: `Connections.IsValidAsync` and `ConnectionSearch.ValidateAsync`.
+
 ### Change (texts in English)
 
 - Every text the libraries produce is now in English instead of French. An application, a test or a screen reader script that matches these texts must be updated:

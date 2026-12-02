@@ -55,7 +55,7 @@ public sealed record EdgeRenderContext(Edge Edge, EdgePath Path, EdgeGeometry Ge
 
 /// <summary>State of the connection in progress (<c>useConnection</c>); <c>Path</c> is the SVG path of the wire (flow coordinates), for a <c>ConnectionLineTemplate</c>.</summary>
 public sealed record ConnectionState(bool InProgress, string? FromNodeId, string? FromHandleId, HandleType? FromType,
-    string? ToNodeId, string? ToHandleId, bool IsValid, XYPosition Position, string? Path = null);
+    string? ToNodeId, string? ToHandleId, bool IsValid, XYPosition Position, string? Path = null, bool IsValidating = false);
 
 /// <summary>Settings of a resize; filled in by <c>NodeResizer</c> / <c>NodeResizeControl</c>.</summary>
 public sealed class ResizeOptions

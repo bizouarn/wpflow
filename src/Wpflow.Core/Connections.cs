@@ -26,4 +26,22 @@ public static class Connections
     /// <summary>A connection is valid if it is accepted by the user predicate (if there is one).</summary>
     public static bool IsValid(Connection connection, Func<Connection, bool>? isValidConnection) =>
         isValidConnection?.Invoke(connection) ?? true;
+
+    /// <summary>
+    ///     Asynchronous counterpart of <see cref="IsValid" />: <c>true</c> without a validator. A canceled validation, or a
+    ///     validator that throws, refuses the connection (a wire being dragged must never fault the view).
+    /// </summary>
+    public static async Task<bool> IsValidAsync(Connection connection, Func<Connection, CancellationToken, Task<bool>>? isValidConnectionAsync,
+        CancellationToken cancellationToken = default)
+    {
+        if (isValidConnectionAsync == null) return true;
+        try
+        {
+            return await isValidConnectionAsync(connection, cancellationToken).ConfigureAwait(true);
+        }
+        catch (Exception)
+        {
+            return false;
+        }
+    }
 }

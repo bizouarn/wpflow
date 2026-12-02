@@ -36,7 +36,7 @@ Done: everything `ECART-XYFLOW.md` covers on the interface side, except the poin
 | MVVM adapter (`NodesSource`, mappings, `IFlowController`, `IFlowHistory`) | ✅ shared logic in the core; the `EventCallback`s take the place of commands, see [doc/blazor.md](../doc/blazor.md#mvvm) |
 | Image export | 🟡 the render is captured by the browser (Chrome verified); content that cannot be serialized to SVG (canvas, video, images from another origin) does not appear; `vector: true` gives the simplified drawing |
 | Screen readers (Narrator, NVDA, VoiceOver) | not verifiable here: ARIA roles and the `aria-live` region are verified by the tests, not with a reader |
-| Browsers other than Chrome | not verified |
+| Browsers other than Chrome | tested manually on Firefox and Edge |
 | NuGet publication | `release.yml` packs and publishes `Wpflow.Blazor` with `Wpflow.Core` and `Wpflow.Wpf` (same version, taken from the tag); the first tag published after merging the `blazor` branch will create the package |
 
 ## Tests

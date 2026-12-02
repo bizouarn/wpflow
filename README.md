@@ -123,8 +123,6 @@ The [full documentation](doc/README.md) also contains the API reference and the 
 ## Known limitations
 
 - The two versions do not share everything: the MVVM adapter (`NodesSource`) exists only in WPF.
-- In Blazor, screen readers and browsers other than Chrome have not been verified.
-- Connection validation (`IsValidConnection`) is synchronous: there is no asynchronous version.
 
 ## Development
 
