@@ -65,9 +65,12 @@
     protected override void OnParametersSet()
     {
         if (Flow == null || Node == null) return;
-        if (_key is { } old) Flow.UnregisterHandle(old);
-        _key = (Node.Id, HandleId, Type);
-        Flow.RegisterHandle(_key.Value, new HandleExtras(IsValidConnection, OnConnected, IsConnectableStart, IsConnectableEnd, IsConnectable));
+        // The registration is only dropped when the handle changed identity: renewing it at each render (every step of a drag) would make
+        // the view rebuild the measured handles of the node, although nothing changed.
+        var key = (NodeId: Node.Id, HandleId, Type);
+        if (_key is { } old && old != key) Flow.UnregisterHandle(old);
+        _key = key;
+        Flow.RegisterHandle(key, new HandleExtras(IsValidConnection, OnConnected, IsConnectableStart, IsConnectableEnd, IsConnectable));
     }
 
     public void Dispose()

@@ -121,7 +121,15 @@ public static class Changes
 
         private int Find(string id)
         {
-            if (!indexed) return Items.FindIndex(item => idOf(item) == id);
+            // A loop and not FindIndex(lambda): a lambda capturing id would allocate its closure on entry, even when the index is used.
+            if (!indexed)
+            {
+                for (var i = 0; i < Items.Count; i++)
+                    if (idOf(Items[i]) == id)
+                        return i;
+                return -1;
+            }
+
             if (_index == null)
             {
                 // The first element wins on a duplicate, as with FindIndex.

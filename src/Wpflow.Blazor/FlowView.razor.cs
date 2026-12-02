@@ -597,7 +597,11 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         RenderFragment<EdgeRenderContext>? Template, string Style, string LabelStyle, int Stamp)
     {
         /// <summary>Accessible name when neither the edge nor the view provides one.</summary>
-        public string DefaultLabel { get; } = $"Edge from {Edge.Source} to {Edge.Target}";
+        public string DefaultLabel => _defaultLabel ??= $"Edge from {Edge.Source} to {Edge.Target}";
+
+        private string? _defaultLabel;
+
+        public void SeedDefaultLabel(string label) => _defaultLabel = label;
     }
 
     // Created once: otherwise resolving the ends would allocate its delegates for each edge and each render.
@@ -683,7 +687,12 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             var view = new EdgeView(e, ctx, MarkerRef(e.MarkerStart, e.MarkerStartKey, e.MarkerStartOptions, e),
                 MarkerRef(e.MarkerEnd, e.MarkerEndKey, e.MarkerEndOptions, e),
                 EdgeTemplates != null && EdgeTemplates.TryGetValue(e.Type, out var tpl) ? tpl : null,
-                EdgeStyle(e), EdgeLabelStyle(e, ctx.Path), ++_edgeStamp);
+                EdgeStyle(e),
+                // Only an edge that shows a label (see the markup) needs the style of its label.
+                !string.IsNullOrEmpty(e.Label) || EdgeLabelTemplate != null ? EdgeLabelStyle(e, ctx.Path) : "", ++_edgeStamp);
+            // The same edge between the same nodes: its default accessible name is already formatted.
+            if (cached.View is { } before && before.Edge.Source == e.Source && before.Edge.Target == e.Target)
+                view.SeedDefaultLabel(before.DefaultLabel);
             _edgeCache[e.Id] = (key, view);
             yield return view;
         }
@@ -783,18 +792,15 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     private static string EdgeLabelStyle(Edge edge, EdgePath path)
     {
+        if (edge.LabelStyle is not { } l) return string.Concat("left:", F(path.LabelX), "px;top:", F(path.LabelY), "px;");
         var sb = new System.Text.StringBuilder();
         sb.Append("left:").Append(F(path.LabelX)).Append("px;top:").Append(F(path.LabelY)).Append("px;");
-        if (edge.LabelStyle is { } l)
-        {
-            if (l.Foreground != null) sb.Append("color:").Append(l.Foreground).Append(';');
-            if (!l.ShowBackground) sb.Append("background:transparent;");
-            else if (l.Background != null) sb.Append("background:").Append(l.Background).Append(';');
-            if (l.FontSize is { } fs) sb.Append("font-size:").Append(F(fs)).Append("px;");
-            if (l.Padding is { } p) sb.Append("padding:").Append(F(p)).Append("px;");
-            if (l.CornerRadius is { } r) sb.Append("border-radius:").Append(F(r)).Append("px;");
-        }
-
+        if (l.Foreground != null) sb.Append("color:").Append(l.Foreground).Append(';');
+        if (!l.ShowBackground) sb.Append("background:transparent;");
+        else if (l.Background != null) sb.Append("background:").Append(l.Background).Append(';');
+        if (l.FontSize is { } fs) sb.Append("font-size:").Append(F(fs)).Append("px;");
+        if (l.Padding is { } p) sb.Append("padding:").Append(F(p)).Append("px;");
+        if (l.CornerRadius is { } r) sb.Append("border-radius:").Append(F(r)).Append("px;");
         return sb.ToString();
     }
 
@@ -905,7 +911,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     internal void RegisterHandle((string NodeId, string? HandleId, HandleType Type) key, HandleExtras extras)
     {
-        _handleExtras[(key.NodeId, key.HandleId ?? "", key.Type)] = extras;
+        var slot = (key.NodeId, key.HandleId ?? "", key.Type);
+        if (_handleExtras.TryGetValue(slot, out var known) && known.Equals(extras)) return; // already applied to the measured handles
+        _handleExtras[slot] = extras;
         // The settings of the component complete the measurement already made (the handle can change without changing size).
         if (_handles.TryGetValue(key.NodeId, out var list))
             _handles[key.NodeId] = list.Select(h => h.Type == key.Type && (h.Id ?? "") == (key.HandleId ?? "") ? WithExtras(h, extras) : h).ToList();
