@@ -55,7 +55,11 @@ public sealed record EdgeRenderContext(Edge Edge, EdgePath Path, EdgeGeometry Ge
 
 /// <summary>State of the connection in progress (<c>useConnection</c>); <c>Path</c> is the SVG path of the wire (flow coordinates), for a <c>ConnectionLineTemplate</c>.</summary>
 public sealed record ConnectionState(bool InProgress, string? FromNodeId, string? FromHandleId, HandleType? FromType,
-    string? ToNodeId, string? ToHandleId, bool IsValid, XYPosition Position, string? Path = null, bool IsValidating = false);
+    string? ToNodeId, string? ToHandleId, bool IsValid, XYPosition Position, string? Path = null)
+{
+    /// <summary>The asynchronous validator (<c>IsValidConnectionAsync</c>) has not answered yet for the handle being hovered; <see cref="IsValid" /> is <c>false</c> meanwhile.</summary>
+    public bool IsValidating { get; init; }
+}
 
 /// <summary>Settings of a resize; filled in by <c>NodeResizer</c> / <c>NodeResizeControl</c>.</summary>
 public sealed class ResizeOptions

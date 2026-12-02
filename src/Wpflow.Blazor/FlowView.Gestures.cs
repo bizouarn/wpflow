@@ -832,8 +832,10 @@ public partial class FlowView
     {
         var inProgress = ShowsConnection;
         return new ConnectionState(inProgress, _from?.NodeId, _from?.Handle.Id, _from?.Handle.Type,
-            _candidate?.NodeId, _candidate?.Handle.Id, _candidate != null && _candidateValid, _cursorFlow, inProgress ? ConnectionPath() : null,
-            _candidate != null && _candidatePending);
+            _candidate?.NodeId, _candidate?.Handle.Id, _candidate != null && _candidateValid, _cursorFlow, inProgress ? ConnectionPath() : null)
+        {
+            IsValidating = _candidate != null && _candidatePending
+        };
     }
 
     // ---------- Selection rectangle ----------
