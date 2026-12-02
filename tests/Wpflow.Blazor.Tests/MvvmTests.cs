@@ -108,7 +108,7 @@ public sealed class MvvmTests : FlowViewTestContext
         await cut.InvokeAsync(() => _tasks.Add(new TaskVm("c", 5, 5)));
 
         Assert.Equal(40, cut.Instance.Nodes[0].Position.X);
-        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(".wf-node").Count));
+        cut.WaitForAssertion(() => Assert.Equal(3, cut.FindAll(Css.Node).Count));
         Assert.Same(unchanged.Data, cut.Instance.Nodes[1].Data);
     }
 
@@ -124,7 +124,7 @@ public sealed class MvvmTests : FlowViewTestContext
             for (var i = 0; i < 100; i++) _tasks.Add(new TaskVm("n" + i, i * 10, 0));
         });
 
-        cut.WaitForAssertion(() => Assert.Equal(102, cut.FindAll(".wf-node").Count));
+        cut.WaitForAssertion(() => Assert.Equal(102, cut.FindAll(Css.Node).Count));
         Assert.InRange(cut.RenderCount - before, 1, 5);
     }
 

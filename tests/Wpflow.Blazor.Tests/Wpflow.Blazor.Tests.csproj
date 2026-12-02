@@ -16,8 +16,12 @@
 
   <ItemGroup>
     <Using Include="Xunit" />
+    <Using Include="Wpflow.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Compile Include="../Scenarios.Shared/Css.cs" Link="Css.cs" />
+  </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Wpflow.Blazor\Wpflow.Blazor.csproj" />
   </ItemGroup>

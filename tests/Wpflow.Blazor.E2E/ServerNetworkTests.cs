@@ -9,7 +9,7 @@ namespace Wpflow.Blazor.E2E;
 [Collection(Isolated.Name)]
 public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(app), IClassFixture<ScenarioServerFixture>
 {
-    private const string Orders = "[data-node-id='orders']";
+    private static readonly string Orders = Css.OfNode("orders");
 
     private async Task<(IPage Page, List<string> Errors)> OpenAsync(DelayProxy proxy)
     {
@@ -43,7 +43,7 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
         await page.EvaluateAsync("""
             () => {
                 window.seen = [];
-                const node = document.querySelector("[data-node-id='orders']");
+                const node = document.querySelector(Css.OfNode("orders"));
                 new MutationObserver(() => {
                     const t = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(node.getAttribute('style'));
                     window.seen.push([+t[1], +t[2]]);
@@ -78,12 +78,12 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
         // Double-click: click, double-click, click, as without latency. A simple click afterwards is neither lost nor doubled.
         await page.ClickAsync("#clear-events");
         await page.WaitForTimeoutAsync(oneWay * 4 + 300);
-        var column = await page.CenterAsync("[data-node-id='customers'] [data-column='email'] em");
+        var column = await page.CenterAsync($"{Css.OfNode("customers")} [data-column='email'] em");
         await page.Mouse.DblClickAsync((float)column.X, (float)column.Y);
         await ExpectEventsAsync(page, "click customers.email > double-click customers.email > click customers.email", oneWay);
         await page.ClickAsync("#clear-events");
         await page.WaitForTimeoutAsync(oneWay * 4 + 600);
-        var note = await page.CenterAsync("[data-node-id='orders'] [data-column='note'] span");
+        var note = await page.CenterAsync($"{Css.OfNode("orders")} [data-column='note'] span");
         await page.Mouse.ClickAsync((float)note.X, (float)note.Y);
         await ExpectEventsAsync(page, "click orders.note", oneWay);
         Assert.Empty(errors);
@@ -105,7 +105,7 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
             await page.Mouse.DownAsync();
             await page.Mouse.MoveAsync((float)from.X + 40, (float)from.Y + 20, new MouseMoveOptions { Steps = 5 });
             await page.WaitForTimeoutAsync(400);
-            Assert.Equal(1, await page.CountAsync(Orders + ".wf-dragging"));
+            Assert.Equal(1, await page.CountAsync(Orders + Css.Dragging));
         }
 
         proxy.Cut();
@@ -120,7 +120,7 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
         await page.WaitForTimeoutAsync(1500);
 
         // No gesture remains in progress: moving without a button moves nothing.
-        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-dragging") == 0, "the interrupted gesture ends", 8000);
+        await page.UntilAsync(async () => await page.CountAsync($"{Css.Node}{Css.Dragging}") == 0, "the interrupted gesture ends", 8000);
         var position = await page.NodePosAsync("orders");
         var viewport = await page.ViewportAsync();
         await page.Mouse.MoveAsync(400, 300, new MouseMoveOptions { Steps = 4 });
@@ -132,7 +132,7 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
         from = await TitleAsync(page);
         await page.DragAsync(from, (from.X + 50, from.Y + 25));
         await page.UntilAsync(async () => await page.NodePosAsync("orders") != position, "a new drag moves the node");
-        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-dragging") == 0, "and ends");
+        await page.UntilAsync(async () => await page.CountAsync($"{Css.Node}{Css.Dragging}") == 0, "and ends");
     }
 
     /// <summary>The page closes during a gesture (automatic scrolling in progress): nothing comes up in the server log.</summary>

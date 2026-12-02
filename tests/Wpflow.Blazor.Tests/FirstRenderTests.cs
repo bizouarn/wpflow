@@ -26,12 +26,12 @@ public sealed class FirstRenderTests : FlowViewTestContext
     public async Task Nodes_with_an_announced_size_are_only_created_once_the_view_is_fitted()
     {
         var cut = Open(Grid(144, announced: true));
-        Assert.Empty(cut.FindAll(".wf-node"));
-        Assert.Empty(cut.FindAll(".wf-edge"));
+        Assert.Empty(cut.FindAll(Css.Node));
+        Assert.Empty(cut.FindAll(Css.Edge));
 
         await cut.InvokeAsync(() => cut.Instance.OnRootRect(0, 0, 800, 600));
 
-        var drawn = cut.FindAll(".wf-node").Count;
+        var drawn = cut.FindAll(Css.Node).Count;
         Assert.InRange(drawn, 1, 143);
         Assert.NotEqual(new Viewport(0, 0, 1), cut.Instance.Viewport);
     }
@@ -42,7 +42,7 @@ public sealed class FirstRenderTests : FlowViewTestContext
         var nodes = Grid(30, announced: false);
         var cut = Open(nodes);
 
-        Assert.Equal(nodes.Count, cut.FindAll(".wf-node").Count);
+        Assert.Equal(nodes.Count, cut.FindAll(Css.Node).Count);
         await cut.InvokeAsync(() => cut.Instance.OnRootRect(0, 0, 800, 600));
         Assert.Equal(new Viewport(0, 0, 1), cut.Instance.Viewport); // nothing to fit before the nodes are measured
     }
@@ -64,16 +64,16 @@ public sealed class WheelZoomTests : FlowViewTestContext
             b.Add(f => f.MinZoom, 0.05);
         });
         await cut.InvokeAsync(() => cut.Instance.OnRootRect(0, 0, 800, 600));
-        var before = cut.FindAll(".wf-node").Count;
+        var before = cut.FindAll(Css.Node).Count;
         Assert.InRange(before, 1, 143);
 
         for (var i = 0; i < 40 && cut.Instance.Viewport.Zoom >= 0.5; i++)
             await cut.InvokeAsync(() => cut.Instance.OnWheel(400, 300, 0, 400, false, false, false, 0)); // zooms out
 
         Assert.True(cut.Instance.Viewport.Zoom < 0.5);
-        Assert.Equal(before, cut.FindAll(".wf-node").Count); // still the same nodes: only the transform moved
+        Assert.Equal(before, cut.FindAll(Css.Node).Count); // still the same nodes: only the transform moved
 
-        cut.WaitForAssertion(() => Assert.True(cut.FindAll(".wf-node").Count > before), TimeSpan.FromSeconds(3));
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll(Css.Node).Count > before), TimeSpan.FromSeconds(3));
     }
 
     [Fact]
@@ -91,7 +91,7 @@ public sealed class WheelZoomTests : FlowViewTestContext
             b.Add(f => f.MinZoom, 0.05);
         });
         await cut.InvokeAsync(() => cut.Instance.OnRootRect(0, 0, 800, 600));
-        var near = cut.FindAll(".wf-node").Count;
+        var near = cut.FindAll(Css.Node).Count;
 
         async Task Wheel(double deltaY, Func<bool> stop)
         {
@@ -100,18 +100,18 @@ public sealed class WheelZoomTests : FlowViewTestContext
         }
 
         await Wheel(400, () => cut.Instance.Viewport.Zoom < 0.2); // out
-        cut.WaitForAssertion(() => Assert.True(cut.FindAll(".wf-node").Count > near), TimeSpan.FromSeconds(3));
-        var everything = cut.FindAll(".wf-node").Count;
-        var edgesDrawn = cut.FindAll(".wf-edge").Count;
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll(Css.Node).Count > near), TimeSpan.FromSeconds(3));
+        var everything = cut.FindAll(Css.Node).Count;
+        var edgesDrawn = cut.FindAll(Css.Edge).Count;
 
         await Wheel(-400, () => cut.Instance.Viewport.Zoom > 1); // and back in
         await Task.Delay(400);
         cut.Render();
-        Assert.Equal(everything, cut.FindAll(".wf-node").Count);
-        Assert.Equal(edgesDrawn, cut.FindAll(".wf-edge").Count);
+        Assert.Equal(everything, cut.FindAll(Css.Node).Count);
+        Assert.Equal(edgesDrawn, cut.FindAll(Css.Edge).Count);
 
         // A pan is not a zoom: what is far from the view goes.
         await cut.InvokeAsync(() => cut.Instance.SetViewport(cut.Instance.Viewport with { X = cut.Instance.Viewport.X - 300 }));
-        Assert.True(cut.FindAll(".wf-node").Count < everything);
+        Assert.True(cut.FindAll(Css.Node).Count < everything);
     }
 }

@@ -165,19 +165,19 @@ public sealed class LayerReuseTests : FlowViewTestContext
         await host.InvokeAsync(() => host.Instance.View.OnRootRect(0, 0, 800, 600));
         await host.InvokeAsync(() => host.Instance.View.OnMeasured([Measured("a"), Measured("b")]));
         var before = colored;
-        var frame = host.Find(".wf-minimap path").GetAttribute("d");
+        var frame = host.Find($"{Css.Minimap} path").GetAttribute("d");
 
         for (var i = 0; i < 5; i++) await Pan(host, 3, 1);
 
         Assert.Equal(before, colored);
-        Assert.NotEqual(frame, host.Find(".wf-minimap path").GetAttribute("d")); // the veil follows the view
-        var first = host.Find(".wf-minimap-node").GetAttribute("x");
+        Assert.NotEqual(frame, host.Find($"{Css.Minimap} path").GetAttribute("d")); // the veil follows the view
+        var first = host.Find(Css.MinimapNode).GetAttribute("x");
 
         await host.InvokeAsync(() => host.Instance.View.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(-40, 0))]));
         host.Render();
 
         Assert.True(colored > before);
-        Assert.NotEqual(first, host.Find(".wf-minimap-node").GetAttribute("x"));
+        Assert.NotEqual(first, host.Find(Css.MinimapNode).GetAttribute("x"));
     }
 
     /// <summary>
@@ -192,7 +192,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         var host = await RenderHost(listens: false, virtualize: true, nodes: [A, B, Far], edges: []);
         var view = host.Instance.View;
         await host.InvokeAsync(() => view.SetViewport(new Viewport(0, 0, 1)));
-        bool Drawn() => host.FindAll("[data-node-id='far']").Count == 1;
+        bool Drawn() => host.FindAll(Css.OfNode("far")).Count == 1;
         double ScreenLeft() => Far.Position.X * view.Viewport.Zoom + view.Viewport.X;
         Assert.False(Drawn());
 
@@ -224,7 +224,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         await host.InvokeAsync(() => host.Instance.View.OnRootRect(0, 0, 800, 600));
         await host.InvokeAsync(() => host.Instance.View.OnMeasured(nodes.Select(n => Measured(n.Id)).ToList()));
 
-        string?[] Drawn() => host.FindAll(".wf-minimap-node").Select(r => r.GetAttribute("x")).ToArray();
+        string?[] Drawn() => host.FindAll(Css.MinimapNode).Select(r => r.GetAttribute("x")).ToArray();
         string?[] Expected() => host.Instance.View.Nodes.Select(n => (string?)n.Position.X.ToString()).ToArray();
 
         async Task Apply(NodeChange change)
@@ -270,16 +270,16 @@ public sealed class LayerReuseTests : FlowViewTestContext
         await host.InvokeAsync(() => host.Instance.View.OnMeasured([Measured("a"), Measured("b"), Measured("far"), Measured("corner")]));
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(0, 0, 1)));
         var before = colored;
-        var framing = host.Find(".wf-minimap svg").GetAttribute("viewBox");
+        var framing = host.Find($"{Css.Minimap} svg").GetAttribute("viewBox");
 
         // The view goes over to the distant node then comes back: the layer is redone, the nodes are the same.
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(-4800, 0, 1)));
-        Assert.NotEmpty(host.FindAll("[data-node-id='far']"));
+        Assert.NotEmpty(host.FindAll(Css.OfNode("far")));
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(0, 0, 1)));
 
         Assert.Equal(before, colored);
-        Assert.Equal(framing, host.Find(".wf-minimap svg").GetAttribute("viewBox"));
-        Assert.DoesNotContain(host.FindAll(".wf-minimap-node"), r => r.Attributes.Any(a => a.Name == "blazor:onpointerdown"));
+        Assert.Equal(framing, host.Find($"{Css.Minimap} svg").GetAttribute("viewBox"));
+        Assert.DoesNotContain(host.FindAll(Css.MinimapNode), r => r.Attributes.Any(a => a.Name == "blazor:onpointerdown"));
     }
 
     [Fact]
@@ -297,7 +297,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         await host.InvokeAsync(() => host.Instance.View.OnRootRect(0, 0, 800, 600));
         await host.InvokeAsync(() => host.Instance.View.OnMeasured([Measured("a"), Measured("b")]));
 
-        await host.FindAll(".wf-minimap-node")[1].TriggerEventAsync("onpointerdown", new PointerEventArgs());
+        await host.FindAll(Css.MinimapNode)[1].TriggerEventAsync("onpointerdown", new PointerEventArgs());
 
         Assert.Equal(["b"], clicked);
     }
@@ -313,7 +313,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         var drawn = _drawn;
         var start = view.Viewport;
 
-        await host.Find(".wf-flow").TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 700, ClientY = 500 });
+        await host.Find(Css.Flow).TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 700, ClientY = 500 });
         for (var i = 1; i <= 5; i++) await host.InvokeAsync(() => view.OnPointerMove(700 + i * 4, 500, false, false));
         await host.InvokeAsync(() => view.OnPointerUp(720, 500, false, false));
 
@@ -327,18 +327,18 @@ public sealed class LayerReuseTests : FlowViewTestContext
     {
         var host = await RenderHost(listens: true, virtualize: true, nodes: [A, B, Far], edges: [AB with { Type = "counted" }, ToFar]);
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(0, 0, 1)));
-        Assert.Empty(host.FindAll("[data-node-id='far']"));
+        Assert.Empty(host.FindAll(Css.OfNode("far")));
 
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(-4800, 0, 1)));
 
-        Assert.NotEmpty(host.FindAll("[data-node-id='far']"));
-        Assert.Empty(host.FindAll("[data-node-id='a']"));
+        Assert.NotEmpty(host.FindAll(Css.OfNode("far")));
+        Assert.Empty(host.FindAll(Css.OfNode("a")));
         Assert.Single(host.FindAll(".counted")); // the edge to the distant node, not the one of the two nodes that left the view
 
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(0, 0, 1)));
 
-        Assert.NotEmpty(host.FindAll("[data-node-id='a']"));
-        Assert.Empty(host.FindAll("[data-node-id='far']"));
+        Assert.NotEmpty(host.FindAll(Css.OfNode("a")));
+        Assert.Empty(host.FindAll(Css.OfNode("far")));
     }
 
     /// <summary>A real change made by the parent during a pan step is indeed drawn.</summary>
@@ -355,7 +355,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
 
         await Pan(host, 3);
 
-        Assert.NotEmpty(host.FindAll("[data-node-id='added']"));
+        Assert.NotEmpty(host.FindAll(Css.OfNode("added")));
     }
 
     /// <summary>A redeclared template (new delegate) redraws, as the documentation says.</summary>
@@ -384,14 +384,14 @@ public sealed class LayerReuseTests : FlowViewTestContext
         var view = host.Instance.View;
         await host.InvokeAsync(() => view.SetViewport(new Viewport(100, 100, 1)));
 
-        await host.Find("[data-node-id='a'] .wf-handle-bottom").TriggerEventAsync("onpointerdown",
+        await host.Find($"{Css.OfNode("a")} {Css.HandleBottom}").TriggerEventAsync("onpointerdown",
             new PointerEventArgs { Button = 0, ClientX = 150, ClientY = 140 });
         await host.InvokeAsync(() => view.OnPointerMove(400, 300, false, false));
-        var first = host.Find(".wf-connection-line").GetAttribute("d");
+        var first = host.Find(Css.ConnectionLine).GetAttribute("d");
         await host.InvokeAsync(() => view.OnPointerMove(420, 330, false, false));
 
-        Assert.NotEqual(first, host.Find(".wf-connection-line").GetAttribute("d"));
+        Assert.NotEqual(first, host.Find(Css.ConnectionLine).GetAttribute("d"));
         await host.InvokeAsync(() => view.OnPointerUp(420, 330, false, false));
-        Assert.Empty(host.FindAll(".wf-connection-line"));
+        Assert.Empty(host.FindAll(Css.ConnectionLine));
     }
 }

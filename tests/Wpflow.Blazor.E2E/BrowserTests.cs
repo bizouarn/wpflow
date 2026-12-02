@@ -6,19 +6,19 @@ namespace Wpflow.Blazor.E2E;
 public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 {
     private static async Task<(double X, double Y)> HandleAsync(IPage page, string node, string kind) =>
-        await page.CenterAsync($"[data-node-id='{node}'] .wf-handle[data-type='{kind}']");
+        await page.CenterAsync($"[data-node-id='{node}'] {Css.Handle}[data-type='{kind}']");
 
     [Fact]
     public async Task The_demo_measures_its_nodes_and_draws_the_edges()
     {
         var page = await App.OpenAsync();
 
-        Assert.Equal(7, await page.CountAsync(".wf-node"));
-        Assert.Equal(5, await page.CountAsync(".wf-edge-path"));
+        Assert.Equal(7, await page.CountAsync(Css.Node));
+        Assert.Equal(5, await page.CountAsync(Css.EdgePath));
         // the handles are measured: the edges end at the edge of the nodes, not at the top-left corner of the container
-        var d = await page.Locator(".wf-edge-path").First.GetAttributeAsync("d");
+        var d = await page.Locator(Css.EdgePath).First.GetAttributeAsync("d");
         Assert.DoesNotContain("M0,0", d);
-        Assert.Empty((await page.QuerySelectorAllAsync(".wf-minimap-node")).Skip(7));
+        Assert.Empty((await page.QuerySelectorAllAsync(Css.MinimapNode)).Skip(7));
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     {
         var page = await App.OpenAsync();
         var zoom = (await page.ViewportAsync()).Zoom;
-        var centre = await page.CenterAsync("[data-node-id='2']");
+        var centre = await page.CenterAsync(Css.OfNode("2"));
 
         await page.Mouse.DblClickAsync((float)centre.X, (float)centre.Y);
 
@@ -45,7 +45,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
                 const row = document.createElement('div');
                 row.dataset.column = 'client_id';
                 row.innerHTML = '<span id="cell">cellule</span>';
-                document.querySelector("[data-node-id='2']").appendChild(row);
+                document.querySelector(Css.OfNode("2")).appendChild(row);
             }
             """);
         var cell = await page.CenterAsync("#cell");
@@ -80,7 +80,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     {
         var page = await App.OpenAsync();
         var before = await page.NodePosAsync("2");
-        var from = await page.CenterAsync("[data-node-id='2']");
+        var from = await page.CenterAsync(Css.OfNode("2"));
 
         await page.Mouse.MoveAsync((float)from.X, (float)from.Y);
         await page.Mouse.DownAsync();
@@ -100,7 +100,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     {
         var page = await App.OpenAsync();
         var before = await page.NodePosAsync("2");
-        var from = await page.CenterAsync("[data-node-id='2']");
+        var from = await page.CenterAsync(Css.OfNode("2"));
 
         await page.DragAsync(from, (from.X + 120, from.Y + 60));
         await page.UntilAsync(async () => (await page.NodePosAsync("2")) != before, "the node moved");
@@ -117,11 +117,11 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     public async Task Dragging_from_a_handle_to_another_handle_creates_an_edge()
     {
         var page = await App.OpenAsync();
-        var edges = await page.CountAsync(".wf-edge-path");
+        var edges = await page.CountAsync(Css.EdgePath);
 
         await page.DragAsync(await HandleAsync(page, "1", "source"), await HandleAsync(page, "4", "target"), steps: 25);
 
-        await page.UntilAsync(async () => await page.CountAsync(".wf-edge-path") == edges + 1, "one more edge");
+        await page.UntilAsync(async () => await page.CountAsync(Css.EdgePath) == edges + 1, "one more edge");
     }
 
     [Fact]
@@ -147,7 +147,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     {
         var page = await App.OpenAsync();
         var node = await page.NodePosAsync("s");
-        var slider = page.Locator("[data-node-id='s'] input[type=range]");
+        var slider = page.Locator($"{Css.OfNode("s")} input[type=range]");
         var value = await slider.InputValueAsync();
         var box = (await slider.BoundingBoxAsync())!;
 
@@ -163,12 +163,12 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         var page = await App.OpenAsync();
         var before = await page.NodePosAsync("g");
 
-        var body = await page.CenterAsync("[data-node-id='g'] .body");
+        var body = await page.CenterAsync($"{Css.OfNode("g")} .body");
         await page.DragAsync(body, (body.X + 80, body.Y + 80));
         await page.WaitForTimeoutAsync(300);
         Assert.Equal(before, await page.NodePosAsync("g")); // the body does not move it
 
-        var grip = await page.CenterAsync("[data-node-id='g'] .grip");
+        var grip = await page.CenterAsync($"{Css.OfNode("g")} .grip");
         await page.DragAsync(grip, (grip.X + 80, grip.Y + 80));
         await page.UntilAsync(async () => (await page.NodePosAsync("g")) != before, "the handle moves the node");
     }
@@ -177,18 +177,18 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     public async Task Selecting_resizing_and_rotating_work_with_the_pointer()
     {
         var page = await App.OpenAsync();
-        var node = page.Locator("[data-node-id='r']");
+        var node = page.Locator(Css.OfNode("r"));
 
-        var centre = await page.CenterAsync("[data-node-id='r']");
+        var centre = await page.CenterAsync(Css.OfNode("r"));
         await page.Mouse.ClickAsync((float)centre.X, (float)centre.Y);
-        await page.UntilAsync(async () => await page.CountAsync("[data-node-id='r'] .wf-resize") == 8, "the handles appear");
+        await page.UntilAsync(async () => await page.CountAsync($"{Css.OfNode("r")} {Css.Resize}") == 8, "the handles appear");
 
         var before = (await node.BoundingBoxAsync())!;
-        var corner = await page.CenterAsync("[data-node-id='r'] .wf-resize-bottomright");
+        var corner = await page.CenterAsync($"{Css.OfNode("r")} {Css.ResizeBottomright}");
         await page.DragAsync(corner, (corner.X + 60, corner.Y + 40));
         await page.UntilAsync(async () => (await node.BoundingBoxAsync())!.Width > before.Width + 20, "the node widens");
 
-        var rotator = await page.CenterAsync("[data-node-id='r'] .wf-rotator");
+        var rotator = await page.CenterAsync($"{Css.OfNode("r")} {Css.Rotator}");
         var box = (await node.BoundingBoxAsync())!;
         await page.DragAsync(rotator, (box.X + box.Width + 100, box.Y + box.Height / 2));
         await page.UntilAsync(async () => (await node.GetAttributeAsync("style"))!.Contains("rotate("), "the node rotates");
@@ -201,31 +201,31 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         await page.Mouse.ClickAsync(60, 700); // background: gives the focus to the graph
 
         await page.Keyboard.PressAsync("Control+a");
-        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-selected") == 7, "everything is selected");
+        await page.UntilAsync(async () => await page.CountAsync($"{Css.Node}{Css.Selected}") == 7, "everything is selected");
 
         var before = await page.NodePosAsync("2");
         await page.Keyboard.PressAsync("ArrowRight");
         await page.UntilAsync(async () => (await page.NodePosAsync("2")).X == before.X + 5, "the arrows move by 5 px");
 
         await page.Keyboard.PressAsync("Delete");
-        await page.UntilAsync(async () => await page.CountAsync(".wf-node") == 0, "everything is deleted");
-        Assert.Equal(0, await page.CountAsync(".wf-edge-path"));
+        await page.UntilAsync(async () => await page.CountAsync(Css.Node) == 0, "everything is deleted");
+        Assert.Equal(0, await page.CountAsync(Css.EdgePath));
     }
 
     [Fact]
     public async Task Shift_drag_draws_a_selection_box()
     {
         var page = await App.OpenAsync();
-        var a = await page.CenterAsync("[data-node-id='2']");
-        var b = await page.CenterAsync("[data-node-id='3']");
+        var a = await page.CenterAsync(Css.OfNode("2"));
+        var b = await page.CenterAsync(Css.OfNode("3"));
 
         await page.Keyboard.DownAsync("Shift");
         await page.DragAsync((Math.Min(a.X, b.X) - 150, a.Y - 80), (Math.Max(a.X, b.X) + 150, a.Y + 80));
         await page.Keyboard.UpAsync("Shift");
 
-        await page.UntilAsync(async () => await page.CountAsync(".wf-node.wf-selected") >= 2, "the rectangle selects the nodes");
-        Assert.Contains("wf-selected", await page.Locator("[data-node-id='2']").GetAttributeAsync("class"));
-        Assert.DoesNotContain("wf-selected", await page.Locator("[data-node-id='4']").GetAttributeAsync("class"));
+        await page.UntilAsync(async () => await page.CountAsync($"{Css.Node}{Css.Selected}") >= 2, "the rectangle selects the nodes");
+        Assert.Contains(Css.ClassName(Css.Selected), await page.Locator(Css.OfNode("2")).GetAttributeAsync("class"));
+        Assert.DoesNotContain(Css.ClassName(Css.Selected), await page.Locator(Css.OfNode("4")).GetAttributeAsync("class"));
     }
 
     [Fact]
@@ -233,7 +233,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     {
         var page = await App.OpenAsync();
         var start = await page.ViewportAsync();
-        var from = await page.CenterAsync("[data-node-id='3']");
+        var from = await page.CenterAsync(Css.OfNode("3"));
 
         // the cursor stays still near the right edge: only the automatic scrolling moves the view
         await page.DragAsync(from, (1272, from.Y), steps: 15, pauseMs: 800);
@@ -275,7 +275,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         var page = await App.OpenAsync();
 
         await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Sombre" }).ClickAsync();
-        await page.UntilAsync(async () => (await page.Locator(".wf-flow").GetAttributeAsync("class"))!.Contains("wf-dark"), "dark theme");
+        await page.UntilAsync(async () => (await page.Locator(Css.Flow).GetAttributeAsync("class"))!.Contains(Css.ClassName(Css.Dark)), "dark theme");
 
         var start = (await page.ViewportAsync()).Zoom;
         await page.GetByLabel("Zoom in").ClickAsync();
@@ -283,7 +283,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         await page.GetByLabel("Lock").ClickAsync();
         var before = await page.NodePosAsync("2");
-        var from = await page.CenterAsync("[data-node-id='2']");
+        var from = await page.CenterAsync(Css.OfNode("2"));
         await page.DragAsync(from, (from.X + 100, from.Y + 100));
         await page.WaitForTimeoutAsync(300);
         Assert.Equal(before, await page.NodePosAsync("2")); // locked
@@ -310,7 +310,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     {
         var page = await App.OpenAsync();
         var start = await page.ViewportAsync();
-        var box = (await page.Locator(".wf-minimap svg").BoundingBoxAsync())!;
+        var box = (await page.Locator($"{Css.Minimap} svg").BoundingBoxAsync())!;
 
         await page.Mouse.ClickAsync((float)(box.X + 10), (float)(box.Y + 10)); // top-left corner of the minimap
 

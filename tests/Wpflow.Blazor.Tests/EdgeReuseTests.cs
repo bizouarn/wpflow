@@ -83,7 +83,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
     public async Task Dragging_a_node_redraws_only_its_edges()
     {
         var host = await Open();
-        await host.Find("[data-node-id='a']").TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 20, ClientY = 20 });
+        await host.Find(Css.OfNode("a")).TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 20, ClientY = 20 });
         await Move(host, 40, 20);
         _drawn.Clear();
         var path = host.Find("[data-edge='e-ab']").GetAttribute("d");
@@ -101,7 +101,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         var host = await Open();
 
         for (var i = 1; i <= 5; i++)
-            await host.Find(".wf-flow").TriggerEventAsync("onpointermove", new PointerEventArgs { ClientX = 500 + i, ClientY = 400 });
+            await host.Find(Css.Flow).TriggerEventAsync("onpointermove", new PointerEventArgs { ClientX = 500 + i, ClientY = 400 });
 
         Assert.Empty(_drawn);
     }
@@ -110,7 +110,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
     public async Task A_selection_box_redraws_only_what_it_selects()
     {
         var host = await Open(s => s[nameof(FlowView.SelectionOnDrag)] = true);
-        await host.Find(".wf-flow").TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 450, ClientY = 500 });
+        await host.Find(Css.Flow).TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 450, ClientY = 500 });
         await Move(host, 460, 510);
         for (var i = 1; i <= 5; i++) await Move(host, 460 + i * 3, 520);
 
@@ -119,7 +119,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         await Move(host, -10, -10); // the rectangle takes a and b, hence their edge
 
         Assert.DoesNotContain("e-cd", _drawn);
-        Assert.Contains("wf-selected", host.Find("[data-node-id='a']").ClassName);
+        Assert.Contains(Css.ClassName(Css.Selected), host.Find(Css.OfNode("a")).ClassName);
         await Release(host, -10, -10);
     }
 
@@ -127,18 +127,18 @@ public sealed class EdgeReuseTests : FlowViewTestContext
     public async Task Pulling_a_wire_redraws_no_edge()
     {
         var host = await Open();
-        await host.Find("[data-node-id='a'] .wf-handle-bottom").TriggerEventAsync("onpointerdown",
+        await host.Find($"{Css.OfNode("a")} {Css.HandleBottom}").TriggerEventAsync("onpointerdown",
             new PointerEventArgs { Button = 0, ClientX = 50, ClientY = 40 });
         await Move(host, 200, 200);
         _drawn.Clear();
-        var wire = host.Find(".wf-connection-line").GetAttribute("d");
+        var wire = host.Find(Css.ConnectionLine).GetAttribute("d");
 
         for (var i = 1; i <= 5; i++) await Move(host, 200 + i * 6, 200);
 
         Assert.Empty(_drawn);
-        Assert.NotEqual(wire, host.Find(".wf-connection-line").GetAttribute("d"));
+        Assert.NotEqual(wire, host.Find(Css.ConnectionLine).GetAttribute("d"));
         await Release(host, 230, 200);
-        Assert.Empty(host.FindAll(".wf-connection-line"));
+        Assert.Empty(host.FindAll(Css.ConnectionLine));
     }
 
     // The witness of a walk through the layer: the accessible name is requested for each node every time.
@@ -158,7 +158,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
     public async Task Pulling_a_wire_does_not_walk_the_layer()
     {
         var host = await Open(CountWalks);
-        await host.Find("[data-node-id='a'] .wf-handle-bottom").TriggerEventAsync("onpointerdown",
+        await host.Find($"{Css.OfNode("a")} {Css.HandleBottom}").TriggerEventAsync("onpointerdown",
             new PointerEventArgs { Button = 0, ClientX = 50, ClientY = 40 });
         await Move(host, 200, 200);
         _walked = 0;
@@ -190,12 +190,12 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         edges[0] = First with { Animated = true };
         host.Render(p => p.Add(h => h.Settings, host.Instance.Settings));
 
-        Assert.Single(host.FindAll(".wf-edge-animated"));
+        Assert.Single(host.FindAll(Css.EdgeAnimated));
 
         edges.RemoveAt(1);
         host.Render(p => p.Add(h => h.Settings, host.Instance.Settings));
 
-        Assert.Single(host.FindAll(".wf-edge"));
+        Assert.Single(host.FindAll(Css.Edge));
     }
 
     /// <summary>
@@ -228,7 +228,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
 
         Assert.Equal(1, applied);
         Assert.Equal([110, 120, 130], view.Nodes.Take(3).Select(n => n.Width!.Value));
-        Assert.Equal(2, host.FindAll(".wf-edge").Count);
+        Assert.Equal(2, host.FindAll(Css.Edge).Count);
     }
 
     [Fact]
@@ -250,8 +250,8 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         await host.InvokeAsync(() => host.Instance.View.ApplyEdgeChanges([new EdgeSelectChange("e-ab", true)]));
 
         Assert.Equal(["e-ab"], _drawn.Distinct());
-        Assert.Contains("wf-selected", host.FindAll(".wf-edge")[1].ClassName + host.FindAll(".wf-edge")[0].ClassName);
-        Assert.Equal(2, host.FindAll(".wf-edge-anchor").Count); // the reconnection anchors of the selected edge
+        Assert.Contains(Css.ClassName(Css.Selected), host.FindAll(Css.Edge)[1].ClassName + host.FindAll(Css.Edge)[0].ClassName);
+        Assert.Equal(2, host.FindAll(Css.EdgeAnchor).Count); // the reconnection anchors of the selected edge
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
 
         await host.InvokeAsync(() => host.Instance.View.SetLocked(true));
 
-        Assert.Empty(host.FindAll(".wf-edge-anchor"));
+        Assert.Empty(host.FindAll(Css.EdgeAnchor));
 
         await host.InvokeAsync(() => host.Instance.View.SetLocked(false));
         _drawn.Clear();
@@ -270,7 +270,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         host.Render(p => p.Add(h => h.Settings, host.Instance.Settings));
 
         Assert.Equal(2, _drawn.Distinct().Count());
-        Assert.All(host.FindAll(".wf-edge-hit"), hit => Assert.Contains("37", hit.GetAttribute("style")));
+        Assert.All(host.FindAll(Css.EdgeHit), hit => Assert.Contains("37", hit.GetAttribute("style")));
     }
 
     [Fact]
@@ -292,11 +292,11 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         await host.InvokeAsync(() => host.Instance.View.ApplyEdgeChanges(
             [new EdgeReplaceChange("e-ab", host.Instance.View.Edges[0] with { Label = "deux" })]));
 
-        Assert.Equal("deux", host.Find(".wf-edge-label").TextContent.Trim());
+        Assert.Equal("deux", host.Find(Css.EdgeLabel).TextContent.Trim());
 
         await host.InvokeAsync(() => host.Instance.View.ApplyEdgeChanges([new EdgeRemoveChange("e-ab")]));
 
-        Assert.Empty(host.FindAll(".wf-edge-label"));
-        Assert.Single(host.FindAll(".wf-edge"));
+        Assert.Empty(host.FindAll(Css.EdgeLabel));
+        Assert.Single(host.FindAll(Css.Edge));
     }
 }

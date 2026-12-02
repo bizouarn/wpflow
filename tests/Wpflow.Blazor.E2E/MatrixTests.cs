@@ -74,7 +74,7 @@ public abstract class MatrixTests(DemoFixture app)
             Assert.True(got.SequenceEqual(expected),
                 $"{name}: expected [{string.Join(" > ", expected)}], received [{string.Join(" > ", got)}]");
 
-            if (name == "selection.click-one") Assert.Equal(2, await page.CountAsync(".wf-node.wf-selected"));
+            if (name == "selection.click-one") Assert.Equal(2, await page.CountAsync($"{Css.Node}{Css.Selected}"));
             // zoomStep at 10: a notch on the minimap zooms like a notch on the surface.
             if (name == "minimap.wheel")
                 Assert.Equal(Wpflow.Core.ViewportMath.WheelZoomFactor(Player.Notch), await player.ZoomAsync(), 3);
@@ -118,13 +118,13 @@ public abstract class MatrixTests(DemoFixture app)
         public const int Notch = -100;
 
         public Task<double> ZoomAsync() => page.EvaluateAsync<double>(
-            "() => new DOMMatrix(getComputedStyle(document.querySelector('.wf-viewport')).transform).a");
+            $"() => new DOMMatrix(getComputedStyle(document.querySelector('{Css.Viewport}')).transform).a");
 
         /// <summary>Mouse released, moving it must no longer move anything.</summary>
         public async Task AssertNothingInProgressAsync()
         {
-            const string state = "() => [document.querySelector('.wf-viewport')?.getAttribute('style'), " +
-                                 "...[...document.querySelectorAll('.wf-node')].map(n => n.getAttribute('style'))].join(';')";
+            const string state = $"() => [document.querySelector('{Css.Viewport}')?.getAttribute('style'), " +
+                                 $"...[...document.querySelectorAll('{Css.Node}')].map(n => n.getAttribute('style'))].join(';')";
             await Move(await Blank());
             await page.WaitForTimeoutAsync(300);
             var before = await page.EvaluateAsync<string>(state);
@@ -132,7 +132,7 @@ public abstract class MatrixTests(DemoFixture app)
             await Move((blank.X + 60, blank.Y + 40));
             await page.WaitForTimeoutAsync(300);
             Assert.Equal(before, await page.EvaluateAsync<string>(state));
-            Assert.Equal(0, await page.CountAsync(".wf-selection-box"));
+            Assert.Equal(0, await page.CountAsync(Css.SelectionBox));
         }
 
         // ---------------- the targeted points ----------------
@@ -158,9 +158,9 @@ public abstract class MatrixTests(DemoFixture app)
         }
 
         private Task<(double X, double Y)> Handle(string table, string column, string type) =>
-            At($"{NodeSelector(table)} [data-column='{column}'] .wf-handle[data-type='{type}']");
+            At($"{NodeSelector(table)} [data-column='{column}'] {Css.Handle}[data-type='{type}']");
 
-        private Task<(double X, double Y)> NodeHandle(string node) => At(NodeSelector(node) + " .wf-handle");
+        private Task<(double X, double Y)> NodeHandle(string node) => At(NodeSelector(node) + $" {Css.Handle}");
 
         private Task<(double X, double Y)> From() => Handle("customers", "id", "source");
 
@@ -282,7 +282,7 @@ public abstract class MatrixTests(DemoFixture app)
             Play DragHandle() => P(async () => await Drag(await From(), await Into()));
             Play DeleteKey() => P(() => page.Keyboard.PressAsync("Delete"), () => Select("orders"));
             Play Reconnect() => P(async () => await Drag(await OnEdge(pixels: -14), await Into()));
-            Play ControlButton(string title) => P(() => page.ClickAsync($".wf-controls button[title='{title}']"));
+            Play ControlButton(string title) => P(() => page.ClickAsync($"{Css.Controls} button[title='{title}']"));
 
             async Task Arm()
             {
@@ -301,7 +301,7 @@ public abstract class MatrixTests(DemoFixture app)
             {
                 "node.click" => ClickOrders(),
                 "node.click-selected" => P(async () => await Click(await Title("orders")), () => Select("orders")),
-                "node.click-column" => P(async () => await Click(await At("[data-node-id='orders'] [data-column='note'] span"))),
+                "node.click-column" => P(async () => await Click(await At($"{Css.OfNode("orders")} [data-column='note'] span"))),
                 "node.double-click" => P(async () => await DoubleClick(await Title("orders"))),
                 "node.right-click" => P(async () => await Right(await Title("orders"))),
                 "node.middle-click" => P(async () => await Middle(await Title("orders"))),
@@ -401,7 +401,7 @@ public abstract class MatrixTests(DemoFixture app)
                     or "edge-not-reconnectable.drag" => Reconnect(),
                 "minimap.wheel" => P(async () =>
                 {
-                    await Move(await At(".wf-minimap"));
+                    await Move(await At(Css.Minimap));
                     await Mouse.WheelAsync(0, Notch);
                     await page.WaitForTimeoutAsync(500);
                 }),
@@ -423,16 +423,16 @@ public abstract class MatrixTests(DemoFixture app)
                 "controls.lock" => ControlButton("Lock"),
                 "minimap.node-click" => P(async () =>
                 {
-                    var box = await page.Locator(".wf-minimap-node").Nth(1).BoundingBoxAsync()
+                    var box = await page.Locator(Css.MinimapNode).Nth(1).BoundingBoxAsync()
                               ?? throw new InvalidOperationException("minimap");
                     await Click((box.X + box.Width / 2, box.Y + box.Height / 2));
                 }),
-                "resizer.drag" => P(async () => await DragBy(await At("[data-node-id='box'] .wf-resize-bottomright"), 40, 20),
+                "resizer.drag" => P(async () => await DragBy(await At($"{Css.OfNode("box")} {Css.ResizeBottomright}"), 40, 20),
                     () => Select("box")),
                 "resize-control.drag" => P(async () => await DragBy(await At(".grip-control"), 40, 20)),
-                "toolbar.click" => P(async () => await Click(await At("[data-node-id='box'] .tool")), () => Select("box")),
-                "widget.click" => P(async () => await Click(await At("[data-node-id='audit'] .w-button"))),
-                "widget.double-click" => P(async () => await DoubleClick(await At("[data-node-id='audit'] .w-button"))),
+                "toolbar.click" => P(async () => await Click(await At($"{Css.OfNode("box")} .tool")), () => Select("box")),
+                "widget.click" => P(async () => await Click(await At($"{Css.OfNode("audit")} .w-button"))),
+                "widget.double-click" => P(async () => await DoubleClick(await At($"{Css.OfNode("audit")} .w-button"))),
 
                 "hover.node" => P(async () =>
                 {

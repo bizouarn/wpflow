@@ -45,7 +45,7 @@ public sealed class EdgeCullingTests : FlowViewTestContext
         return probe;
     }
 
-    private static string[] Drawn(Probe p) => p.Cut.FindAll(".wf-edge").Select(e => e.GetAttribute("aria-label")!).Order().ToArray();
+    private static string[] Drawn(Probe p) => p.Cut.FindAll(Css.Edge).Select(e => e.GetAttribute("aria-label")!).Order().ToArray();
 
     // The parent that listens to the view renders again with what it received.
     private static void ParentRenders(Probe p) => p.Cut.Render(b => b.Add(f => f.Nodes, p.Nodes).Add(f => f.Edges, p.Edges));

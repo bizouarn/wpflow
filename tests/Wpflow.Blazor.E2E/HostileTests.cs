@@ -17,8 +17,8 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     {
         var edges = mode == "two" ? 2 : 1;
         var ready = css == null
-            ? $"document.querySelectorAll('.wf-edge-path').length >= {edges}"
-            : "document.querySelectorAll('.wf-node').length >= 3";
+            ? $"document.querySelectorAll('{Css.EdgePath}').length >= {edges}"
+            : $"document.querySelectorAll('{Css.Node}').length >= 3";
         var page = await App.OpenAsync(query: $"?hostile={mode}{extra}", configure: configure, url: url, ready: ready,
             beforeLoad: css == null ? null : Inject(css));
         var errors = page.CollectErrors();
@@ -37,7 +37,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
 
     private static string Node(string id, string view = Left) => $"{view} [data-node-id='{id}']";
 
-    private static string Handle(string id, string type, string view = Left) => $"{Node(id, view)} .wf-handle[data-type='{type}']";
+    private static string Handle(string id, string type, string view = Left) => $"{Node(id, view)} {Css.Handle}[data-type='{type}']";
 
     private static Task<string> TextAsync(IPage page, string id) => page.Locator("#" + id).InnerTextAsync();
 
@@ -114,7 +114,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     /// <summary>A point of the background of the view, far from the nodes, the controls and the minimap.</summary>
     private static async Task<(double X, double Y)> PanePointAsync(IPage page, string view = Left)
     {
-        var box = await page.Locator($"{view} .wf-flow").BoundingBoxAsync();
+        var box = await page.Locator($"{view} {Css.Flow}").BoundingBoxAsync();
         return (box!.X + box.Width * 0.12, box.Y + box.Height * 0.15);
     }
 
@@ -142,7 +142,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         // The drop first: nothing has yet pressed on the view since the layout change.
         var frame = await FrameAsync(page, view);
         var drop = await PanePointAsync(page, view);
-        await page.DragAndDropAsync("#palette-item", view + " .wf-flow", new PageDragAndDropOptions
+        await page.DragAndDropAsync("#palette-item", view + $" {Css.Flow}", new PageDragAndDropOptions
         {
             TargetPosition = new TargetPosition { X = (float)(frame.Width * 0.12 * frame.Scale), Y = (float)(frame.Height * 0.15 * frame.Scale) }
         });
@@ -181,13 +181,13 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         await page.WaitForTimeoutAsync(300);
         Near(under, (await FrameAsync(page, view)).ToFlow(anchor.X, anchor.Y), 2, "the point under the mouse stays in place");
 
-        var count = await page.CountAsync(view + " .wf-edge");
+        var count = await page.CountAsync(view + $" {Css.Edge}");
         var source = await page.CenterAsync(Handle("a", "source", view));
         var target = await page.CenterAsync(Handle("c", "target", view));
         var seen = await StateAsync(page, view, source, target);
         await page.DragAsync(source, target);
-        for (var i = 0; i < 100 && await page.CountAsync(view + " .wf-edge") != count + 1; i++) await page.WaitForTimeoutAsync(50);
-        var edges = await page.CountAsync(view + " .wf-edge");
+        for (var i = 0; i < 100 && await page.CountAsync(view + $" {Css.Edge}") != count + 1; i++) await page.WaitForTimeoutAsync(50);
+        var edges = await page.CountAsync(view + $" {Css.Edge}");
         if (edges != count + 1)
         {
             var now = await StateAsync(page, view, source, target);
@@ -282,10 +282,10 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
 
         await page.EvaluateAsync("() => document.getElementById('hostile').remove()");
 
-        await page.UntilAsync(async () => await page.CountAsync(".wf-edge-path") == 2, "the edges are drawn");
+        await page.UntilAsync(async () => await page.CountAsync(Css.EdgePath) == 2, "the edges are drawn");
         await page.WaitForTimeoutAsync(600);
         await AssertEdgeAttachedAsync(page);
-        var root = (await page.Locator(Left + " .wf-flow").BoundingBoxAsync())!;
+        var root = (await page.Locator(Left + $" {Css.Flow}").BoundingBoxAsync())!;
         foreach (var id in new[] { "a", "b", "c" })
         {
             var box = (await page.Locator(Node(id)).BoundingBoxAsync())!;
@@ -328,8 +328,8 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         await AssertGesturesAimRightAsync(page);
         Assert.Equal(rightFrame, await FrameAsync(page, "#right"));
         Assert.Equal(rightB, await PosAsync(page, "b", "#right"));
-        Assert.Equal(1, await page.CountAsync("#right .wf-edge"));
-        Assert.Equal(0, await page.CountAsync("#right .wf-node[aria-selected='true']"));
+        Assert.Equal(1, await page.CountAsync($"#right {Css.Edge}"));
+        Assert.Equal(0, await page.CountAsync($"#right {Css.Node}[aria-selected='true']"));
 
         // Selection and keyboard: the key only concerns the view that has the focus.
         var c = await page.CenterAsync(Node("c"));
@@ -338,15 +338,15 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         var other = await page.CenterAsync(Node("a", "#right"));
         await page.Mouse.ClickAsync((float)other.X, (float)other.Y);
         await page.WaitForTimeoutAsync(300);
-        Assert.Equal(1, await page.CountAsync("#left .wf-node[aria-selected='true']"));
+        Assert.Equal(1, await page.CountAsync($"#left {Css.Node}[aria-selected='true']"));
         await page.Keyboard.PressAsync("Delete");
-        await page.UntilAsync(async () => await page.CountAsync("#right .wf-node") == 2, "the node on the right is deleted");
-        Assert.Equal(3, await page.CountAsync("#left .wf-node"));
+        await page.UntilAsync(async () => await page.CountAsync($"#right {Css.Node}") == 2, "the node on the right is deleted");
+        Assert.Equal(3, await page.CountAsync($"#left {Css.Node}"));
         await page.Keyboard.PressAsync("Control+z");
         await page.WaitForTimeoutAsync(1000);
 
-        await page.UntilAsync(async () => await page.CountAsync("#right .wf-node") == 3, "undo on the right");
-        Assert.Equal(3, await page.CountAsync("#left .wf-node"));
+        await page.UntilAsync(async () => await page.CountAsync($"#right {Css.Node}") == 3, "undo on the right");
+        Assert.Equal(3, await page.CountAsync($"#left {Css.Node}"));
 
         // Clipboard: what the right view copies is not pasted into the left one.
         await page.Mouse.ClickAsync((float)other.X, (float)other.Y);
@@ -357,16 +357,16 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         await page.WaitForTimeoutAsync(300);
         await page.Keyboard.PressAsync("Control+v");
         await page.WaitForTimeoutAsync(500);
-        Assert.Equal(3, await page.CountAsync("#left .wf-node"));
-        Assert.Equal(3, await page.CountAsync("#right .wf-node"));
+        Assert.Equal(3, await page.CountAsync($"#left {Css.Node}"));
+        Assert.Equal(3, await page.CountAsync($"#right {Css.Node}"));
 
         // A wire drawn in one view does not connect into the other.
-        var leftEdges = await page.CountAsync("#left .wf-edge");
+        var leftEdges = await page.CountAsync($"#left {Css.Edge}");
         await page.DragAsync(await page.CenterAsync(Handle("a", "source")), await page.CenterAsync(Handle("c", "target", "#right")));
         await page.WaitForTimeoutAsync(500);
-        Assert.Equal(leftEdges, await page.CountAsync("#left .wf-edge"));
-        Assert.Equal(1, await page.CountAsync("#right .wf-edge"));
-        Assert.Equal(0, await page.CountAsync(".wf-connection-line"));
+        Assert.Equal(leftEdges, await page.CountAsync($"#left {Css.Edge}"));
+        Assert.Equal(1, await page.CountAsync($"#right {Css.Edge}"));
+        Assert.Equal(0, await page.CountAsync(Css.ConnectionLine));
         Assert.Empty(errors);
     }
 
@@ -376,8 +376,8 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     {
         var (page, errors) = await OpenAsync();
         var handle = (await page.Locator(Handle("a", "source")).BoundingBoxAsync())!;
-        var control = (await page.Locator(Left + " .wf-controls button").First.BoundingBoxAsync())!;
-        var minimap = (await page.Locator(Left + " .wf-minimap svg").BoundingBoxAsync())!;
+        var control = (await page.Locator(Left + $" {Css.Controls} button").First.BoundingBoxAsync())!;
+        var minimap = (await page.Locator(Left + $" {Css.Minimap} svg").BoundingBoxAsync())!;
 
         await page.AddStyleTagAsync(new PageAddStyleTagOptions
         {
@@ -395,12 +395,12 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         await page.WaitForTimeoutAsync(600);
 
         Assert.Equal(handle.Width, (await page.Locator(Handle("a", "source")).BoundingBoxAsync())!.Width, 1);
-        var after = (await page.Locator(Left + " .wf-controls button").First.BoundingBoxAsync())!;
+        var after = (await page.Locator(Left + $" {Css.Controls} button").First.BoundingBoxAsync())!;
         Assert.Equal((control.Width, control.Height), (after.Width, after.Height));
-        var map = (await page.Locator(Left + " .wf-minimap svg").BoundingBoxAsync())!;
+        var map = (await page.Locator(Left + $" {Css.Minimap} svg").BoundingBoxAsync())!;
         Assert.Equal((minimap.Width, minimap.Height), (map.Width, map.Height));
-        var background = (await page.Locator(Left + " .wf-background").BoundingBoxAsync())!;
-        var root = (await page.Locator(Left + " .wf-flow").BoundingBoxAsync())!;
+        var background = (await page.Locator(Left + $" {Css.Background}").BoundingBoxAsync())!;
+        var root = (await page.Locator(Left + $" {Css.Flow}").BoundingBoxAsync())!;
         Assert.Equal((root.Width, root.Height), (background.Width, background.Height));
 
         // The edge is visible (neither hidden nor clipped) and can be clicked, and its path is not filled.
@@ -415,7 +415,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
                         getComputedStyle(line).stroke, String(svg.getBoundingClientRect().width > 0), getComputedStyle(svg).overflow];
             }
             """);
-        Assert.Equal("wf-edge-hit", state[0]);
+        Assert.Equal(Css.ClassName(Css.EdgeHit), state[0]);
         Assert.Equal("none", state[1]);
         Assert.NotEqual("none", state[2]);
         Assert.Equal("true", state[3]);
@@ -452,7 +452,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         async Task ToggleAsync(bool shown)
         {
             await page.ClickAsync("#toggle");
-            await page.UntilAsync(async () => await page.CountAsync(".wf-edge-path") == (shown ? 1 : 0),
+            await page.UntilAsync(async () => await page.CountAsync(Css.EdgePath) == (shown ? 1 : 0),
                 shown ? "the view is mounted and measured" : "the view is removed");
         }
 
@@ -528,8 +528,8 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         await page.WaitForTimeoutAsync(400);
         Assert.Equal(position, await PosAsync(page, "b"));
         Assert.Equal(frame, await FrameAsync(page));
-        Assert.Equal(0, await page.CountAsync(".wf-connection-line"));
-        Assert.Equal(0, await page.CountAsync(".wf-node.wf-dragging"));
+        Assert.Equal(0, await page.CountAsync(Css.ConnectionLine));
+        Assert.Equal(0, await page.CountAsync($"{Css.Node}{Css.Dragging}"));
 
         await AssertGesturesAimRightAsync(page);
     }
@@ -548,7 +548,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         await page.EvaluateAsync("() => { window.requestAnimationFrame = callback => setTimeout(() => callback(performance.now()), 2000); }");
         var frame = await FrameAsync(page);
         var position = await PosAsync(page, "b");
-        var edges = await page.CountAsync("#left .wf-edge");
+        var edges = await page.CountAsync($"#left {Css.Edge}");
 
         switch (gesture)
         {
@@ -560,7 +560,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
                 break;
             case "connexion":
                 await page.DragAsync(await page.CenterAsync(Handle("b", "source")), await page.CenterAsync(Handle("c", "target")));
-                await page.UntilAsync(async () => await page.CountAsync("#left .wf-edge") == edges + 1, "the connection is made");
+                await page.UntilAsync(async () => await page.CountAsync($"#left {Css.Edge}") == edges + 1, "the connection is made");
                 break;
             default:
                 var pane = await PanePointAsync(page);

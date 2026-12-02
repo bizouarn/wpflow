@@ -63,8 +63,8 @@ public sealed class ParityTests : FlowViewTestContext
         });
         await Measure(cut);
 
-        await cut.Find("[data-node-id='a']").TriggerEventAsync("onpointermove", new PointerEventArgs { ClientX = 5, ClientY = 5 });
-        await cut.Find(".wf-edge-hit").TriggerEventAsync("onpointermove", new PointerEventArgs { ClientX = 200, ClientY = 70 });
+        await cut.Find(Css.OfNode("a")).TriggerEventAsync("onpointermove", new PointerEventArgs { ClientX = 5, ClientY = 5 });
+        await cut.Find(Css.EdgeHit).TriggerEventAsync("onpointermove", new PointerEventArgs { ClientX = 200, ClientY = 70 });
         await cut.InvokeAsync(() => cut.Instance.OnWheel(10, 10, 0, 3, false, false, false, 1));
 
         Assert.Equal(["node a", "edge e", "molette 60"], raised);
@@ -101,8 +101,8 @@ public sealed class ParityTests : FlowViewTestContext
         await Measure(cut);
         var before = cut.Instance.Viewport;
 
-        if (tabbed) await cut.Find(".wf-flow").KeyDownAsync(new KeyboardEventArgs { Key = "Tab" });
-        await cut.Find("[data-node-id='far']").TriggerEventAsync("onfocus", new FocusEventArgs());
+        if (tabbed) await cut.Find(Css.Flow).KeyDownAsync(new KeyboardEventArgs { Key = "Tab" });
+        await cut.Find(Css.OfNode("far")).TriggerEventAsync("onfocus", new FocusEventArgs());
 
         Assert.Equal(tabbed, cut.Instance.Viewport != before);
     }
@@ -113,7 +113,7 @@ public sealed class ParityTests : FlowViewTestContext
         var cut = Render([A, B], [Link], p => p.Add(f => f.EdgeHitWidth, 30));
         await Measure(cut); // the edges are only drawn once the nodes are measured
 
-        Assert.Contains("stroke-width:30px", cut.Find(".wf-edge-hit").GetAttribute("style"));
+        Assert.Contains("stroke-width:30px", cut.Find(Css.EdgeHit).GetAttribute("style"));
     }
 
     [Fact]
@@ -126,7 +126,7 @@ public sealed class ParityTests : FlowViewTestContext
             p.Add(f => f.OnNodeContextMenu, EventCallback.Factory.Create<NodeEventArgs>(this, e => raised.Add("node " + e.Node.Id)));
         });
 
-        await cut.Find("[data-node-id='b']").TriggerEventAsync("oncontextmenu", new MouseEventArgs { ClientX = 350, ClientY = 120 });
+        await cut.Find(Css.OfNode("b")).TriggerEventAsync("oncontextmenu", new MouseEventArgs { ClientX = 350, ClientY = 120 });
 
         Assert.Equal(["selection", "node b"], raised);
     }

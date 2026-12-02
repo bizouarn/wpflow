@@ -40,14 +40,14 @@ public abstract class LargeSchemaTests(DemoFixture app) : PagesTest(app)
         await page.ClickAsync("#load-large", new() { Timeout = 90000 });
         await page.UntilAsync(async () => (await page.Locator("#count").InnerTextAsync()).Trim() == "200 tables, 400 relations", "loaded", 30000);
         await page.WaitForTimeoutAsync(3000);
-        var shown = await page.CountAsync(".wf-node");
+        var shown = await page.CountAsync(Css.Node);
         if (virtualize) Assert.InRange(shown, 1, 199);
         else Assert.Equal(200, shown);
 
         if (!virtualize) await page.ClickAsync("#fit");
         await page.WaitForTimeoutAsync(1000);
-        var title = page.Locator(".wf-node .title").First;
-        var id = await title.EvaluateAsync<string>("e => e.closest('.wf-node').dataset.nodeId");
+        var title = page.Locator($"{Css.Node} .title").First;
+        var id = await title.EvaluateAsync<string>($"e => e.closest('{Css.Node}').dataset.nodeId");
         var before = await page.NodePosAsync(id);
         var from = await page.CenterAsync($"[data-node-id='{id}'] .title");
         await page.DragAsync(from, (from.X + 40, from.Y + 25));

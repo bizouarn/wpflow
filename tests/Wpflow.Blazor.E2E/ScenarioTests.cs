@@ -46,7 +46,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
 
     private static string Column(string table, string column) => $"[data-node-id='{table}'] [data-column='{column}']";
 
-    private static string Handle(string table, string column, string type) => $"{Column(table, column)} .wf-handle[data-type='{type}']";
+    private static string Handle(string table, string column, string type) => $"{Column(table, column)} {Css.Handle}[data-type='{type}']";
 
     private static Task<string> TextAsync(IPage page, string id) => page.Locator("#" + id).InnerTextAsync();
 
@@ -115,7 +115,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await ExpectTextAsync(page, "log", "click orders.note");
         await ClickAsync(page, Column("orders", "customer_id") + " span", MouseButton.Right);
         await ExpectTextAsync(page, "menu", "column orders.customer_id");
-        await ClickAsync(page, "[data-node-id='orders'] .title", MouseButton.Right);
+        await ClickAsync(page, $"{Css.OfNode("orders")} .title", MouseButton.Right);
         await ExpectTextAsync(page, "menu", "table orders");
         var zoom = (await page.ViewportAsync()).Zoom;
         var p = await page.CenterAsync(Column("customers", "email") + " em");
@@ -199,12 +199,12 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.Mouse.ClickAsync(graph!.X + graph.Width - 40, graph.Y + 20, new() { Button = MouseButton.Right });
         await ExpectTextAsync(page, "menu", "background");
 
-        await ClickAsync(page, "[data-node-id='orders'] .title");
+        await ClickAsync(page, $"{Css.OfNode("orders")} .title");
         await page.Keyboard.DownAsync("Control");
-        await ClickAsync(page, "[data-node-id='lines'] .title");
+        await ClickAsync(page, $"{Css.OfNode("lines")} .title");
         await page.Keyboard.UpAsync("Control");
         await page.WaitForTimeoutAsync(300);
-        await ClickAsync(page, "[data-node-id='lines'] .title", MouseButton.Right);
+        await ClickAsync(page, $"{Css.OfNode("lines")} .title", MouseButton.Right);
         await ExpectTextAsync(page, "selection-menu", "selection of 2");
         Assert.Empty(errors);
     }
@@ -213,13 +213,13 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
     public async Task A_right_click_keeps_the_selection_and_is_not_a_pane_click()
     {
         var (page, errors) = await OpenAsync();
-        await ClickAsync(page, "[data-node-id='orders'] .title");
+        await ClickAsync(page, $"{Css.OfNode("orders")} .title");
         await ExpectTextAsync(page, "log", "click orders");
 
-        await ClickAsync(page, "[data-node-id='orders'] .title", MouseButton.Right);
+        await ClickAsync(page, $"{Css.OfNode("orders")} .title", MouseButton.Right);
         await ExpectTextAsync(page, "menu", "table orders");
         await page.WaitForTimeoutAsync(500);
-        Assert.Equal(1, await page.CountAsync("[data-node-id='orders'][aria-selected='true']"));
+        Assert.Equal(1, await page.CountAsync($"{Css.OfNode("orders")}[aria-selected='true']"));
         await ExpectTextAsync(page, "log", "click orders");
 
         // Not on the background either: the menu opens, without click or deselection.
@@ -227,7 +227,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.Mouse.ClickAsync(graph!.X + graph.Width - 40, graph.Y + 20, new() { Button = MouseButton.Right });
         await ExpectTextAsync(page, "menu", "background");
         await page.WaitForTimeoutAsync(500);
-        Assert.Equal(1, await page.CountAsync("[data-node-id='orders'][aria-selected='true']"));
+        Assert.Equal(1, await page.CountAsync($"{Css.OfNode("orders")}[aria-selected='true']"));
         await ExpectTextAsync(page, "log", "click orders");
         Assert.Empty(errors);
     }
@@ -256,14 +256,14 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
     public async Task A_right_click_on_a_selection_raises_the_selection_menu_then_the_node_menu()
     {
         var (page, errors) = await OpenAsync();
-        await ClickAsync(page, "[data-node-id='orders'] .title");
+        await ClickAsync(page, $"{Css.OfNode("orders")} .title");
         await page.Keyboard.DownAsync("Control");
-        await ClickAsync(page, "[data-node-id='lines'] .title");
+        await ClickAsync(page, $"{Css.OfNode("lines")} .title");
         await page.Keyboard.UpAsync("Control");
         await page.WaitForTimeoutAsync(300);
         await page.ClickAsync("#clear-events");
 
-        await ClickAsync(page, "[data-node-id='lines'] .title", MouseButton.Right);
+        await ClickAsync(page, $"{Css.OfNode("lines")} .title", MouseButton.Right);
 
         await ExpectTextAsync(page, "events", "selection of 2 > table lines");
         Assert.Empty(errors);
@@ -312,18 +312,18 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         var locked = await page.NodePosAsync("audit");
         var free = await page.NodePosAsync("orders");
 
-        var from = await page.CenterAsync("[data-node-id='audit'] .title");
+        var from = await page.CenterAsync($"{Css.OfNode("audit")} .title");
         await page.DragAsync(from, (from.X + 90, from.Y + 40));
         await page.WaitForTimeoutAsync(400);
         Assert.Equal(locked, await page.NodePosAsync("audit"));
         await page.UntilAsync(async () => (await TextAsync(page, "refused")).Contains("move of audit"), "refusal noted");
 
-        await ClickAsync(page, "[data-node-id='audit'] .title");
+        await ClickAsync(page, $"{Css.OfNode("audit")} .title");
         await page.Keyboard.PressAsync("Delete");
         await page.WaitForTimeoutAsync(400);
         await ExpectTextAsync(page, "count", "4 tables, 2 relations");
 
-        from = await page.CenterAsync("[data-node-id='orders'] .title");
+        from = await page.CenterAsync($"{Css.OfNode("orders")} .title");
         await page.DragAsync(from, (from.X + 60, from.Y + 30));
         await page.UntilAsync(async () => (await page.NodePosAsync("orders")) != free, "a free node moves");
         Assert.Empty(errors);
@@ -333,7 +333,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
     public async Task Loading_another_schema_reframes_and_forgets_selection_and_history()
     {
         var (page, errors) = await OpenAsync();
-        var from = await page.CenterAsync("[data-node-id='orders'] .title");
+        var from = await page.CenterAsync($"{Css.OfNode("orders")} .title");
         await page.DragAsync(from, (from.X + 60, from.Y + 30)); // one history entry, a selected node
         await page.WaitForTimeoutAsync(400);
 
@@ -341,15 +341,15 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await ExpectTextAsync(page, "count", "2 tables, 1 relations");
         await page.ClickAsync("#fit");
         await AssertAttachedAsync(page, "books", "id", "authors", "book_id");
-        var box = await page.Locator("[data-node-id='authors']").BoundingBoxAsync();
+        var box = await page.Locator(Css.OfNode("authors")).BoundingBoxAsync();
         Assert.InRange(box!.X, 0, 1280 - box.Width);
-        Assert.Equal(0, await page.CountAsync(".wf-node[aria-selected='true']"));
+        Assert.Equal(0, await page.CountAsync($"{Css.Node}[aria-selected='true']"));
 
         // Undo must not bring back the old schema.
         await page.ClickAsync("#undo");
         await page.WaitForTimeoutAsync(500);
         await ExpectTextAsync(page, "count", "2 tables, 1 relations");
-        Assert.Equal(2, await page.CountAsync(".wf-node"));
+        Assert.Equal(2, await page.CountAsync(Css.Node));
         Assert.Empty(errors);
     }
 
@@ -380,7 +380,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         var zoom = (await page.ViewportAsync()).Zoom;
         var start = await page.NodePosAsync("orders");
 
-        var from = await page.CenterAsync("[data-node-id='orders'] .title");
+        var from = await page.CenterAsync($"{Css.OfNode("orders")} .title");
         await page.DragAsync(from, (from.X + 120, from.Y + 60), steps: 40, pauseMs: 300);
         await page.WaitForTimeoutAsync(500);
         var end = await page.NodePosAsync("orders");
@@ -390,7 +390,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.DragAsync(await page.CenterAsync(Handle("customers", "id", "source")),
             await page.CenterAsync(Handle("lines", "id", "target")), steps: 40, pauseMs: 300);
         await ExpectTextAsync(page, "count", "4 tables, 3 relations");
-        Assert.NotEqual("0", await page.Locator("[data-node-id='orders'] .rows").InnerTextAsync());
+        Assert.NotEqual("0", await page.Locator($"{Css.OfNode("orders")} .rows").InnerTextAsync());
         await page.ClickAsync("#ticks");
         Assert.Empty(errors);
     }

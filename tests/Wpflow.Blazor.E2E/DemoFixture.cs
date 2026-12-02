@@ -130,7 +130,7 @@ public abstract class DemoFixture : IAsyncLifetime
         if (beforeLoad != null) await page.AddInitScriptAsync(beforeLoad);
         await page.GotoAsync((url ?? Url) + query);
         // WebAssembly downloads the runtime first: long timeout.
-        await page.WaitForFunctionAsync(ready ?? "document.querySelectorAll('.wf-edge-path').length >= " + ReadyEdges, null,
+        await page.WaitForFunctionAsync(ready ?? $"document.querySelectorAll('{Css.EdgePath}').length >= " + ReadyEdges, null,
             new PageWaitForFunctionOptions { Timeout = 60000 });
         await page.WaitForTimeoutAsync(300); // cadrage initial
         return page;
@@ -180,7 +180,7 @@ public static class PageExtensions
     /// <summary>The viewport (X, Y, zoom) read from the style of the layer.</summary>
     public static async Task<(double X, double Y, double Zoom)> ViewportAsync(this IPage page)
     {
-        var style = await page.Locator(".wf-viewport").GetAttributeAsync("style") ?? "";
+        var style = await page.Locator(Css.Viewport).GetAttributeAsync("style") ?? "";
         var t = Translate.Match(style);
         var s = Scale.Match(style);
         return (Number(t.Groups[1]), Number(t.Groups[2]), Number(s.Groups[1]));
