@@ -56,27 +56,27 @@ public static class Changes
                     items.Remove(remove.Id);
                     break;
                 case NodeReplaceChange replace:
-                    items.Update(replace.Id, _ => replace.Item);
+                    items.Update(replace.Id, replace.Item, static (_, item) => item);
                     break;
                 case NodePositionChange pos:
-                    items.Update(pos.Id, n => n with { Position = pos.Position });
+                    items.Update(pos.Id, pos, static (n, c) => n with { Position = c.Position });
                     break;
                 case NodeDimensionsChange dim:
-                    items.Update(dim.Id, n => n with { Width = dim.Width, Height = dim.Height });
+                    items.Update(dim.Id, dim, static (n, c) => n with { Width = c.Width, Height = c.Height });
                     break;
                 case NodeResizeChange resize:
-                    items.Update(resize.Id, n => n with
+                    items.Update(resize.Id, resize, static (n, c) => n with
                     {
-                        FixedWidth = resize.Width, FixedHeight = resize.Height,
-                        Width = resize.Width, Height = resize.Height,
-                        Position = resize.Position ?? n.Position
+                        FixedWidth = c.Width, FixedHeight = c.Height,
+                        Width = c.Width, Height = c.Height,
+                        Position = c.Position ?? n.Position
                     });
                     break;
                 case NodeInteractionChange act:
-                    items.Update(act.Id, n => n with { Dragging = act.Dragging ?? n.Dragging, Resizing = act.Resizing ?? n.Resizing });
+                    items.Update(act.Id, act, static (n, c) => n with { Dragging = c.Dragging ?? n.Dragging, Resizing = c.Resizing ?? n.Resizing });
                     break;
                 case NodeSelectChange sel:
-                    items.Update(sel.Id, n => n with { Selected = sel.Selected });
+                    items.Update(sel.Id, sel, static (n, c) => n with { Selected = c.Selected });
                     break;
             }
         }
@@ -101,10 +101,10 @@ public static class Changes
                     items.Remove(remove.Id);
                     break;
                 case EdgeReplaceChange replace:
-                    items.Update(replace.Id, _ => replace.Item);
+                    items.Update(replace.Id, replace.Item, static (_, item) => item);
                     break;
                 case EdgeSelectChange sel:
-                    items.Update(sel.Id, e => e with { Selected = sel.Selected });
+                    items.Update(sel.Id, sel, static (e, c) => e with { Selected = c.Selected });
                     break;
             }
         }
@@ -143,11 +143,15 @@ public static class Changes
             if (Items.RemoveAll(item => idOf(item) == id) > 0) _index = null; // positions have changed
         }
 
-        public void Update(string id, Func<T, T> update)
+        /// <summary>
+        ///     Replaces the element <paramref name="id" /> by <paramref name="update" /> of it. The change travels as an argument so that
+        ///     the lambda captures nothing: this runs for every node moved by a step of a drag.
+        /// </summary>
+        public void Update<TArg>(string id, TArg arg, Func<T, TArg, T> update)
         {
             var i = Find(id);
             if (i < 0) return;
-            var updated = update(Items[i]);
+            var updated = update(Items[i], arg);
             if (_index != null && idOf(updated) != id) _index = null; // a replacement may change the id
             Items[i] = updated;
         }
