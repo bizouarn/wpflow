@@ -653,6 +653,7 @@ public partial class FlowView : ContentControl
         var structural = added || removed;
         if (_hasTree && !structural && _changedNodes.Count > 0) _changedNodes.UnionWith(NodeTree.DescendantsOf(_changedNodes, nodes));
         RefreshEdges(structural ? null : _changedNodes);
+        TryFitOnInit(); // nodes that announce their size can be fitted before anything is measured
         UpdateNodesInitialized();
         RaiseStateChanged();
     }
@@ -878,9 +879,14 @@ public partial class FlowView : ContentControl
 
     private void TryFitOnInit()
     {
-        if (!_fitPending || ActualWidth <= 0 || Nodes.Count == 0 || Nodes.Any(n => !n.Hidden && n.Rect is null)) return;
+        // A node that announces its size (InitialWidth/InitialHeight) is fitted without being measured: with virtualization, the
+        // nodes far from the first view are never created, and so never measured.
+        if (!_fitPending || ActualWidth <= 0 || Nodes.Count == 0
+            || Nodes.Any(n => !n.Hidden && n.Rect is null && (n.InitialWidth is null || n.InitialHeight is null))) return;
         _fitPending = false;
-        FitView(null);
+        var options = FitViewOptions;
+        if (ViewFitting.Compute(_nodeIndex.Values.Select(Virtualization.WithInitialSize), ActualWidth, ActualHeight, MinZoom, MaxZoom, FitViewPadding, options) is { } viewport)
+            SetViewport(viewport, options?.Duration ?? default);
     }
 
     /// <summary>Ends of an edge (attachment point and side of the handle); the resolution is shared with Blazor (<see cref="EdgeEndpoints" />).</summary>
