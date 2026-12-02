@@ -52,6 +52,7 @@
             @{
                 var renderNodes = PrepareRender();
                 var edgeViews = EdgeViews().ToList();
+                UpdateEdgeBlocks(edgeViews);
             }
             <svg class="wf-edges">
                 <defs>
@@ -74,10 +75,13 @@
                         </marker>
                     }
                 </defs>
-                @foreach (var ev in edgeViews)
+                @* As with the nodes, by blocks: an edge is only redrawn if one of its block changed (see FlowView.NodeBlocks). *@
+                @foreach (var block in _edgeBlocks)
+                {
+                <FlowLayer @key="block.Index" Revision="block.Version">
+                @foreach (var ev in block.Items)
                 {
                     var edge = ev.Edge;
-                    @* As with the nodes, an edge is only redrawn if it changed (ev.Stamp). *@
                     <FlowLayer @key="edge.Id" Revision="ev.Stamp">
                         <g class="wf-edge @(edge.Selected ? "wf-selected" : "") @(edge.Animated ? "wf-edge-animated" : "")"
                            role="group" aria-label="@EdgeLabelText(ev)" aria-selected="@(edge.Selected ? "true" : "false")"
@@ -106,18 +110,30 @@
                         </g>
                     </FlowLayer>
                 }
+                </FlowLayer>
+                }
             </svg>
 
-            @foreach (var n in renderNodes)
+            @* By blocks: a block that has not changed is not given to Blazor again (see FlowView.NodeBlocks). *@
+            @foreach (var block in _nodeBlocks)
             {
-                <FlowNodeHost @key="n.Id" Flow="this" Node="n" Classes="@NodeClasses(n)" Style="@NodeStyle(n)" Label="@NodeLabel(n)"
-                              Focusable="@(NodesFocusable && !DisableKeyboardA11y)" Template="TemplateFor(n)"
-                              PreventContextMenu="@(OnNodeContextMenu.HasDelegate || OnSelectionContextMenu.HasDelegate)"
-                              HasEnter="OnNodeMouseEnter.HasDelegate || PaneHoverWanted" HasLeave="OnNodeMouseLeave.HasDelegate || PaneHoverWanted"
-                              HasMove="OnNodeMouseMove.HasDelegate" />
+                <FlowLayer @key="block.Index" Revision="block.Version">
+                    @foreach (var slot in block.Items)
+                    {
+                        var n = slot.Node;
+                        <FlowNodeHost @key="n.Id" Flow="this" Node="n" Classes="@slot.Classes" Style="@slot.Style" Label="@slot.Label"
+                                      Focusable="@(NodesFocusable && !DisableKeyboardA11y)" Template="slot.Template"
+                                      PreventContextMenu="@(OnNodeContextMenu.HasDelegate || OnSelectionContextMenu.HasDelegate)"
+                                      HasEnter="OnNodeMouseEnter.HasDelegate || PaneHoverWanted" HasLeave="OnNodeMouseLeave.HasDelegate || PaneHoverWanted"
+                                      HasMove="OnNodeMouseMove.HasDelegate" />
+                    }
+                </FlowLayer>
             }
 
-            @foreach (var ev in edgeViews)
+            @foreach (var block in _edgeBlocks)
+            {
+            <FlowLayer @key="@("l" + block.Index)" Revision="block.Version">
+            @foreach (var ev in block.Items)
             {
                 var edge = ev.Edge;
                 if (string.IsNullOrEmpty(edge.Label) && EdgeLabelTemplate == null) continue;
@@ -136,6 +152,8 @@
                         </CascadingValue>
                     </div>
                 </FlowLayer>
+            }
+            </FlowLayer>
             }
             </FlowLayer>
             @* The wire being drawn, above the nodes as in WPF and outside the layer: following it does not redo the layer. *@

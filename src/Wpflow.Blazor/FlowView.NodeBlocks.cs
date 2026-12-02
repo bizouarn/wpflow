@@ -1,0 +1,125 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.JSInterop;
+using Wpflow.Core;
+
+namespace Wpflow.Blazor;
+
+public partial class FlowView
+{
+    /// <summary>Number of nodes (by position in <see cref="Nodes" />) that share a block.</summary>
+    private const int NodeBlockSize = 50;
+
+    /// <summary>What the drawing of a node depends on (see <c>FlowNodeHost</c>): equal slots draw the same.</summary>
+    private readonly record struct NodeSlot(Node Node, string Classes, string Style, string? Label, RenderFragment<Node>? Template)
+    {
+        public bool Equals(NodeSlot other) =>
+            ReferenceEquals(Node, other.Node) && Classes == other.Classes && Style == other.Style && Label == other.Label
+            && Equals(Template, other.Template);
+
+        public override int GetHashCode() => Node.Id.GetHashCode();
+    }
+
+    /// <summary>
+    ///     The rendered nodes by block: a block is only given to Blazor again when one of its nodes changed, so that moving one node of a
+    ///     large graph does not have the framework compare the thousands of others (parameters, keys) at each step.
+    /// </summary>
+    private sealed class NodeBlock(int index)
+    {
+        public int Index { get; } = index;
+        public int Version { get; set; }
+        public List<NodeSlot> Items { get; } = [];
+    }
+
+    private readonly List<NodeBlock> _nodeBlocks = [];
+    private readonly List<int> _renderIndex = []; // position in Nodes of each entry of _renderNodes
+    private int _nodeBlockVersion;
+    private int _slotFlags = -1;
+
+    /// <summary>Settings read by the markup of a node that is not part of its slot: when one changes, every block is redone.</summary>
+    private int NodeFlags() =>
+        (NodesFocusable && !DisableKeyboardA11y ? 1 : 0)
+        | (OnNodeContextMenu.HasDelegate || OnSelectionContextMenu.HasDelegate ? 2 : 0)
+        | (OnNodeMouseEnter.HasDelegate || PaneHoverWanted ? 4 : 0)
+        | (OnNodeMouseLeave.HasDelegate || PaneHoverWanted ? 8 : 0)
+        | (OnNodeMouseMove.HasDelegate ? 16 : 0);
+
+    private void UpdateNodeBlocks()
+    {
+        var flags = NodeFlags();
+        var all = flags != _slotFlags;
+        _slotFlags = flags;
+        var blockCount = (Nodes.Count + NodeBlockSize - 1) / NodeBlockSize;
+        while (_nodeBlocks.Count < blockCount) _nodeBlocks.Add(new NodeBlock(_nodeBlocks.Count));
+        if (_nodeBlocks.Count > blockCount) _nodeBlocks.RemoveRange(blockCount, _nodeBlocks.Count - blockCount);
+
+        var position = 0;
+        for (var b = 0; b < blockCount; b++)
+        {
+            var block = _nodeBlocks[b];
+            var changed = all;
+            var slot = 0;
+            while (position < _renderNodes.Count && _renderIndex[position] / NodeBlockSize == b)
+            {
+                var n = _renderNodes[position++];
+                var next = new NodeSlot(n, NodeClasses(n), NodeStyle(n), NodeLabel(n), TemplateFor(n));
+                if (slot >= block.Items.Count)
+                {
+                    block.Items.Add(next);
+                    changed = true;
+                }
+                else if (!block.Items[slot].Equals(next))
+                {
+                    block.Items[slot] = next;
+                    changed = true;
+                }
+
+                slot++;
+            }
+
+            if (block.Items.Count > slot)
+            {
+                block.Items.RemoveRange(slot, block.Items.Count - slot);
+                changed = true;
+            }
+
+            if (changed) block.Version = ++_nodeBlockVersion;
+        }
+    }
+
+    private sealed class EdgeBlock(int index)
+    {
+        public int Index { get; } = index;
+        public int Version { get; set; }
+        public List<EdgeView> Items { get; } = [];
+    }
+
+    private readonly List<EdgeBlock> _edgeBlocks = [];
+    private int _edgeBlockVersion;
+
+    /// <summary>The same for the edges, by position in the list of those drawn: an unchanged edge keeps its <see cref="EdgeView" />.</summary>
+    private void UpdateEdgeBlocks(List<EdgeView> views)
+    {
+        var blockCount = (views.Count + NodeBlockSize - 1) / NodeBlockSize;
+        while (_edgeBlocks.Count < blockCount) _edgeBlocks.Add(new EdgeBlock(_edgeBlocks.Count));
+        if (_edgeBlocks.Count > blockCount) _edgeBlocks.RemoveRange(blockCount, _edgeBlocks.Count - blockCount);
+        for (var b = 0; b < blockCount; b++)
+        {
+            var block = _edgeBlocks[b];
+            var start = b * NodeBlockSize;
+            var length = Math.Min(NodeBlockSize, views.Count - start);
+            var changed = block.Items.Count != length;
+            for (var k = 0; k < length && !changed; k++)
+                changed = !ReferenceEquals(block.Items[k], views[start + k]);
+            if (!changed) continue;
+            block.Items.Clear();
+            for (var k = 0; k < length; k++) block.Items.Add(views[start + k]);
+            block.Version = ++_edgeBlockVersion;
+        }
+    }
+
+    /// <summary>A node element was just created: if its size was being observed, it was on an element that is gone.</summary>
+    internal void NodeHostCreated(string id)
+    {
+        if (_module != null && _observed.Contains(id)) _ = _module.InvokeVoidAsync("observeNode", _root, id).AsTask();
+    }
+}

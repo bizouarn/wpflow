@@ -508,23 +508,34 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private List<Node> PrepareRender()
     {
         _renderNodes.Clear();
+        _renderIndex.Clear();
         (_renderedIds, _previousRenderedIds) = (_previousRenderedIds, _renderedIds);
         _renderedIds.Clear();
-        if (WaitsForViewSize) return _renderNodes;
+        if (WaitsForViewSize)
+        {
+            UpdateNodeBlocks();
+            return _renderNodes;
+        }
+
         var view = VisibleRect();
         (Rect, Rect)? zones = Virtualizes ? Virtualization.Zones(view, Viewport.Zoom) : null;
         // What is drawn here is up to date for this view. Without virtualization there is nothing to compare with: the
         // first check after it starts looks at everything.
         _checkedView = Virtualizes ? (view, Viewport.Zoom) : null;
-        foreach (var n in Nodes)
+        for (var i = 0; i < Nodes.Count; i++)
+        {
+            var n = Nodes[i];
             // While retaining (see FlowView.Layer), what was drawn stays: zooming back out does not create it again.
             if (!n.Hidden && (zones is not { } z || NodePresence(n, z) == VirtualizationRule.Presence.Shown
                               || (_retaining && _previousRenderedIds.Contains(n.Id))))
             {
                 _renderNodes.Add(n);
+                _renderIndex.Add(i);
                 _renderedIds.Add(n.Id);
             }
+        }
 
+        UpdateNodeBlocks();
         return _renderNodes;
     }
 
@@ -757,16 +768,27 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private string? MarkerRef(EdgeMarker kind, string? key, EdgeMarkerOptions? options, Edge e) =>
         SpecOf(kind, key, options, e)?.Ref;
 
-    private IEnumerable<MarkerSpec> MarkerDefs()
+    // The markers in use depend on the edges and the default color only: walking all the edges at every step of a drag, which
+    // moves nodes, would find the same ones. An edge modified in place is reported by NoteEdgesChanged.
+    private readonly List<MarkerSpec> _markerDefs = [];
+    private IReadOnlyList<Edge>? _markerDefsFor;
+    private string? _markerDefsColor;
+
+    private List<MarkerSpec> MarkerDefs()
     {
+        if (ReferenceEquals(_markerDefsFor, Edges) && _markerDefsColor == DefaultMarkerColor) return _markerDefs;
+        _markerDefs.Clear();
         var seen = new HashSet<string>();
         foreach (var e in Edges)
         {
             if (SpecOf(e.MarkerStart, e.MarkerStartKey, e.MarkerStartOptions, e) is { } start && seen.Add(start.Id))
-                yield return start;
+                _markerDefs.Add(start);
             if (SpecOf(e.MarkerEnd, e.MarkerEndKey, e.MarkerEndOptions, e) is { } end && seen.Add(end.Id))
-                yield return end;
+                _markerDefs.Add(end);
         }
+
+        (_markerDefsFor, _markerDefsColor) = (Edges, DefaultMarkerColor);
+        return _markerDefs;
     }
 
     private static string EdgeStyle(Edge e)
