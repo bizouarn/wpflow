@@ -364,6 +364,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     private CancellationTokenSource? _wheelCts;
     private bool _wheeling;
+    private bool _wheelZooming; // the last wheel step was a zoom: what is displayed is only brought up to date once it stops
 
     [JSInvokable]
     public Task OnWheel(double clientX, double clientY, double deltaX, double deltaY, bool ctrl, bool shift, bool meta, int deltaMode)
@@ -378,7 +379,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             switch (wheel.Kind)
             {
                 case WheelKind.Zoom:
-                    await WheelMove(ViewportMath.ZoomAt(Viewport, Rel(clientX, clientY), Viewport.Zoom * wheel.ZoomFactor, MinZoom, MaxZoom));
+                    await WheelMove(ViewportMath.ZoomAt(Viewport, Rel(clientX, clientY), Viewport.Zoom * wheel.ZoomFactor, MinZoom, MaxZoom), zoom: true);
                     break;
                 case WheelKind.Pan:
                     await WheelMove(ViewportMath.PanBy(Viewport, wheel.PanX, wheel.PanY));
@@ -386,8 +387,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             }
         });
 
-    private async Task WheelMove(Viewport v)
+    private async Task WheelMove(Viewport v, bool zoom = false)
     {
+        _wheelZooming = zoom;
         if (!_wheeling)
         {
             _wheeling = true;
@@ -403,7 +405,10 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             await InvokeAsync(async () =>
             {
                 _wheeling = false;
+                var zoomed = _wheelZooming;
+                _wheelZooming = false;
                 await NotifyKeepingLayer(() => OnMoveEnd.InvokeAsync(Viewport));
+                if (zoomed && Virtualizes && VisibleSetOutdated()) StateHasChanged(); // the nodes that came into the view
             });
         }, TaskScheduler.Default);
     }

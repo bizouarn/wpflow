@@ -61,9 +61,12 @@ public partial class FlowView
         return true;
     }
 
-    /// <summary>Decides, once per render, whether the layer is redone.</summary>
+    /// <summary>
+    ///     Decides, once per render, whether the layer is redone. While the wheel zooms, it is not for what comes into the view: creating
+    ///     those nodes at each step costs far more than the steps are apart, so they are created once the zoom stops.
+    /// </summary>
     private bool KeepsLayer() =>
-        !_forceLayer && (_keepsNextRender || _keepingCallbacks > 0) && !(OnlyRenderVisibleElements && VisibleSetOutdated());
+        !_forceLayer && (_keepsNextRender || _keepingCallbacks > 0) && !(OnlyRenderVisibleElements && !_wheelZooming && VisibleSetOutdated());
 
     /// <summary>The part of the flow that the view shows.</summary>
     private Rect VisibleRect() => ViewportMath.GetVisibleRect(Viewport, _width, _height);

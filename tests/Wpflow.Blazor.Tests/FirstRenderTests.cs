@@ -47,3 +47,32 @@ public sealed class FirstRenderTests : FlowViewTestContext
         Assert.Equal(new Viewport(0, 0, 1), cut.Instance.Viewport); // nothing to fit before the nodes are measured
     }
 }
+
+/// <summary>While the wheel zooms, the nodes that come into the view are created once the zoom stops, not at each step.</summary>
+public sealed class WheelZoomTests : FlowViewTestContext
+{
+    [Fact]
+    public async Task The_nodes_that_come_into_the_view_are_created_once_the_wheel_stops()
+    {
+        var nodes = Enumerable.Range(0, 144)
+            .Select(i => new Node($"n{i}", new XYPosition(i % 12 * 300, i / 12 * 200), InitialWidth: 100, InitialHeight: 40)).ToList();
+        var cut = Render<FlowView>(b =>
+        {
+            b.Add(f => f.Nodes, nodes);
+            b.Add(f => f.OnlyRenderVisibleElements, true);
+            b.Add(f => f.FitViewOnInit, false);
+            b.Add(f => f.MinZoom, 0.05);
+        });
+        await cut.InvokeAsync(() => cut.Instance.OnRootRect(0, 0, 800, 600));
+        var before = cut.FindAll(".wf-node").Count;
+        Assert.InRange(before, 1, 143);
+
+        for (var i = 0; i < 40 && cut.Instance.Viewport.Zoom >= 0.5; i++)
+            await cut.InvokeAsync(() => cut.Instance.OnWheel(400, 300, 0, 400, false, false, false, 0)); // zooms out
+
+        Assert.True(cut.Instance.Viewport.Zoom < 0.5);
+        Assert.Equal(before, cut.FindAll(".wf-node").Count); // still the same nodes: only the transform moved
+
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll(".wf-node").Count > before), TimeSpan.FromSeconds(3));
+    }
+}
