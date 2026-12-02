@@ -54,6 +54,7 @@ public partial class FlowView
     {
         if (TranslateExtent is { } extent && _width > 0) v = ViewportMath.ClampToExtent(v, _width, _height, extent);
         Viewport = v;
+        _retaining = _wheelZooming;
         await NotifyKeepingLayer(() => ViewportChanged.InvokeAsync(v));
         await NotifyKeepingLayer(() => OnMove.InvokeAsync(v));
         // Here and not after the render: the parent would redraw there later, without the view knowing why.

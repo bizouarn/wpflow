@@ -25,7 +25,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private Dictionary<string, int> _depth = new();
     private IReadOnlyList<Node>? _indexedNodes;
     private readonly List<Node> _renderNodes = [];
-    private readonly HashSet<string> _renderedIds = [];
+    private HashSet<string> _renderedIds = [];
+    private HashSet<string> _previousRenderedIds = [];
+    private readonly HashSet<string> _previousEdgeIds = [];
     private readonly List<string> _staleKeys = [];
     private readonly HashSet<string> _edgeIdSet = [];
 
@@ -496,6 +498,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private List<Node> PrepareRender()
     {
         _renderNodes.Clear();
+        (_renderedIds, _previousRenderedIds) = (_previousRenderedIds, _renderedIds);
         _renderedIds.Clear();
         if (WaitsForViewSize) return _renderNodes;
         var view = VisibleRect();
@@ -504,7 +507,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         // first check after it starts looks at everything.
         _checkedView = Virtualizes ? (view, Viewport.Zoom) : null;
         foreach (var n in Nodes)
-            if (!n.Hidden && (zones is not { } z || NodePresence(n, z) == VirtualizationRule.Presence.Shown))
+            // While retaining (see FlowView.Layer), what was drawn stays: zooming back out does not create it again.
+            if (!n.Hidden && (zones is not { } z || NodePresence(n, z) == VirtualizationRule.Presence.Shown
+                              || (_retaining && _previousRenderedIds.Contains(n.Id))))
             {
                 _renderNodes.Add(n);
                 _renderedIds.Add(n.Id);
@@ -597,15 +602,17 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         var visible = VisibleRect();
         (Rect, Rect)? zones = Virtualizes ? Virtualization.Zones(visible, Viewport.Zoom) : null;
         _unresolvedEdges.Clear();
+        _previousEdgeIds.Clear();
+        if (_retaining) _previousEdgeIds.UnionWith(_edgeContexts.Keys);
         _edgeContexts.Clear();
         var settings = EdgeSettings();
         if (!settings.Equals(_edgeSettings)) _edgeCache.Clear();
         _edgeSettings = settings;
         // An edge off the view is not looked at again while nothing it depends on has changed (see FlowView.EdgeCulling). A mask
         // that was kept means that no edge needed sorting: the list is the same and so are its settings.
-        var reuse = CanSkipCulled(visible);
+        var reuse = !_retaining && CanSkipCulled(visible);
         var needsSort = !reuse && EdgesNeedSort();
-        var tracked = zones != null && !needsSort; // the mask is by index in Edges, which sorting would change
+        var tracked = zones != null && !needsSort && !_retaining; // the mask is by index in Edges, which sorting would change
         BeginCullingPass(reuse, tracked);
         IReadOnlyList<Edge> ordered = needsSort ? Edges.OrderBy(e => EdgeZOrder.Compute(e, ElevateEdgesOnSelect)).ToList() : Edges;
         for (var i = 0; i < ordered.Count; i++)
@@ -617,7 +624,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             // First, because it costs much less than resolving the ends: on a large graph, almost every edge is off the view.
             // A node never measured has an assumed size, as in WPF: otherwise the edges of absent nodes would all stay.
             if (zones is { } z && _absNodes.ContainsKey(e.Source) && _absNodes.ContainsKey(e.Target)
-                && EdgePresence(e, z) != VirtualizationRule.Presence.Shown)
+                && EdgePresence(e, z) != VirtualizationRule.Presence.Shown && !(_retaining && _previousEdgeIds.Contains(e.Id)))
             {
                 if (tracked && !reuse) _culled[i] = true;
                 continue;

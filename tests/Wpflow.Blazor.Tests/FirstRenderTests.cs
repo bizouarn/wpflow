@@ -75,4 +75,43 @@ public sealed class WheelZoomTests : FlowViewTestContext
 
         cut.WaitForAssertion(() => Assert.True(cut.FindAll(".wf-node").Count > before), TimeSpan.FromSeconds(3));
     }
+
+    [Fact]
+    public async Task Zooming_back_in_keeps_what_was_drawn_until_something_else_moves_or_changes()
+    {
+        var nodes = Enumerable.Range(0, 144)
+            .Select(i => new Node($"n{i}", new XYPosition(i % 12 * 300, i / 12 * 200), InitialWidth: 100, InitialHeight: 40)).ToList();
+        var edges = Enumerable.Range(1, 143).Where(i => i % 12 != 0).Select(i => new Edge($"e{i}", $"n{i - 1}", $"n{i}")).ToList();
+        var cut = Render<FlowView>(b =>
+        {
+            b.Add(f => f.Nodes, nodes);
+            b.Add(f => f.Edges, edges);
+            b.Add(f => f.OnlyRenderVisibleElements, true);
+            b.Add(f => f.FitViewOnInit, false);
+            b.Add(f => f.MinZoom, 0.05);
+        });
+        await cut.InvokeAsync(() => cut.Instance.OnRootRect(0, 0, 800, 600));
+        var near = cut.FindAll(".wf-node").Count;
+
+        async Task Wheel(double deltaY, Func<bool> stop)
+        {
+            for (var i = 0; i < 60 && !stop(); i++)
+                await cut.InvokeAsync(() => cut.Instance.OnWheel(400, 300, 0, deltaY, false, false, false, 0));
+        }
+
+        await Wheel(400, () => cut.Instance.Viewport.Zoom < 0.2); // out
+        cut.WaitForAssertion(() => Assert.True(cut.FindAll(".wf-node").Count > near), TimeSpan.FromSeconds(3));
+        var everything = cut.FindAll(".wf-node").Count;
+        var edgesDrawn = cut.FindAll(".wf-edge").Count;
+
+        await Wheel(-400, () => cut.Instance.Viewport.Zoom > 1); // and back in
+        await Task.Delay(400);
+        cut.Render();
+        Assert.Equal(everything, cut.FindAll(".wf-node").Count);
+        Assert.Equal(edgesDrawn, cut.FindAll(".wf-edge").Count);
+
+        // A pan is not a zoom: what is far from the view goes.
+        await cut.InvokeAsync(() => cut.Instance.SetViewport(cut.Instance.Viewport with { X = cut.Instance.Viewport.X - 300 }));
+        Assert.True(cut.FindAll(".wf-node").Count < everything);
+    }
 }

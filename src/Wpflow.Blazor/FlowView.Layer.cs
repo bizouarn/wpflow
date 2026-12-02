@@ -65,7 +65,19 @@ public partial class FlowView
     ///     Decides, once per render, whether the layer is redone. While the wheel zooms, it is not for what comes into the view: creating
     ///     those nodes at each step costs far more than the steps are apart, so they are created once the zoom stops.
     /// </summary>
-    private bool KeepsLayer() =>
+    private bool KeepsLayer()
+    {
+        if (_forceLayer) _retaining = false; // the nodes or the edges changed: what was kept only for the zoom goes
+        return KeepsLayerCore();
+    }
+
+    /// <summary>
+    ///     After a zoom with the wheel, what was drawn stays (until something else changes the layer): zooming back out does not
+    ///     create it again, and zooming in does not remove it. Removing or creating thousands of elements takes seconds.
+    /// </summary>
+    private bool _retaining;
+
+    private bool KeepsLayerCore() =>
         !_forceLayer && (_keepsNextRender || _keepingCallbacks > 0) && !(OnlyRenderVisibleElements && !_wheelZooming && VisibleSetOutdated());
 
     /// <summary>The part of the flow that the view shows.</summary>
@@ -79,6 +91,10 @@ public partial class FlowView
 
     private VirtualizationRule.Presence EdgePresence(Edge e, (Rect Show, Rect Keep) zones) =>
         VirtualizationRule.OfEdge(ViewRect(e.Source), ViewRect(e.Target), zones.Show, zones.Keep);
+
+    /// <summary>While retaining, an element that is drawn is not removed for leaving the zone.</summary>
+    private VirtualizationRule.Presence Retained(bool drawn, VirtualizationRule.Presence presence) =>
+        _retaining && drawn && presence == VirtualizationRule.Presence.Absent ? VirtualizationRule.Presence.Kept : presence;
 
     // The last view for which everything to display was known to be drawn (virtualization).
     private (Rect View, double Zoom)? _checkedView;
@@ -96,13 +112,17 @@ public partial class FlowView
             return false;
         var zones = Virtualization.Zones(view, Viewport.Zoom);
         foreach (var n in Nodes)
-            if (!n.Hidden && VirtualizationRule.IsOutdated(_renderedIds.Contains(n.Id), NodePresence(n, zones)))
-                return true;
+        {
+            if (n.Hidden) continue;
+            var drawn = _renderedIds.Contains(n.Id);
+            if (VirtualizationRule.IsOutdated(drawn, Retained(drawn, NodePresence(n, zones)))) return true;
+        }
 
         foreach (var e in Edges)
         {
             if (e.Hidden || _unresolvedEdges.Contains(e.Id) || !_absNodes.ContainsKey(e.Source) || !_absNodes.ContainsKey(e.Target)) continue;
-            if (VirtualizationRule.IsOutdated(_edgeContexts.ContainsKey(e.Id), EdgePresence(e, zones))) return true;
+            var shown = _edgeContexts.ContainsKey(e.Id);
+            if (VirtualizationRule.IsOutdated(shown, Retained(shown, EdgePresence(e, zones)))) return true;
         }
 
         _checkedView = (view, Viewport.Zoom);
