@@ -16,7 +16,17 @@ public static class EdgePaths
     public static EdgePath Straight(XYPosition source, XYPosition target)
     {
         var (cx, cy, ox, oy) = EdgeCenter(source, target);
-        return new EdgePath($"M {F(source.X)},{F(source.Y)}L {F(target.X)},{F(target.Y)}", cx, cy, ox, oy);
+        var writer = new PathWriter(stackalloc char[PathWriter.StackSize]);
+        writer.Append("M ");
+        writer.AppendNumber(source.X);
+        writer.Append(',');
+        writer.AppendNumber(source.Y);
+        writer.Append('L');
+        writer.Append(' ');
+        writer.AppendNumber(target.X);
+        writer.Append(',');
+        writer.AppendNumber(target.Y);
+        return new EdgePath(writer.Finish(), cx, cy, ox, oy);
     }
 
     public static (double X, double Y, double OffsetX, double OffsetY) EdgeCenter(XYPosition source, XYPosition target)
@@ -42,6 +52,28 @@ public static class EdgePaths
         _ => throw new ArgumentOutOfRangeException(nameof(pos))
     };
 
+    private static string BezierPath(XYPosition source, XYPosition sourceControl, XYPosition targetControl, XYPosition target)
+    {
+        var writer = new PathWriter(stackalloc char[PathWriter.StackSize]);
+        writer.Append('M');
+        writer.AppendNumber(source.X);
+        writer.Append(',');
+        writer.AppendNumber(source.Y);
+        writer.Append(" C");
+        writer.AppendNumber(sourceControl.X);
+        writer.Append(',');
+        writer.AppendNumber(sourceControl.Y);
+        writer.Append(' ');
+        writer.AppendNumber(targetControl.X);
+        writer.Append(',');
+        writer.AppendNumber(targetControl.Y);
+        writer.Append(' ');
+        writer.AppendNumber(target.X);
+        writer.Append(',');
+        writer.AppendNumber(target.Y);
+        return writer.Finish();
+    }
+
     public static EdgePath Bezier(XYPosition source, Position sourcePosition, XYPosition target, Position targetPosition,
         double curvature = 0.25)
     {
@@ -52,7 +84,7 @@ public static class EdgePaths
         var cx = source.X * 0.125 + sc.X * 0.375 + tc.X * 0.375 + target.X * 0.125;
         var cy = source.Y * 0.125 + sc.Y * 0.375 + tc.Y * 0.375 + target.Y * 0.125;
 
-        var path = $"M{F(source.X)},{F(source.Y)} C{F(sc.X)},{F(sc.Y)} {F(tc.X)},{F(tc.Y)} {F(target.X)},{F(target.Y)}";
+        var path = BezierPath(source, sc, tc, target);
         return new EdgePath(path, cx, cy, Math.Abs(cx - source.X), Math.Abs(cy - source.Y));
     }
 
@@ -66,7 +98,7 @@ public static class EdgePaths
         var tc = Ctrl(targetPosition, target, source);
         var cx = source.X * 0.125 + sc.X * 0.375 + tc.X * 0.375 + target.X * 0.125;
         var cy = source.Y * 0.125 + sc.Y * 0.375 + tc.Y * 0.375 + target.Y * 0.125;
-        var path = $"M{F(source.X)},{F(source.Y)} C{F(sc.X)},{F(sc.Y)} {F(tc.X)},{F(tc.Y)} {F(target.X)},{F(target.Y)}";
+        var path = BezierPath(source, sc, tc, target);
         return new EdgePath(path, cx, cy, Math.Abs(cx - source.X), Math.Abs(cy - source.Y));
     }
 
@@ -98,11 +130,6 @@ public static class EdgePaths
         return Math.Sqrt(dx * dx + dy * dy);
     }
 
-    private static void AddPoint(List<XYPosition> path, XYPosition point)
-    {
-        if (path.Count >= 2 && IsBetween(path[^2], path[^1], point)) path.RemoveAt(path.Count - 1);
-        path.Add(point);
-    }
 
     /// <summary>
     ///     Points of the "step" path (port of xyflow's <c>getPoints</c>, recent version: <c>stepPosition</c>,
@@ -111,6 +138,15 @@ public static class EdgePaths
     public static (List<XYPosition> Points, double CenterX, double CenterY, double OffsetX, double OffsetY) StepPoints(
         XYPosition source, Position sourcePosition, XYPosition target, Position targetPosition, double offset = 20,
         double stepPosition = 0.5, double? centerX = null, double? centerY = null)
+    {
+        var (points, cx, cy, ox, oy) = StepPointsCore(source, sourcePosition, target, targetPosition, offset, stepPosition, centerX, centerY);
+        return (points.ToList(), cx, cy, ox, oy);
+    }
+
+    // The same, without allocating the points: the paths are computed in batches (every edge that moved, at each step of a gesture).
+    private static (StepBuffer Points, double CenterX, double CenterY, double OffsetX, double OffsetY) StepPointsCore(
+        XYPosition source, Position sourcePosition, XYPosition target, Position targetPosition, double offset,
+        double stepPosition, double? centerX, double? centerY)
     {
         var sourceDir = Dir(sourcePosition);
         var targetDir = Dir(targetPosition);
@@ -125,7 +161,7 @@ public static class EdgePaths
         double cx, cy;
         var sourceGapOffset = XYPosition.Zero;
         var targetGapOffset = XYPosition.Zero;
-        var path = new List<XYPosition>(6);
+        var path = new StepBuffer();
 
         if (Get(sourceDir, onX) * Get(targetDir, onX) == -1)
         {
@@ -145,12 +181,12 @@ public static class EdgePaths
             var mid1 = vertical ? new XYPosition(cx, sourceGapped.Y) : new XYPosition(sourceGapped.X, cy);
             var mid2 = vertical ? new XYPosition(cx, targetGapped.Y) : new XYPosition(targetGapped.X, cy);
 
-            AddPoint(path, source);
-            AddPoint(path, sourceGapped);
-            AddPoint(path, mid1);
-            AddPoint(path, mid2);
-            AddPoint(path, targetGapped);
-            AddPoint(path, target);
+            path.Add(source);
+            path.Add(sourceGapped);
+            path.Add(mid1);
+            path.Add(mid2);
+            path.Add(targetGapped);
+            path.Add(target);
         }
         else
         {
@@ -204,35 +240,17 @@ public static class EdgePaths
                 cy = (sourceGapPoint.Y + targetGapPoint.Y) / 2;
             }
 
-            AddPoint(path, source);
-            AddPoint(path, sourceGapPoint);
-            AddPoint(path, mid);
-            AddPoint(path, targetGapPoint);
-            AddPoint(path, target);
+            path.Add(source);
+            path.Add(sourceGapPoint);
+            path.Add(mid);
+            path.Add(targetGapPoint);
+            path.Add(target);
         }
 
         return (path, cx, cy, defaultOx, defaultOy);
     }
 
-    // Is b on the straight segment a -> c (b == c included)?
-    private static bool IsBetween(XYPosition a, XYPosition b, XYPosition c) =>
-        (a.X == b.X && b.X == c.X && (b.Y - a.Y) * (c.Y - b.Y) >= 0) ||
-        (a.Y == b.Y && b.Y == c.Y && (b.X - a.X) * (c.X - b.X) >= 0);
-
-    private static void AppendNumber(StringBuilder sb, double v)
-    {
-#if NET8_0_OR_GREATER
-        Span<char> buffer = stackalloc char[32];
-        if (v.TryFormat(buffer, out var written, "0.####", CultureInfo.InvariantCulture))
-        {
-            sb.Append(buffer[..written]);
-            return;
-        }
-#endif
-        sb.Append(v.ToString("0.####", CultureInfo.InvariantCulture));
-    }
-
-    private static void AppendBend(StringBuilder sb, XYPosition a, XYPosition b, XYPosition c, double size)
+    private static void AppendBend(ref PathWriter sb, XYPosition a, XYPosition b, XYPosition c, double size)
     {
         var bendSize = Math.Min(Math.Min(Dist(a, b) / 2, Dist(b, c) / 2), size);
         var (x, y) = (b.X, b.Y);
@@ -241,9 +259,9 @@ public static class EdgePaths
         if ((a.X == x && x == c.X) || (a.Y == y && y == c.Y))
         {
             sb.Append('L');
-            AppendNumber(sb, x);
+            sb.AppendNumber(x);
             sb.Append(' ');
-            AppendNumber(sb, y);
+            sb.AppendNumber(y);
             return;
         }
 
@@ -252,34 +270,34 @@ public static class EdgePaths
             var xDir = a.X < c.X ? -1 : 1;
             var yDir = a.Y < c.Y ? 1 : -1;
             sb.Append("L ");
-            AppendNumber(sb, x + bendSize * xDir);
+            sb.AppendNumber(x + bendSize * xDir);
             sb.Append(',');
-            AppendNumber(sb, y);
+            sb.AppendNumber(y);
             sb.Append("Q ");
-            AppendNumber(sb, x);
+            sb.AppendNumber(x);
             sb.Append(',');
-            AppendNumber(sb, y);
+            sb.AppendNumber(y);
             sb.Append(' ');
-            AppendNumber(sb, x);
+            sb.AppendNumber(x);
             sb.Append(',');
-            AppendNumber(sb, y + bendSize * yDir);
+            sb.AppendNumber(y + bendSize * yDir);
             return;
         }
 
         var xd = a.X < c.X ? 1 : -1;
         var yd = a.Y < c.Y ? -1 : 1;
         sb.Append("L ");
-        AppendNumber(sb, x);
+        sb.AppendNumber(x);
         sb.Append(',');
-        AppendNumber(sb, y + bendSize * yd);
+        sb.AppendNumber(y + bendSize * yd);
         sb.Append("Q ");
-        AppendNumber(sb, x);
+        sb.AppendNumber(x);
         sb.Append(',');
-        AppendNumber(sb, y);
+        sb.AppendNumber(y);
         sb.Append(' ');
-        AppendNumber(sb, x + bendSize * xd);
+        sb.AppendNumber(x + bendSize * xd);
         sb.Append(',');
-        AppendNumber(sb, y);
+        sb.AppendNumber(y);
     }
 
     /// <summary>Right-angled path; <paramref name="borderRadius" /> = 0 gives the "step" edge type.</summary>
@@ -288,21 +306,21 @@ public static class EdgePaths
         double? centerX = null, double? centerY = null)
     {
         var (points, cx, cy, ox, oy) =
-            StepPoints(source, sourcePosition, target, targetPosition, offset, stepPosition, centerX, centerY);
+            StepPointsCore(source, sourcePosition, target, targetPosition, offset, stepPosition, centerX, centerY);
 
-        var sb = new StringBuilder(64);
+        var sb = new PathWriter(stackalloc char[PathWriter.StackSize]);
         sb.Append('M');
-        AppendNumber(sb, points[0].X);
+        sb.AppendNumber(points[0].X);
         sb.Append(' ');
-        AppendNumber(sb, points[0].Y);
+        sb.AppendNumber(points[0].Y);
         for (var i = 1; i < points.Count - 1; i++)
-            AppendBend(sb, points[i - 1], points[i], points[i + 1], borderRadius);
+            AppendBend(ref sb, points[i - 1], points[i], points[i + 1], borderRadius);
         sb.Append('L');
-        AppendNumber(sb, points[^1].X);
+        sb.AppendNumber(points.Last.X);
         sb.Append(' ');
-        AppendNumber(sb, points[^1].Y);
+        sb.AppendNumber(points.Last.Y);
 
-        return new EdgePath(sb.ToString(), cx, cy, ox, oy);
+        return new EdgePath(sb.Finish(), cx, cy, ox, oy);
     }
 
     public static EdgePath Step(XYPosition source, Position sourcePosition, XYPosition target, Position targetPosition,

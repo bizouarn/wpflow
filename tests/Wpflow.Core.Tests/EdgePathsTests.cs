@@ -101,4 +101,49 @@ public class EdgePathsTests
         Assert.Equal(new XYPosition(100, 0), points[1]);
         Assert.Equal(3, points.Count);
     }
+
+    [Fact]
+    public void PathWriter_grows_past_its_stack_buffer_and_formats_like_a_string()
+    {
+        // A path longer than the stack buffer moves to a pooled array without losing a character.
+        var writer = new PathWriter(stackalloc char[8]);
+        var expected = new System.Text.StringBuilder();
+        for (var i = 0; i < 500; i++)
+        {
+            var value = i * 1.23456789 - 7.5;
+            writer.Append(i % 2 == 0 ? 'L' : ' ');
+            writer.AppendNumber(value);
+            expected.Append(i % 2 == 0 ? 'L' : ' ').Append(value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture));
+        }
+
+        Assert.Equal(expected.ToString(), writer.Finish());
+    }
+
+    [Fact]
+    public void StepBuffer_drops_aligned_points_and_keeps_six_at_most()
+    {
+        var buffer = new StepBuffer();
+        buffer.Add(new XYPosition(0, 0));
+        buffer.Add(new XYPosition(10, 0));
+        buffer.Add(new XYPosition(20, 0)); // aligned with the two before: the middle one goes
+        Assert.Equal(2, buffer.Count);
+        Assert.Equal(new XYPosition(20, 0), buffer.Last);
+        buffer.Add(new XYPosition(20, 10));
+        buffer.Add(new XYPosition(30, 10));
+        buffer.Add(new XYPosition(30, 20));
+        buffer.Add(new XYPosition(40, 20));
+        Assert.Equal(StepBuffer.Capacity, buffer.Count);
+        Assert.Equal([new XYPosition(0, 0), new XYPosition(20, 0), new XYPosition(20, 10), new XYPosition(30, 10), new XYPosition(30, 20),
+            new XYPosition(40, 20)], buffer.ToList());
+    }
+
+    [Fact]
+    public void SmoothStep_with_large_coordinates_keeps_its_two_ends()
+    {
+        // Long numbers on both ends: the start and the end of the path are the ones given.
+        var path = EdgePaths.SmoothStep(new XYPosition(-123456.789, -98765.4321), Position.Right,
+            new XYPosition(-123456.789 - 50000.1234, 98765.4321), Position.Right, 12.3456, 33.3333, 0.37).Path;
+        Assert.StartsWith("M-123456.789 -98765.4321", path);
+        Assert.EndsWith("L-173456.9124 98765.4321", path);
+    }
 }
