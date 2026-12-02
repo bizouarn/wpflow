@@ -890,7 +890,7 @@ public partial class FlowView : ContentControl
         if (EdgeEndpoints.Resolve(edge, NodeLookup, HandleLookup, Position.Right, Position.Left) is { } e)
             return (e.Source, e.SourcePosition, e.Target, e.TargetPosition);
         if (Nodes.Count > 0 && EdgeEndpoints.MissingNode(edge, NodeLookup) is { } missing)
-            ReportError("node:" + edge.Id, "edge-node-missing", $"Edge {edge.Id} : node {missing} introuvable.");
+            ReportError("node:" + edge.Id, "edge-node-missing", $"Edge {edge.Id}: node {missing} not found.");
         return null;
     }
 

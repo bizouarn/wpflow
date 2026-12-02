@@ -606,7 +606,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             if (EdgeEndpoints.Resolve(e, _absoluteLookup, _handleLookup, Position.Bottom, Position.Top) is not { } ends)
             {
                 if (EdgeEndpoints.MissingNode(e, _rawLookup) is { } missing)
-                    ReportError("error008", $"Edge {e.Id} : node {missing} introuvable.");
+                    ReportError("error008", $"Edge {e.Id}: node {missing} not found.");
                 _unresolvedEdges.Add(e.Id);
                 continue;
             }
