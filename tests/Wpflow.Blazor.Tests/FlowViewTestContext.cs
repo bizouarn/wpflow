@@ -24,7 +24,7 @@ public abstract class FlowViewTestContext : BunitContext
     /// <summary>The rendered view and the state its parent receives through <c>@bind-Nodes</c> / <c>@bind-Edges</c>.</summary>
     protected sealed class Harness
     {
-        public IRenderedComponent<FlowView> Cut = default!;
+        public IRenderedComponent<FlowView> Cut = null!;
         public IReadOnlyList<Node> Nodes = [];
         public IReadOnlyList<Edge> Edges = [];
         public List<IReadOnlyList<NodeChange>> NodeChanges = [];

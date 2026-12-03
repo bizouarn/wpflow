@@ -407,7 +407,7 @@ public sealed class FlowViewTests : FlowViewTestContext
     [Fact]
     public async Task IsValidConnectionAsync_is_canceled_when_the_wire_leaves_the_handle()
     {
-        CancellationToken seen = default;
+        CancellationToken seen = CancellationToken.None;
         var h = Render(edges: [], configure: p => p.Add(f => f.IsValidConnectionAsync, (Connection _, CancellationToken ct) =>
         {
             seen = ct;

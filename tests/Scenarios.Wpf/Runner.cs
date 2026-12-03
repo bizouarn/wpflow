@@ -557,7 +557,6 @@ internal static class Runner
         await Task.Delay(500);
         var position = Position("audit");
         var viewport = F.Viewport;
-        bool Still() => Position("audit") == position && F.Viewport == viewport;
 
         var button = Tagged<Button>("audit", "w-button");
         await Click(Center(button));
@@ -617,6 +616,9 @@ internal static class Runner
         await Task.Delay(400);
         Check("DataGrid: selection and wheel kept", grid.SelectedIndex >= 0 && gridScroll.VerticalOffset > 0 && Still(),
             $"index {grid.SelectedIndex}, scroll {gridScroll.VerticalOffset}");
+        return;
+
+        bool Still() => Position("audit") == position && F.Viewport == viewport;
     }
 
     private static async Task DragFromPalette()

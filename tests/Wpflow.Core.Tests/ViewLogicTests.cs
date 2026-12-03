@@ -26,13 +26,15 @@ public class ViewLogicTests
     public void The_connection_line_follows_its_type()
     {
         var (a, b) = (new XYPosition(0, 0), new XYPosition(200, 120));
-        string Line(ConnectionLineType type) => ViewLogic.ConnectionLine(type, a, Position.Right, b, Position.Left).Path;
 
         Assert.Equal(EdgePaths.Straight(a, b).Path, Line(ConnectionLineType.Straight));
         Assert.Equal(EdgePaths.Step(a, Position.Right, b, Position.Left).Path, Line(ConnectionLineType.Step));
         Assert.Equal(EdgePaths.SmoothStep(a, Position.Right, b, Position.Left).Path, Line(ConnectionLineType.SmoothStep));
         Assert.Equal(EdgePaths.SimpleBezier(a, Position.Right, b, Position.Left).Path, Line(ConnectionLineType.SimpleBezier));
         Assert.Equal(EdgePaths.Bezier(a, Position.Right, b, Position.Left).Path, Line(ConnectionLineType.Bezier));
+        return;
+
+        string Line(ConnectionLineType type) => ViewLogic.ConnectionLine(type, a, Position.Right, b, Position.Left).Path;
     }
 
     [Fact]

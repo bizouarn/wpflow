@@ -41,13 +41,13 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         var page = await App.OpenAsync();
         // a "column" with a child: the attribute is read on a parent of the element actually clicked
         await page.EvaluateAsync("""
-            () => {
+            node => {
                 const row = document.createElement('div');
                 row.dataset.column = 'client_id';
                 row.innerHTML = '<span id="cell">cellule</span>';
-                document.querySelector(Css.OfNode("2")).appendChild(row);
+                document.querySelector(node).appendChild(row);
             }
-            """);
+            """, Css.OfNode("2"));
         var cell = await page.CenterAsync("#cell");
 
         await page.Mouse.DblClickAsync((float)cell.X, (float)cell.Y);
@@ -85,7 +85,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         await page.Mouse.MoveAsync((float)from.X, (float)from.Y);
         await page.Mouse.DownAsync();
         await page.Mouse.MoveAsync(-50, -50); // leaves in a single jump
-        await page.UntilAsync(async () => (await page.NodePosAsync("2")) != before, "the node followed");
+        await page.UntilAsync(async () => await page.NodePosAsync("2") != before, "the node followed");
         await page.Mouse.UpAsync();
         await page.WaitForTimeoutAsync(300);
         var after = await page.NodePosAsync("2");
@@ -103,14 +103,14 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         var from = await page.CenterAsync(Css.OfNode("2"));
 
         await page.DragAsync(from, (from.X + 120, from.Y + 60));
-        await page.UntilAsync(async () => (await page.NodePosAsync("2")) != before, "the node moved");
+        await page.UntilAsync(async () => await page.NodePosAsync("2") != before, "the node moved");
         var after = await page.NodePosAsync("2");
         var zoom = (await page.ViewportAsync()).Zoom;
         Assert.Equal(before.X + 120 / zoom, after.X, 0);
         Assert.Equal(before.Y + 60 / zoom, after.Y, 0);
 
         await page.Keyboard.PressAsync("Control+z");
-        await page.UntilAsync(async () => (await page.NodePosAsync("2")) == before, "undo puts the node back in place");
+        await page.UntilAsync(async () => await page.NodePosAsync("2") == before, "undo puts the node back in place");
     }
 
     [Fact]
@@ -170,7 +170,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         var grip = await page.CenterAsync($"{Css.OfNode("g")} .grip");
         await page.DragAsync(grip, (grip.X + 80, grip.Y + 80));
-        await page.UntilAsync(async () => (await page.NodePosAsync("g")) != before, "the handle moves the node");
+        await page.UntilAsync(async () => await page.NodePosAsync("g") != before, "the handle moves the node");
     }
 
     [Fact]
@@ -248,15 +248,6 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         var start = (await page.ViewportAsync()).Zoom;
         var cdp = await page.Context.NewCDPSessionAsync(page);
 
-        object[] Points(double spread) =>
-        [
-            new { x = 640 - spread, y = 400, id = 1 },
-            new { x = 640 + spread, y = 400, id = 2 }
-        ];
-
-        async Task Touch(string type, object[] points) =>
-            await cdp.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = type, ["touchPoints"] = points });
-
         await Touch("touchStart", Points(60));
         for (var spread = 70; spread <= 200; spread += 10)
         {
@@ -267,6 +258,16 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
         await Touch("touchEnd", []);
 
         await page.UntilAsync(async () => (await page.ViewportAsync()).Zoom > start * 1.1, "the pinch zooms");
+        return;
+
+        object[] Points(double spread) =>
+        [
+            new { x = 640 - spread, y = 400, id = 1 },
+            new { x = 640 + spread, y = 400, id = 2 }
+        ];
+
+        async Task Touch(string type, object[] points) =>
+            await cdp.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = type, ["touchPoints"] = points });
     }
 
     [Fact]

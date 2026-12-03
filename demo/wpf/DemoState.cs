@@ -103,7 +103,7 @@ public sealed class DemoState : INotifyPropertyChanged
             var max = Math.Max(r, Math.Max(g, b));
             var d = max - Math.Min(r, Math.Min(g, b));
             if (d < 1e-9) return 0;
-            var h = max == r ? ((g - b) / d % 6) : max == g ? (b - r) / d + 2 : (r - g) / d + 4;
+            var h = max == r ? (g - b) / d % 6 : max == g ? (b - r) / d + 2 : (r - g) / d + 4;
             return (h * 60 + 360) % 360;
         }
         set

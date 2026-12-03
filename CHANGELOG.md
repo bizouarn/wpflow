@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Change (virtualization creates elements by batches)
+
+- With `OnlyRenderVisibleElements`, WPF and Blazor no longer create every element that comes into the view in one go, which froze the interface when zooming out on a large graph. A pass creates at most 100 new nodes and 200 new edges; the others follow right after, between frames and input. Code that reads the created elements immediately after changing the viewport or the graph may therefore not find all of them yet.
+
 ### Added (asynchronous connection validation)
 
 - `IsValidConnectionAsync` (`Func<Connection, CancellationToken, Task<bool>>`) on `FlowView`, in WPF and Blazor: a validation that can call a server or a database. It runs after the synchronous checks and only for a connection that passed them. While the wire hovers a handle it runs in the background, the handle is `HandleConnectionStatus.Pending` (new value; class `wf-pending` in Blazor, `ConnectionState.IsValidating`) and the token is canceled when the wire leaves the handle or the gesture ends. If the button is released before the answer, the view waits for it. A validator that throws refuses the connection. Core: `Connections.IsValidAsync` and `ConnectionSearch.ValidateAsync`.

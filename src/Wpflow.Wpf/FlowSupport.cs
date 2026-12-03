@@ -44,7 +44,7 @@ public sealed class NodeHostAutomationPeer(NodeHost owner) : FrameworkElementAut
     {
         var name = base.GetNameCore();
         if (!string.IsNullOrEmpty(name)) return name;
-        return Host.Node is { } n ? $"Node {(n.Data as string ?? n.Id)}" : "Node";
+        return Host.Node is { } n ? $"Node {n.Data as string ?? n.Id}" : "Node";
     }
 
     public override object? GetPattern(PatternInterface patternInterface) =>

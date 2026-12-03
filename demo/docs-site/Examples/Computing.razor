@@ -5,7 +5,7 @@
 </div>
 
 @code {
-    private Dictionary<string, RenderFragment<Node>> _templates = default!;
+    private Dictionary<string, RenderFragment<Node>> _templates = null!;
 
     private IReadOnlyList<Node> _nodes =
     [
@@ -60,6 +60,11 @@
 
     private void Recompute()
     {
+        _nodes = _nodes.Select(n => n.Type == "calcul"
+            ? n with { Data = new Result(Symbol(n), Evaluate(n.Id, [])) }
+            : n).ToList();
+        return;
+
         double Evaluate(string id, HashSet<string> path)
         {
             var node = _nodes.First(n => n.Id == id);
@@ -70,10 +75,6 @@
             path.Remove(id);
             return Symbol(node) == "×" && inputs.Count > 0 ? inputs.Aggregate(1d, (x, y) => x * y) : inputs.Sum();
         }
-
-        _nodes = _nodes.Select(n => n.Type == "calcul"
-            ? n with { Data = new Result(Symbol(n), Evaluate(n.Id, [])) }
-            : n).ToList();
     }
 
     private static string Symbol(Node node) => node.Data is Result r ? r.Operator : (string)node.Data!;

@@ -22,7 +22,7 @@ public sealed class LayerReuseTests : FlowViewTestContext
         /// <summary>Called at each viewport change, before the parent redraws.</summary>
         [Parameter] public Func<Viewport, Task>? Changed { get; set; }
 
-        public FlowView View = default!;
+        public FlowView View = null!;
         public int Renders;
 
         protected override void BuildRenderTree(RenderTreeBuilder builder)
@@ -191,8 +191,6 @@ public sealed class LayerReuseTests : FlowViewTestContext
         var host = await RenderHost(listens: false, virtualize: true, nodes: [A, B, Far], edges: []);
         var view = host.Instance.View;
         await host.InvokeAsync(() => view.SetViewport(new Viewport(0, 0, 1)));
-        bool Drawn() => host.FindAll(Css.OfNode("far")).Count == 1;
-        double ScreenLeft() => Far.Position.X * view.Viewport.Zoom + view.Viewport.X;
         Assert.False(Drawn());
 
         while (!Drawn() && ScreenLeft() > 800)
@@ -204,6 +202,9 @@ public sealed class LayerReuseTests : FlowViewTestContext
 
         Assert.True(Drawn(), $"still not drawn at {ScreenLeft()} px, in a view 800 px wide");
         Assert.True(ScreenLeft() > 900, $"drawn late, at {ScreenLeft()} px");
+        return;
+        bool Drawn() => host.FindAll(Css.OfNode("far")).Count == 1;
+        double ScreenLeft() => Far.Position.X * view.Viewport.Zoom + view.Viewport.X;
     }
 
     /// <summary>The minimap is drawn by blocks: a change, an addition or a removal must reach the right rectangles.</summary>
@@ -223,16 +224,6 @@ public sealed class LayerReuseTests : FlowViewTestContext
         await host.InvokeAsync(() => host.Instance.View.OnRootRect(0, 0, 800, 600));
         await host.InvokeAsync(() => host.Instance.View.OnMeasured(nodes.Select(n => Measured(n.Id)).ToList()));
 
-        string?[] Drawn() => host.FindAll(Css.MinimapNode).Select(r => r.GetAttribute("x")).ToArray();
-        string?[] Expected() => host.Instance.View.Nodes.Select(n => (string?)n.Position.X.ToString()).ToArray();
-
-        async Task Apply(NodeChange change)
-        {
-            await host.InvokeAsync(() => host.Instance.View.ApplyNodeChanges([change]));
-            host.Render();
-            Assert.Equal(Expected(), Drawn());
-        }
-
         Assert.Equal(Expected(), Drawn());
         await Apply(new NodePositionChange("n75", new XYPosition(-40, 0))); // second block
         await Apply(new NodeRemoveChange("n10")); // every following block shifts
@@ -241,6 +232,18 @@ public sealed class LayerReuseTests : FlowViewTestContext
             await host.InvokeAsync(() => host.Instance.View.ApplyNodeChanges([new NodeRemoveChange(id)]));
         host.Render();
         Assert.Equal(Expected(), Drawn());
+        return;
+
+        string?[] Drawn() => host.FindAll(Css.MinimapNode).Select(r => r.GetAttribute("x")).ToArray();
+
+        string?[] Expected() => host.Instance.View.Nodes.Select(string? (n) => n.Position.X.ToString()).ToArray();
+
+        async Task Apply(NodeChange change)
+        {
+            await host.InvokeAsync(() => host.Instance.View.ApplyNodeChanges([change]));
+            host.Render();
+            Assert.Equal(Expected(), Drawn());
+        }
     }
 
     /// <summary>

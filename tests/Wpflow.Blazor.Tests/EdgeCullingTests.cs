@@ -17,7 +17,7 @@ public sealed class EdgeCullingTests : FlowViewTestContext
     {
         public IReadOnlyList<Node> Nodes = [];
         public IReadOnlyList<Edge> Edges = [];
-        public IRenderedComponent<FlowView> Cut = default!;
+        public IRenderedComponent<FlowView> Cut = null!;
     }
 
     private static List<Node> Grid(int count) => Enumerable.Range(0, count)

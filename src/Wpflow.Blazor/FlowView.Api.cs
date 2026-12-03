@@ -88,7 +88,7 @@ public partial class FlowView
     {
         options ??= FitViewOptions;
         if (ViewFitting.Compute(Nodes, _width, _height, MinZoom, MaxZoom, FitViewPadding, options) is not { } viewport) return false;
-        await SetViewport(viewport, options?.Duration ?? default);
+        await SetViewport(viewport, options?.Duration ?? TimeSpan.Zero);
         return true;
     }
 

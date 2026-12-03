@@ -269,7 +269,7 @@ public partial class FlowView
                                      EdgeMouseEnter != null || EdgeMouseMove != null || EdgeMouseLeave != null ||
                                      PaneMouseEnter != null || PaneMouseMove != null || PaneMouseLeave != null;
 
-    private void UpdateHover(MouseEventArgs e, Point pos)
+    private void UpdateHover(RoutedEventArgs e, Point pos)
     {
         if (!HasHoverHandlers) return;
         var (host, _, edgeId) = HitTarget(e.OriginalSource as DependencyObject);
@@ -480,7 +480,7 @@ public partial class FlowView
 
     private void FinishDrag(NodeDragEventArgs dragged)
     {
-        ApplyNodeChanges(dragged.NodeIds.Select(id => (NodeChange)new NodeInteractionChange(id, Dragging: false)).ToArray());
+        ApplyNodeChanges(dragged.NodeIds.Select(NodeChange (id) => new NodeInteractionChange(id, Dragging: false)).ToArray());
         NodeDragStopped?.Invoke(this, dragged);
         if (dragged.NodeIds.Count > 1) SelectionDragStopped?.Invoke(this, dragged);
         Run(NodeDragStopCommand, dragged.Elements);
@@ -659,7 +659,7 @@ public partial class FlowView
 
         var back = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
         var current = items.FindIndex(i => i.Selected);
-        var next = current < 0 ? (back ? items.Count - 1 : 0) : (current + (back ? -1 : 1) + items.Count) % items.Count;
+        var next = current < 0 ? back ? items.Count - 1 : 0 : (current + (back ? -1 : 1) + items.Count) % items.Count;
         var target = items[next];
         if (target.IsNode) Select([target.Id], [], false);
         else Select([], [target.Id], false);

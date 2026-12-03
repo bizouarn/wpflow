@@ -41,15 +41,15 @@ public sealed class ServerNetworkTests(ScenarioServerFixture app) : PagesTest(ap
 
         // All the positions displayed during the gesture are recorded in the page.
         await page.EvaluateAsync("""
-            () => {
+            selector => {
                 window.seen = [];
-                const node = document.querySelector(Css.OfNode("orders"));
+                const node = document.querySelector(selector);
                 new MutationObserver(() => {
                     const t = /translate\((-?[\d.]+)px,\s*(-?[\d.]+)px\)/.exec(node.getAttribute('style'));
                     window.seen.push([+t[1], +t[2]]);
                 }).observe(node, { attributes: true, attributeFilter: ['style'] });
             }
-            """);
+            """, Css.OfNode("orders"));
 
         var from = await TitleAsync(page);
         await page.Mouse.MoveAsync((float)from.X, (float)from.Y);

@@ -102,10 +102,10 @@ public partial class FlowView
     }
 
     private IReadOnlyList<object> ElementsOfNodes(IEnumerable<string> ids) =>
-        ids.Select(NodeElement).Where(e => e != null).Cast<object>().ToList();
+        ids.Select(NodeElement).Where(e => e != null).ToList();
 
     private IReadOnlyList<object> ElementsOfEdges(IEnumerable<string> ids) =>
-        ids.Select(EdgeElement).Where(e => e != null).Cast<object>().ToList();
+        ids.Select(EdgeElement).Where(e => e != null).ToList();
 
     #endregion
 
@@ -262,17 +262,6 @@ public partial class FlowView
     {
         SetCurrentValue(ControllerProperty, new FlowController(this));
 
-        void Bind(RoutedUICommand command, Action execute, Func<bool>? canExecute = null) =>
-            CommandBindings.Add(new CommandBinding(command, (_, e) =>
-            {
-                execute();
-                e.Handled = true;
-            }, (_, e) =>
-            {
-                e.CanExecute = canExecute?.Invoke() ?? true;
-                e.Handled = true;
-            }));
-
         Bind(FlowCommands.FitView, FitView);
         Bind(FlowCommands.ZoomIn, ZoomIn, () => Zoom < MaxZoom);
         Bind(FlowCommands.ZoomOut, ZoomOut, () => Zoom > MinZoom);
@@ -285,6 +274,18 @@ public partial class FlowView
         Bind(FlowCommands.Copy, () => Copy(), () => Nodes.Any(n => n.Selected));
         Bind(FlowCommands.Cut, () => Cut(), () => !IsLocked && Nodes.Any(n => n.Selected));
         Bind(FlowCommands.Paste, () => Paste(), () => CanPaste);
+        return;
+
+        void Bind(ICommand command, Action execute, Func<bool>? canExecute = null) =>
+            CommandBindings.Add(new CommandBinding(command, (_, e) =>
+            {
+                execute();
+                e.Handled = true;
+            }, (_, e) =>
+            {
+                e.CanExecute = canExecute?.Invoke() ?? true;
+                e.Handled = true;
+            }));
     }
 
     /// <summary>Selects all the nodes and all the edges.</summary>

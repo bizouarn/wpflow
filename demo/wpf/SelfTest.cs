@@ -16,9 +16,6 @@ internal static class SelfTest
 
     public static async Task Run(FlowView flow, Action<string> log)
     {
-        void Check(string name, bool ok, string detail = "") => log(SelfTestReport.Line(name, ok, detail));
-        // Tolerated gap: the Windows cursor lands on whole pixels.
-        static bool Near(double actual, double expected, double tolerance = 2) => Math.Abs(actual - expected) <= tolerance;
         await Task.Delay(1000);
 
         // 1. Move the "shape" node by (-40, +20) screen pixels (far from the edges, so as not to trigger the auto-pan).
@@ -68,7 +65,7 @@ internal static class SelfTest
         var colorHandle = Find<Handle>(output).First(h => h.HandleId == "color");
         var zoomLevel = flow.Viewport.Zoom;
         var grab = Screen(shapeHandle, new Point(shapeHandle.ActualWidth / 2, shapeHandle.ActualHeight));
-        grab = new Point(grab.X, grab.Y + 12 * zoomLevel); // the cable arrives from below
+        grab = grab with { Y = grab.Y + 12 * zoomLevel }; // the cable arrives from below
         var drop = Screen(colorHandle, new Point(colorHandle.ActualWidth / 2, colorHandle.ActualHeight / 2));
         await Drag(grab, (drop.X, drop.Y));
         var reconnected = flow.Edges.First(e => e.Id == "e-shape");
@@ -137,10 +134,6 @@ internal static class SelfTest
 
         var vm = (HomeViewModel)flow.DataContext;
         var allLinks = vm.Links.ToList();
-        void RestoreLinks()
-        {
-            foreach (var link in allLinks.Where(l => !vm.Links.Contains(l))) vm.Links.Add(link);
-        }
         vm.Links.Remove(vm.Links.First(l => l.Id == "e-zoom"));
         await Task.Delay(1500);
         Check("zoom edge removed: back to the default value", !state.UseZoom && Near(field.DisplayedZoom, DemoState.DefaultZoom, 0.05),
@@ -200,6 +193,17 @@ internal static class SelfTest
         await Click(Center(radios[0]));
         await Task.Delay(300);
         Check("shape: the \"cube\" radio restores it", shapeState.IsCube);
+        return;
+
+        void Check(string name, bool ok, string detail = "") => log(SelfTestReport.Line(name, ok, detail));
+
+        // Tolerated gap: the Windows cursor lands on whole pixels.
+        static bool Near(double actual, double expected, double tolerance = 2) => Math.Abs(actual - expected) <= tolerance;
+
+        void RestoreLinks()
+        {
+            foreach (var link in allLinks.Where(l => !vm.Links.Contains(l))) vm.Links.Add(link);
+        }
     }
 
     private static int Colored(byte[] bgra)

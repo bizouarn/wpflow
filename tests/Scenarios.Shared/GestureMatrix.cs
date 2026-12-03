@@ -219,13 +219,12 @@ public static class GestureMatrix
     public static Schema Schema()
     {
         var shop = Schemas.Shop();
-        return new Schema(
-        [
+        return shop with { Nodes = [
             .. shop.Nodes.Where(n => n.Id != "audit"),
             Schemas.TableNode("audit", 380, 330, new Table("audit", [new("id", "int", true)], Locked: true)),
             new Node("box", new XYPosition(0, 220), Schemas.SizableType) { FixedWidth = 160, FixedHeight = 80 },
             new Node("grip", new XYPosition(760, 220), Schemas.GripType) { FixedWidth = 160, FixedHeight = 80 }
-        ], shop.Edges);
+        ] };
     }
 
     /// <summary>The schema, with the element settings of the gesture applied.</summary>

@@ -604,6 +604,7 @@ public partial class FlowView : ContentControl
 
         NodesVersion++; // before anything below raises an event: a listener must see the new nodes as new
         _changedNodes.Clear();
+        _nodesToCreate = NodeBatch;
         var added = false;
         var kept = 0;
         foreach (var node in nodes)
@@ -678,8 +679,10 @@ public partial class FlowView : ContentControl
         RaiseStateChanged();
     }
 
-    private void RefreshEdges(ISet<string>? touchedNodes) =>
-        _edgeLayer?.Refresh(this, touchedNodes, _virtualized ? _showRect : null, _keepRect);
+    private void RefreshEdges(ISet<string>? touchedNodes)
+    {
+        if (_edgeLayer?.Refresh(this, touchedNodes, _virtualized ? _showRect : null, _keepRect) == true) QueueNextBatch();
+    }
 
     private void OnViewportChanged()
     {
@@ -733,6 +736,12 @@ public partial class FlowView : ContentControl
         if (!_hosts.TryGetValue(raw.Id, out var host))
         {
             if (presence == VirtualizationRule.Presence.Absent) return;
+            if (_virtualized && _nodesToCreate-- <= 0)
+            {
+                QueueNextBatch(); // see FlowView.Pacing
+                return;
+            }
+
             host = new NodeHost(this);
             _hosts[raw.Id] = host;
             _nodeCanvas!.Children.Add(host);
@@ -761,6 +770,7 @@ public partial class FlowView : ContentControl
         if (_nodeCanvas == null || (!OnlyRenderVisibleElements && !_virtualized)) return;
         _virtualized = OnlyRenderVisibleElements;
         ComputeViewRects();
+        _nodesToCreate = NodeBatch;
         foreach (var absolute in _nodeIndex.Values) SyncHost(RawNode(absolute.Id) ?? absolute, absolute);
         // No node changed: we only create the edges that become close, and remove those that move away.
         RefreshEdges(_virtualized ? EmptySet : null);
@@ -866,7 +876,7 @@ public partial class FlowView : ContentControl
 
         var changes = measured
             .Where(m => _nodeIndex.TryGetValue(m.Key, out var n) && (n.Width != m.Value.W || n.Height != m.Value.H))
-            .Select(m => (NodeChange)new NodeDimensionsChange(m.Key, m.Value.W, m.Value.H))
+            .Select(NodeChange (m) => new NodeDimensionsChange(m.Key, m.Value.W, m.Value.H))
             .ToArray();
 
         if (changes.Length > 0) ApplyNodeChanges(changes);
@@ -886,7 +896,7 @@ public partial class FlowView : ContentControl
         _fitPending = false;
         var options = FitViewOptions;
         if (ViewFitting.Compute(_nodeIndex.Values.Select(Virtualization.WithInitialSize), ActualWidth, ActualHeight, MinZoom, MaxZoom, FitViewPadding, options) is { } viewport)
-            SetViewport(viewport, options?.Duration ?? default);
+            SetViewport(viewport, options?.Duration ?? TimeSpan.Zero);
     }
 
     /// <summary>Ends of an edge (attachment point and side of the handle); the resolution is shared with Blazor (<see cref="EdgeEndpoints" />).</summary>

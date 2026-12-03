@@ -110,7 +110,7 @@ public partial class FlowView
     private NodeEventArgs NodeArgs(Node n, FlowPointer pointer) =>
         _pressData is { } p && p.NodeId == n.Id ? new NodeEventArgs(n, pointer) { TargetData = p.Data } : new NodeEventArgs(n, pointer);
 
-    private (bool NoDrag, bool NoPan, bool Untracked, bool OutsideHandle) BeginGesture(PointerEventArgs e)
+    private (bool NoDrag, bool NoPan, bool Untracked, bool OutsideHandle) BeginGesture(MouseEventArgs e)
     {
         var flags = (_pressNoDrag, _pressNoPan, _pressUntracked, _pressOutsideHandle);
         _pressNoDrag = _pressNoPan = _pressUntracked = _pressOutsideHandle = false;
@@ -220,7 +220,7 @@ public partial class FlowView
         if (AutoPanOnNodeDrag) StartAutoPan();
     }
 
-    private async Task OnEdgePointerDown(Edge edge, PointerEventArgs e)
+    private async Task OnEdgePointerDown(Edge edge, MouseEventArgs e)
     {
         var flags = BeginGesture(e);
         if (_clickMode) await CancelClickConnect();
@@ -563,7 +563,7 @@ public partial class FlowView
     private async Task FinishDrag(FlowPointer pointer)
     {
         var nodes = DraggedNodes();
-        await ApplyNodeChanges(_dragStart.Keys.Select(id => (NodeChange)new NodeInteractionChange(id, false)).ToArray());
+        await ApplyNodeChanges(_dragStart.Keys.Select(NodeChange (id) => new NodeInteractionChange(id, false)).ToArray());
         var final = DraggedNodes();
         var args = new NodeDragEventArgs(_nodeIndex[_pressedNode ?? nodes[0].Id], final, pointer);
         await OnNodeDragStop.InvokeAsync(args);

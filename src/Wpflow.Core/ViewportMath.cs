@@ -69,10 +69,10 @@ public static class ViewportMath
         var dy0 = -v.Y / k - extent.Y;
         var dy1 = (height - v.Y) / k - extent.Bottom;
 
+        return new Viewport(v.X + k * Shift(dx0, dx1), v.Y + k * Shift(dy0, dy1), k);
+
         static double Shift(double d0, double d1) =>
             d1 > d0 ? (d0 + d1) / 2 : Math.Min(0, d0) != 0 ? Math.Min(0, d0) : Math.Max(0, d1);
-
-        return new Viewport(v.X + k * Shift(dx0, dx1), v.Y + k * Shift(dy0, dy1), k);
     }
 
     /// <summary>Viewport that places the flow point (<paramref name="x" />, <paramref name="y" />) at the center of an area (<c>setCenter</c>).</summary>

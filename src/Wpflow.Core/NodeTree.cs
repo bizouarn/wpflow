@@ -23,8 +23,8 @@ public static class NodeTree
         return result;
     }
 
-    private static XYPosition Resolve(Node node, Dictionary<string, Node> byId,
-        Dictionary<string, XYPosition> done, HashSet<string> visiting)
+    private static XYPosition Resolve(Node node, IReadOnlyDictionary<string, Node> byId,
+        IDictionary<string, XYPosition> done, ISet<string> visiting)
     {
         if (done.TryGetValue(node.Id, out var known)) return known;
 

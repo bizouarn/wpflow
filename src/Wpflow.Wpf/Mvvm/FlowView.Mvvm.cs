@@ -276,7 +276,7 @@ internal sealed class SelectionMirror
         if (_ids.SequenceEqual(ids)) return;
         _ids = ids.ToList();
         CommandManager.InvalidateRequerySuggested(); // Delete / Clear selection depend on the selection
-        var elements = _ids.Select(_elementOf).Where(e => e != null).Cast<object>().ToList();
+        var elements = _ids.Select(_elementOf).Where(e => e != null).ToList();
         _syncing = true;
         try
         {
@@ -352,7 +352,7 @@ internal sealed class SelectionMirror
         }
     }
 
-    private static bool SameContent(IList list, List<object> elements)
+    private static bool SameContent(IList list, IReadOnlyList<object> elements)
     {
         if (list.Count != elements.Count) return false;
         for (var i = 0; i < elements.Count; i++)

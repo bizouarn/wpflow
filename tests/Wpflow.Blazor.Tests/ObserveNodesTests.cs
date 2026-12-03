@@ -20,7 +20,7 @@ public sealed class ObserveNodesTests : FlowViewTestContext
     /// </summary>
     private sealed class GatedJSRuntime(IJSRuntime inner, Gate gate) : IJSRuntime
     {
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, default, args);
+        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => InvokeAsync<TValue>(identifier, CancellationToken.None, args);
 
         public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         {
@@ -31,7 +31,7 @@ public sealed class ObserveNodesTests : FlowViewTestContext
 
     private sealed class GatedModule(IJSObjectReference inner, Gate gate) : IJSObjectReference
     {
-        public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => await InvokeAsync<TValue>(identifier, default, args);
+        public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => await InvokeAsync<TValue>(identifier, CancellationToken.None, args);
 
         public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         {

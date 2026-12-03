@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
-using Wpflow.Core;
 
 namespace Wpflow.Blazor;
 
@@ -112,7 +111,7 @@ public partial class FlowView
     private int _edgeBlockVersion;
 
     /// <summary>The same for the edges, by position in the list of those drawn: an unchanged edge keeps its <see cref="EdgeView" />.</summary>
-    private void UpdateEdgeBlocks(List<EdgeView> views)
+    private void UpdateEdgeBlocks(IReadOnlyList<EdgeView> views)
     {
         var blockCount = (views.Count + NodeBlockSize - 1) / NodeBlockSize;
         while (_edgeBlocks.Count < blockCount) _edgeBlocks.Add(new EdgeBlock(_edgeBlocks.Count));

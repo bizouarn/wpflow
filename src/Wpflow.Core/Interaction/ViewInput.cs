@@ -9,14 +9,14 @@ public static class AutoPan
     /// <summary>Scroll amount (in pixels, sign of the <b>content</b> movement) for a given pointer position.</summary>
     public static (double X, double Y) Delta(double x, double y, double width, double height, double speed)
     {
+        return (Axis(x, width), Axis(y, height));
+
         double Axis(double p, double size)
         {
             if (p < Edge) return speed * Math.Min(1, (Edge - Math.Max(p, 0)) / Edge);
             if (p > size - Edge) return -speed * Math.Min(1, (Edge - Math.Max(size - p, 0)) / Edge);
             return 0;
         }
-
-        return (Axis(x, width), Axis(y, height));
     }
 }
 

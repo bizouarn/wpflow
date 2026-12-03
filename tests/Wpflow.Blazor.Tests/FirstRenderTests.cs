@@ -92,14 +92,13 @@ public sealed class WheelZoomTests : FlowViewTestContext
         await cut.InvokeAsync(() => cut.Instance.OnRootRect(0, 0, 800, 600));
         var near = cut.FindAll(Css.Node).Count;
 
-        async Task Wheel(double deltaY, Func<bool> stop)
-        {
-            for (var i = 0; i < 60 && !stop(); i++)
-                await cut.InvokeAsync(() => cut.Instance.OnWheel(400, 300, 0, deltaY, false, false, false, 0));
-        }
-
         await Wheel(400, () => cut.Instance.Viewport.Zoom < 0.2); // out
-        cut.WaitForAssertion(() => Assert.True(cut.FindAll(Css.Node).Count > near), TimeSpan.FromSeconds(3));
+        // The whole graph is in that view; it comes by batches (see FlowView.Pacing).
+        cut.WaitForAssertion(() =>
+        {
+            Assert.Equal(nodes.Count, cut.FindAll(Css.Node).Count);
+            Assert.Equal(edges.Count, cut.FindAll(Css.Edge).Count);
+        }, TimeSpan.FromSeconds(10));
         var everything = cut.FindAll(Css.Node).Count;
         var edgesDrawn = cut.FindAll(Css.Edge).Count;
 
@@ -112,5 +111,12 @@ public sealed class WheelZoomTests : FlowViewTestContext
         // A pan is not a zoom: what is far from the view goes.
         await cut.InvokeAsync(() => cut.Instance.SetViewport(cut.Instance.Viewport with { X = cut.Instance.Viewport.X - 300 }));
         Assert.True(cut.FindAll(Css.Node).Count < everything);
+        return;
+
+        async Task Wheel(double deltaY, Func<bool> stop)
+        {
+            for (var i = 0; i < 60 && !stop(); i++)
+                await cut.InvokeAsync(() => cut.Instance.OnWheel(400, 300, 0, deltaY, false, false, false, 0));
+        }
     }
 }

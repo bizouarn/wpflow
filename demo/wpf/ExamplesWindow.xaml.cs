@@ -269,6 +269,10 @@ public partial class ExamplesWindow : Window
     internal int CountVisibleNodes()
     {
         var count = 0;
+
+        Walk(PerfFlow);
+        return count;
+
         void Walk(DependencyObject d)
         {
             for (var i = 0; i < VisualTreeHelper.GetChildrenCount(d); i++)
@@ -278,9 +282,6 @@ public partial class ExamplesWindow : Window
                 else Walk(c);
             }
         }
-
-        Walk(PerfFlow);
-        return count;
     }
 
     internal void UpdatePerfStatus() =>

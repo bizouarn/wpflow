@@ -325,11 +325,6 @@ public sealed class InteractionTests
         var src = new HandleRef("a", Handles()["a"][1]);
         var target = new HandleRef("b", Handles()["b"][0]);
         var calls = 0;
-        Task<bool> Accept(Connection _, CancellationToken __)
-        {
-            calls++;
-            return Task.FromResult(true);
-        }
 
         Assert.NotNull(await ConnectionSearch.ValidateAsync(src, target, [], null, null, Accept));
         Assert.Equal(1, calls);
@@ -345,6 +340,13 @@ public sealed class InteractionTests
         }));
         // without an asynchronous validator, only the synchronous checks count
         Assert.NotNull(await ConnectionSearch.ValidateAsync(src, target, [], null, null, null));
+        return;
+
+        Task<bool> Accept(Connection _, CancellationToken __)
+        {
+            calls++;
+            return Task.FromResult(true);
+        }
     }
 
     [Fact]

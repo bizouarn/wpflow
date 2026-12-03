@@ -93,7 +93,7 @@ public abstract class MatrixTests(DemoFixture app)
         private IMouse Mouse => page.Mouse;
 
         public async Task<IReadOnlyList<string>> JournalAsync() =>
-            ((await page.Locator("#journal").TextContentAsync()) ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
+            (await page.Locator("#journal").TextContentAsync() ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries);
 
         /// <summary>The length of the log, once it has not changed for 400 ms (5 s at most).</summary>
         public async Task<int> QuietJournalAsync()
@@ -271,31 +271,6 @@ public abstract class MatrixTests(DemoFixture app)
 
         public Play Plays(string name)
         {
-            static Task Nothing() => Task.CompletedTask;
-            Play P(Func<Task> act, Func<Task>? prepare = null) => new(act, prepare ?? Nothing);
-
-            Play ClickOrders() => P(async () => await Click(await Title("orders")));
-            Play DragOrders() => P(async () => await DragBy(await Title("orders"), 70, 40));
-            Play ClickEdge() => P(async () => await Click(await OnEdge()));
-            Play DragPane() => P(async () => await DragBy(await Blank(), 80, 40));
-            Play DragHandle() => P(async () => await Drag(await From(), await Into()));
-            Play DeleteKey() => P(() => page.Keyboard.PressAsync("Delete"), () => Select("orders"));
-            Play Reconnect() => P(async () => await Drag(await OnEdge(pixels: -14), await Into()));
-            Play ControlButton(string title) => P(() => page.ClickAsync($"{Css.Controls} button[title='{title}']"));
-
-            async Task Arm()
-            {
-                await Click(await From());
-                await page.WaitForTimeoutAsync(300);
-            }
-
-            async Task Wheel()
-            {
-                await Move(await Blank());
-                await Mouse.WheelAsync(0, -120);
-                await page.WaitForTimeoutAsync(500);
-            }
-
             return name switch
             {
                 "node.click" => ClickOrders(),
@@ -458,6 +433,39 @@ public abstract class MatrixTests(DemoFixture app)
                 "no-zoom-on-double-click.pane" => P(async () => await DoubleClick(await Blank())),
                 _ => throw new InvalidOperationException("gesture not played in Blazor: " + name)
             };
+
+            static Task Nothing() => Task.CompletedTask;
+
+            Play P(Func<Task> act, Func<Task>? prepare = null) => new(act, prepare ?? Nothing);
+
+            Play ClickOrders() => P(async () => await Click(await Title("orders")));
+
+            Play DragOrders() => P(async () => await DragBy(await Title("orders"), 70, 40));
+
+            Play ClickEdge() => P(async () => await Click(await OnEdge()));
+
+            Play DragPane() => P(async () => await DragBy(await Blank(), 80, 40));
+
+            Play DragHandle() => P(async () => await Drag(await From(), await Into()));
+
+            Play DeleteKey() => P(() => page.Keyboard.PressAsync("Delete"), () => Select("orders"));
+
+            Play Reconnect() => P(async () => await Drag(await OnEdge(pixels: -14), await Into()));
+
+            Play ControlButton(string title) => P(() => page.ClickAsync($"{Css.Controls} button[title='{title}']"));
+
+            async Task Arm()
+            {
+                await Click(await From());
+                await page.WaitForTimeoutAsync(300);
+            }
+
+            async Task Wheel()
+            {
+                await Move(await Blank());
+                await Mouse.WheelAsync(0, -120);
+                await page.WaitForTimeoutAsync(500);
+            }
         }
     }
 }

@@ -17,7 +17,7 @@ public sealed class EdgeReuseTests : FlowViewTestContext
     private sealed class Host : ComponentBase
     {
         [Parameter] public Dictionary<string, object> Settings { get; set; } = new();
-        public FlowView View = default!;
+        public FlowView View = null!;
 
         protected override void BuildRenderTree(RenderTreeBuilder builder)
         {

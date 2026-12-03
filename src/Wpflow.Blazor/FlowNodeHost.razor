@@ -28,8 +28,8 @@
     private bool _focusable, _preventContext, _hasEnter, _hasLeave, _hasMove;
     private bool _changed = true;
 
-    [Parameter, EditorRequired] public FlowView Flow { get; set; } = default!;
-    [Parameter, EditorRequired] public Node Node { get; set; } = default!;
+    [Parameter, EditorRequired] public FlowView Flow { get; set; } = null!;
+    [Parameter, EditorRequired] public Node Node { get; set; } = null!;
     [Parameter] public string Classes { get; set; } = "";
     [Parameter] public string Style { get; set; } = "";
     [Parameter] public string? Label { get; set; }

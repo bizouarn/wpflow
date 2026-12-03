@@ -32,5 +32,5 @@
     private static readonly string[] SharedPages =
         ["doc/reference/types.md", "doc/reference/changes.md", "doc/reference/utils.md"];
 
-    [Parameter, EditorRequired] public DocPage Page { get; set; } = default!;
+    [Parameter, EditorRequired] public DocPage Page { get; set; } = null!;
 }

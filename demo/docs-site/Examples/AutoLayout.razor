@@ -33,13 +33,13 @@
             TargetPosition = horizontal ? Position.Left : Position.Top
         }).ToList();
 
-        await _flow!.ApplyNodeChanges(positions.Select(p => (NodeChange)new NodePositionChange(p.Key, p.Value)).ToList());
+        await _flow!.ApplyNodeChanges(positions.Select(NodeChange (p) => new NodePositionChange(p.Key, p.Value)).ToList());
         await Fit();
     }
 
     private async Task Shuffle()
     {
-        await _flow!.ApplyNodeChanges(_nodes.Select(n => (NodeChange)new NodePositionChange(n.Id,
+        await _flow!.ApplyNodeChanges(_nodes.Select(NodeChange (n) => new NodePositionChange(n.Id,
             new XYPosition(_random.Next(0, 600), _random.Next(0, 340)))).ToList());
         await Fit();
     }

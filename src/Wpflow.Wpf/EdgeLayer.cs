@@ -184,7 +184,7 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
         DrawMarker(dc, _markerStart);
     }
 
-    private void DrawMarker(DrawingContext dc, Marker marker)
+    private static void DrawMarker(DrawingContext dc, Marker marker)
     {
         Geometry geometry;
         bool filled;
@@ -344,9 +344,12 @@ public sealed class EdgeLayer : Canvas
     ///     With <paramref name="show" /> and <paramref name="keep" /> (virtualization), an edge exists only if it touches the
     ///     <paramref name="keep" /> area, and is displayed only if it touches <paramref name="show" />.
     /// </summary>
-    internal void Refresh(FlowView flow, ISet<string>? touchedNodes = null, Core.Rect? show = null,
+    /// <returns>With virtualization, whether new edges were left for a next pass (see <c>FlowView.Pacing</c>).</returns>
+    internal bool Refresh(FlowView flow, ISet<string>? touchedNodes = null, Core.Rect? show = null,
         Core.Rect? keep = null)
     {
+        var toCreate = show != null ? FlowView.EdgeBatch : int.MaxValue;
+        var deferred = false;
         // Brushes read once for all the edges: a resource lookup per edge would cost too much.
         var style = new EdgeStyle(
             flow.EdgeStroke ?? flow.ThemeBrush("Flow.Edge"), flow.ThemeBrush("Flow.EdgeSelected"), flow.EdgeStrokeThickness,
@@ -390,6 +393,12 @@ public sealed class EdgeLayer : Canvas
                 continue;
             }
 
+            if (!exists && toCreate == 0)
+            {
+                deferred = true;
+                continue;
+            }
+
             if (flow.GetEdgeEnds(edge) is not var (s, sp, t, tp))
             {
                 Remove(edge.Id);
@@ -400,7 +409,7 @@ public sealed class EdgeLayer : Canvas
             var path = info.Provider.GetPath(new EdgeGeometry(s, sp, t, tp, edge));
 
             // The type changed its rendering mode (direct path <-> template): we start again with a new element.
-            if (exists && (visual is EdgeTemplateVisual) != (info.Template != null))
+            if (exists && visual is EdgeTemplateVisual != (info.Template != null))
             {
                 RemoveVisual(edge.Id);
                 exists = false;
@@ -411,6 +420,7 @@ public sealed class EdgeLayer : Canvas
                 visual = info.Template != null ? new EdgeTemplateVisual(edge.Id) : new EdgeVisual(edge.Id);
                 _visuals[edge.Id] = visual;
                 Children.Add(visual);
+                toCreate--;
             }
 
             if (visual is EdgeTemplateVisual templated)
@@ -433,16 +443,17 @@ public sealed class EdgeLayer : Canvas
             SetVisibility(edge.Id, visual!, visibility);
         }
 
-        if (seen == null) return;
+        if (seen == null) return deferred;
         _stale.Clear();
         foreach (var k in _visuals.Keys)
             if (!seen.Contains(k))
                 _stale.Add(k);
         for (var i = 0; i < _stale.Count; i++) Remove(_stale[i]);
         _stale.Clear();
+        return deferred;
     }
 
-    private void SetVisibility(string id, FrameworkElement visual, Visibility visibility)
+    private void SetVisibility(string id, UIElement visual, Visibility visibility)
     {
         if (visual.Visibility != visibility) visual.Visibility = visibility;
         if (_labels.TryGetValue(id, out var label) && label.Visibility != visibility) label.Visibility = visibility;

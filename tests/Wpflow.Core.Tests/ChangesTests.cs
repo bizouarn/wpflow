@@ -89,7 +89,7 @@ public class BatchedChangesTests
     {
         var nodes = Many(50);
         var changes = Enumerable.Range(0, 50)
-            .Select(i => (NodeChange)new NodeDimensionsChange($"n{i}", 100 + i, 40))
+            .Select(NodeChange (i) => new NodeDimensionsChange($"n{i}", 100 + i, 40))
             .Append(new NodeRemoveChange("n3"))
             .Append(new NodeSelectChange("n10", true))       // the index must stay valid after a removal
             .Append(new NodeAddChange(new Node("new", XYPosition.Zero)))

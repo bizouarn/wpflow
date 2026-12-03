@@ -34,7 +34,7 @@
     private bool _snap;
     private string? _last;
     private string? _double;
-    private Dictionary<string, RenderFragment<Node>> _templates = default!;
+    private Dictionary<string, RenderFragment<Node>> _templates = null!;
 
     private IReadOnlyList<Node> _nodes =
     [
@@ -100,7 +100,7 @@
     private async Task Layout()
     {
         var positions = GraphLayout.Layered(_nodes, _edges, LayoutDirection.TopToBottom);
-        await _flow!.ApplyNodeChanges(positions.Select(p => (NodeChange)new NodePositionChange(p.Key, p.Value)).ToList());
+        await _flow!.ApplyNodeChanges(positions.Select(NodeChange (p) => new NodePositionChange(p.Key, p.Value)).ToList());
         await _flow.FitView(new FitViewOptions(Duration: TimeSpan.FromMilliseconds(300)));
     }
 }

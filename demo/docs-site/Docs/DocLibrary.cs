@@ -75,22 +75,10 @@ public sealed partial class DocLibrary
     {
         var index = ReadText(Index);
 
-        int Rank(string file)
-        {
-            if (file == Index) return -1;
-            var at = index.IndexOf("](" + file[(Folder.Length + 1)..], StringComparison.Ordinal);
-            return at < 0 ? int.MaxValue : at;
-        }
-
         var pages = _files.Keys.Where(f => f.EndsWith(".md", StringComparison.Ordinal))
             .OrderBy(Rank).ThenBy(f => f, StringComparer.Ordinal)
             .Select(Load)
             .ToList();
-
-        static bool InFolder(DocPage page, string folder) =>
-            page.File.StartsWith(Folder + "/" + folder + "/", StringComparison.Ordinal);
-
-        NavGroup Group(string title, Func<DocPage, bool> filter) => new(title, pages.Where(filter).ToList());
 
         return new[]
         {
@@ -99,6 +87,18 @@ public sealed partial class DocLibrary
             Group("API reference", p => InFolder(p, "reference")),
             Group("Other pages", p => p.File != Folder + "/blazor.md" && !InFolder(p, "learn") && !InFolder(p, "reference"))
         }.Where(g => g.Pages.Count > 0).ToList();
+
+        int Rank(string file)
+        {
+            if (file == Index) return -1;
+            var at = index.IndexOf("](" + file[(Folder.Length + 1)..], StringComparison.Ordinal);
+            return at < 0 ? int.MaxValue : at;
+        }
+
+        static bool InFolder(DocPage page, string folder) =>
+            page.File.StartsWith(Folder + "/" + folder + "/", StringComparison.Ordinal);
+
+        NavGroup Group(string title, Func<DocPage, bool> filter) => new(title, pages.Where(filter).ToList());
     }
 
     // « doc/learn/05-edges.md » -> « doc/learn/05-edges » ; « doc/README.md » -> « doc ».

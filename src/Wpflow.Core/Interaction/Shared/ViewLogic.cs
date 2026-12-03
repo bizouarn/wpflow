@@ -22,10 +22,10 @@ internal static class ViewLogic
     /// </summary>
     public static HandleType? ReconnectedEnd(XYPosition press, XYPosition source, XYPosition target, double reach)
     {
-        static double Distance(XYPosition a, XYPosition b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
         var (toSource, toTarget) = (Distance(press, source), Distance(press, target));
         if (Math.Min(toSource, toTarget) > reach) return null;
         return toTarget <= toSource ? HandleType.Target : HandleType.Source;
+        static double Distance(XYPosition a, XYPosition b) => Math.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
     }
 
     /// <summary>
@@ -62,10 +62,11 @@ internal static class ViewLogic
     {
         var topLeft = ViewportMath.FlowToScreen(viewport, new XYPosition(flow.X, flow.Y));
         var bottomRight = ViewportMath.FlowToScreen(viewport, new XYPosition(flow.Right, flow.Bottom));
-        static double Shift(double near, double far, double size, double margin) =>
-            near < margin ? margin - near : far > size - margin ? size - margin - far : 0;
         return ViewportMath.PanBy(viewport, Shift(topLeft.X, bottomRight.X, width, margin),
             Shift(topLeft.Y, bottomRight.Y, height, margin));
+
+        static double Shift(double near, double far, double size, double margin) =>
+            near < margin ? margin - near : far > size - margin ? size - margin - far : 0;
     }
 
     /// <summary>
@@ -97,7 +98,7 @@ internal sealed class SelectionTracker
         return Store(_edges, edges, static e => e.Selected, static e => e.Id) || changed;
     }
 
-    private static bool Store<T>(List<string> kept, IReadOnlyList<T> items, Func<T, bool> selected, Func<T, string> idOf)
+    private static bool Store<T>(IList<string> kept, IReadOnlyList<T> items, Func<T, bool> selected, Func<T, string> idOf)
     {
         var count = 0;
         var same = true;

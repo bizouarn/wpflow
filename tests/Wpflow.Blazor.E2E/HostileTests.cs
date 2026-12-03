@@ -449,13 +449,6 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         var cdp = await page.Context.NewCDPSessionAsync(page);
         await cdp.SendAsync("Performance.enable");
 
-        async Task ToggleAsync(bool shown)
-        {
-            await page.ClickAsync("#toggle");
-            await page.UntilAsync(async () => await page.CountAsync(Css.EdgePath) == (shown ? 1 : 0),
-                shown ? "the view is mounted and measured" : "the view is removed");
-        }
-
         // A first round trip: what is created only once (JS module) does not count.
         await ToggleAsync(false);
         await ToggleAsync(true);
@@ -486,6 +479,14 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         Assert.True(counts[1] >= 27, "mounted views: " + counts[1]);
         Assert.InRange(counts[0], 0, 1);
         Assert.Empty(errors);
+        return;
+
+        async Task ToggleAsync(bool shown)
+        {
+            await page.ClickAsync("#toggle");
+            await page.UntilAsync(async () => await page.CountAsync(Css.EdgePath) == (shown ? 1 : 0),
+                shown ? "the view is mounted and measured" : "the view is removed");
+        }
     }
 
     /// <summary>An application exception during a gesture: the gesture ends and the view stays usable.</summary>

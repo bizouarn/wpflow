@@ -539,13 +539,6 @@ internal static class HostileRunner
         var armed = true;
         var thrown = 0;
 
-        void Throw(string at)
-        {
-            if (!armed || at != where) return;
-            thrown++;
-            throw new InvalidOperationException("Exception from the application: " + at);
-        }
-
         p.View.NodeDragStarted += (_, _) => Throw("start");
         p.View.NodeDragStopped += (_, _) => Throw("end");
         p.View.NodeClick += (_, _) => Throw("click");
@@ -587,6 +580,14 @@ internal static class HostileRunner
         p.View.Edges = [new Edge("e", "a", "b")];
         await Task.Delay(300);
         await AimRight(p, "then, ");
+        return;
+
+        void Throw(string at)
+        {
+            if (!armed || at != where) return;
+            thrown++;
+            throw new InvalidOperationException("Exception from the application: " + at);
+        }
     }
 
     // ---------------- lifetime ----------------

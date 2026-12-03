@@ -38,8 +38,8 @@
 </div>
 
 @code {
-    [Parameter, EditorRequired] public Node Node { get; set; } = default!;
-    [Parameter, EditorRequired] public ISchemaModel Store { get; set; } = default!;
+    [Parameter, EditorRequired] public Node Node { get; set; } = null!;
+    [Parameter, EditorRequired] public ISchemaModel Store { get; set; } = null!;
 
     private string? _editing;
     private string _name = "";

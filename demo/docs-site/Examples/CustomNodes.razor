@@ -6,7 +6,7 @@
 
 @code {
     private FlowView? _flow;
-    private Dictionary<string, RenderFragment<Node>> _templates = default!;
+    private Dictionary<string, RenderFragment<Node>> _templates = null!;
 
     // A node's state lives in Node.Data: a template is only rebuilt when its node changes.
     private sealed record Card(string Title, int Level);
@@ -49,6 +49,6 @@
 
     private Task SetLevel(string id, object? value) =>
         int.TryParse(value?.ToString(), out var level)
-            ? _flow!.UpdateNodeData(id, data => ((Card)data!) with { Level = level })
+            ? _flow!.UpdateNodeData(id, data => (Card)data! with { Level = level })
             : Task.CompletedTask;
 }

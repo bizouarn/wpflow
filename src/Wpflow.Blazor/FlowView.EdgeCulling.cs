@@ -85,6 +85,7 @@ public partial class FlowView
             if (_edgesOfNode.TryGetValue(id, out var indexes))
                 foreach (var i in indexes)
                     _culled[i] = false;
+        return;
 
         void AddEdgeOf(string node, int index)
         {

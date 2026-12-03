@@ -12,7 +12,8 @@ public partial class FlowView
     private int _pasteCount;
     private string? _focusedNode;
     private string? _focusedEdge;
-    private readonly Dictionary<string, EdgeRenderContext> _edgeContexts = new();
+    // The edges drawn, and those of the previous render: the two are swapped rather than copied.
+    private Dictionary<string, EdgeRenderContext> _edgeContexts = new(), _drawnContexts = new();
 
     // ---------- Changes ----------
 
@@ -116,8 +117,8 @@ public partial class FlowView
         if (OnBeforeDelete != null && !await OnBeforeDelete(request)) return false;
 
         PushHistory();
-        await ApplyEdgeChanges(edges.Select(e => (EdgeChange)new EdgeRemoveChange(e.Id)).ToList());
-        await ApplyNodeChanges(nodeSet.Select(id => (NodeChange)new NodeRemoveChange(id)).ToList());
+        await ApplyEdgeChanges(edges.Select(EdgeChange (e) => new EdgeRemoveChange(e.Id)).ToList());
+        await ApplyNodeChanges(nodeSet.Select(NodeChange (id) => new NodeRemoveChange(id)).ToList());
         // Controlled mode: during a browser event, Blazor defers the render of the parent; we let it happen,
         // so that the new selection is announced before OnDelete, as in WPF.
         if (!AutoApplyChanges) await Task.Yield();
@@ -127,9 +128,9 @@ public partial class FlowView
 
     // ---------- Addition and update ----------
 
-    public Task AddNodes(IEnumerable<Node> nodes) => ApplyNodeChanges(nodes.Select(n => (NodeChange)new NodeAddChange(n)).ToList());
+    public Task AddNodes(IEnumerable<Node> nodes) => ApplyNodeChanges(nodes.Select(NodeChange (n) => new NodeAddChange(n)).ToList());
 
-    public Task AddEdges(IEnumerable<Edge> edges) => ApplyEdgeChanges(edges.Select(e => (EdgeChange)new EdgeAddChange(e)).ToList());
+    public Task AddEdges(IEnumerable<Edge> edges) => ApplyEdgeChanges(edges.Select(EdgeChange (e) => new EdgeAddChange(e)).ToList());
 
     public async Task UpdateNode(string id, Func<Node, Node> update)
     {
@@ -174,10 +175,10 @@ public partial class FlowView
         var offset = GraphClipboard.PasteOffset(_pasteCount);
         var pasted = GraphClipboard.Paste(_clipboard, Nodes, Edges, offset);
         PushHistory();
-        var deselect = Nodes.Where(n => n.Selected).Select(n => (NodeChange)new NodeSelectChange(n.Id, false));
-        await ApplyNodeChanges(deselect.Concat(pasted.Nodes.Select(n => (NodeChange)new NodeAddChange(n))).ToList());
-        await ApplyEdgeChanges(Edges.Where(e => e.Selected).Select(e => (EdgeChange)new EdgeSelectChange(e.Id, false))
-            .Concat(pasted.Edges.Select(e => (EdgeChange)new EdgeAddChange(e))).ToList());
+        var deselect = Nodes.Where(n => n.Selected).Select(NodeChange (n) => new NodeSelectChange(n.Id, false));
+        await ApplyNodeChanges(deselect.Concat(pasted.Nodes.Select(NodeChange (n) => new NodeAddChange(n))).ToList());
+        await ApplyEdgeChanges(Edges.Where(e => e.Selected).Select(EdgeChange (e) => new EdgeSelectChange(e.Id, false))
+            .Concat(pasted.Edges.Select(EdgeChange (e) => new EdgeAddChange(e))).ToList());
         return true;
     }
 
@@ -442,7 +443,7 @@ public partial class FlowView
 
     private bool PaneHoverWanted => OnPaneMouseEnter.HasDelegate || OnPaneMouseLeave.HasDelegate || OnPaneMouseMove.HasDelegate;
 
-    private Task SetPaneHover(bool over, PointerEventArgs e)
+    private Task SetPaneHover(bool over, MouseEventArgs e)
     {
         if (_paneHovered == over) return Task.CompletedTask;
         _paneHovered = over;

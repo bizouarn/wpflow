@@ -35,15 +35,10 @@ internal static class ModelBindings
     {
         var list = new List<ModelBinding<Node>>();
 
-        void Add(string? path, Func<Node, object?> value, Func<Node, Node, Node> copy, Func<Node, object?, Node> read, bool always = false)
-        {
-            if (path != null) list.Add(new ModelBinding<Node>(path, value, copy, read, always));
-        }
-
         Add(m.XPath, n => n.Position.X, (t, f) => t with { Position = new XYPosition(f.Position.X, t.Position.Y) },
-            (n, raw) => n with { Position = new XYPosition(Number(raw) ?? n.Position.X, n.Position.Y) }, true);
+            (n, raw) => n with { Position = n.Position with { X = Number(raw) ?? n.Position.X } }, true);
         Add(m.YPath, n => n.Position.Y, (t, f) => t with { Position = new XYPosition(t.Position.X, f.Position.Y) },
-            (n, raw) => n with { Position = new XYPosition(n.Position.X, Number(raw) ?? n.Position.Y) }, true);
+            (n, raw) => n with { Position = n.Position with { Y = Number(raw) ?? n.Position.Y } }, true);
         Add(m.TypePath, n => n.Type, (t, f) => t with { Type = f.Type }, (n, raw) => n with { Type = raw?.ToString() ?? "default" }, true);
         Add(m.ParentIdPath, n => n.ParentId, (t, f) => t with { ParentId = f.ParentId }, (n, raw) => n with { ParentId = raw?.ToString() }, true);
         Add(m.WidthPath, n => n.FixedWidth, (t, f) => t with { FixedWidth = f.FixedWidth }, (n, raw) => n with { FixedWidth = Number(raw) }, true);
@@ -68,16 +63,16 @@ internal static class ModelBindings
         Add(m.InitialHeightPath, n => n.InitialHeight, (t, f) => t with { InitialHeight = f.InitialHeight }, (n, raw) => n with { InitialHeight = Number(raw) });
         Add(m.HandlesPath, n => n.Handles, (t, f) => t with { Handles = f.Handles }, (n, raw) => n with { Handles = raw as IReadOnlyList<HandleInfo> });
         return list;
+
+        void Add(string? path, Func<Node, object?> value, Func<Node, Node, Node> copy, Func<Node, object?, Node> read, bool always = false)
+        {
+            if (path != null) list.Add(new ModelBinding<Node>(path, value, copy, read, always));
+        }
     }
 
     public static List<ModelBinding<Edge>> For(EdgeMappingBase m)
     {
         var list = new List<ModelBinding<Edge>>();
-
-        void Add(string? path, Func<Edge, object?> value, Func<Edge, Edge, Edge> copy, Func<Edge, object?, Edge> read, bool always = false)
-        {
-            if (path != null) list.Add(new ModelBinding<Edge>(path, value, copy, read, always));
-        }
 
         Add(m.SourcePath, e => e.Source, (t, f) => t with { Source = f.Source }, (e, raw) => e with { Source = raw?.ToString() ?? "" }, true);
         Add(m.TargetPath, e => e.Target, (t, f) => t with { Target = f.Target }, (e, raw) => e with { Target = raw?.ToString() ?? "" }, true);
@@ -104,5 +99,10 @@ internal static class ModelBindings
         Add(m.MarkerStartOptionsPath, e => e.MarkerStartOptions, (t, f) => t with { MarkerStartOptions = f.MarkerStartOptions }, (e, raw) => e with { MarkerStartOptions = raw as EdgeMarkerOptions });
         Add(m.MarkerEndOptionsPath, e => e.MarkerEndOptions, (t, f) => t with { MarkerEndOptions = f.MarkerEndOptions }, (e, raw) => e with { MarkerEndOptions = raw as EdgeMarkerOptions });
         return list;
+
+        void Add(string? path, Func<Edge, object?> value, Func<Edge, Edge, Edge> copy, Func<Edge, object?, Edge> read, bool always = false)
+        {
+            if (path != null) list.Add(new ModelBinding<Edge>(path, value, copy, read, always));
+        }
     }
 }

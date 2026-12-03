@@ -26,7 +26,6 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private IReadOnlyList<Node>? _indexedNodes;
     private readonly List<Node> _renderNodes = [];
     private readonly HashSet<string> _renderedIds = [];
-    private readonly HashSet<string> _previousEdgeIds = [];
     private readonly List<string> _staleKeys = [];
     private readonly HashSet<string> _edgeIdSet = [];
 
@@ -47,7 +46,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private (bool, bool, bool, bool, bool, bool)? _jsOptions;
     private readonly HashSet<string> _reportedErrors = new();
 
-    [Inject] private IJSRuntime Js { get; set; } = default!;
+    [Inject] private IJSRuntime Js { get; set; } = null!;
 
     // ---------- Data ----------
 
@@ -247,6 +246,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         Rendered?.Invoke();
+        if (_batchPending && !_creating) _ = CreateRemainingBatches();
         await RaiseStateChangeIfNeeded();
 
         if (firstRender)
@@ -295,6 +295,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        _disposed = true;
         StopAutoPan();
         _wheelCts?.Cancel();
         DisposeSources();
@@ -477,7 +478,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         _didFit = true;
         var options = FitViewOptions;
         if (ViewFitting.Compute(Nodes.Select(Virtualization.WithInitialSize), _width, _height, MinZoom, MaxZoom, FitViewPadding, options) is { } viewport)
-            await SetViewport(viewport, options?.Duration ?? default);
+            await SetViewport(viewport, options?.Duration ?? TimeSpan.Zero);
     }
 
     // ---------- Coordinates ----------
@@ -501,7 +502,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private FlowPointer MakePointer(XYPosition screen, bool shift = false, bool ctrl = false, bool alt = false, bool meta = false) =>
         new(screen, ScreenToFlow(screen), shift, ctrl, alt, meta);
 
-    private FlowPointer MakePointer(PointerEventArgs e) =>
+    private FlowPointer MakePointer(MouseEventArgs e) =>
         MakePointer(Rel(e.ClientX, e.ClientY), e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey);
 
     private static Position ParsePosition(string s) => s switch
@@ -533,6 +534,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     {
         _renderNodes.Clear();
         _renderIndex.Clear();
+        var wasPending = _batchPending;
+        var drawnVersion = _renderedVersion;
+        _batchPending = _pacingEdges = false;
         if (WaitsForViewSize)
         {
             NoteRenderedNodes();
@@ -557,7 +561,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             }
         }
 
+        if (zones != null) KeepOneBatchOfNewNodes();
         NoteRenderedNodes();
+        _pacingEdges = zones != null && (wasPending || drawnVersion != _renderedVersion);
         UpdateNodeBlocks();
         return _renderNodes;
     }
@@ -572,9 +578,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     /// </summary>
     private void NoteRenderedNodes()
     {
-        var same = _renderedOrder.Count == _renderNodes.Count;
-        for (var i = 0; same && i < _renderNodes.Count; i++) same = _renderNodes[i].Id == _renderedOrder[i];
-        if (same) return;
+        if (DrawsTheSameNodes()) return;
         _renderedOrder.Clear();
         _renderedIds.Clear();
         foreach (var n in _renderNodes)
@@ -584,6 +588,14 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         }
 
         _renderedVersion++;
+    }
+
+    /// <summary>Are the nodes about to be drawn those of <see cref="_renderedOrder" />, in the same order?</summary>
+    private bool DrawsTheSameNodes()
+    {
+        var same = _renderedOrder.Count == _renderNodes.Count;
+        for (var i = 0; same && i < _renderNodes.Count; i++) same = _renderNodes[i].Id == _renderedOrder[i];
+        return same;
     }
 
     // The eight combinations, composed once: nothing to allocate per node and per render.
@@ -666,7 +678,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private Func<string, Node?>? _rawLookup, _absoluteLookup;
     private Func<string, IReadOnlyList<HandleInfo>?>? _handleLookup;
 
-    private IEnumerable<EdgeView> EdgeViews()
+    /// <param name="paced">The edges of a render, of which only a batch of new ones is created (see FlowView.Pacing).</param>
+    private IEnumerable<EdgeView> EdgeViews(bool paced = false)
     {
         _rawLookup ??= id => _nodeIndex.GetValueOrDefault(id);
         _absoluteLookup ??= id => _absNodes.GetValueOrDefault(id);
@@ -675,9 +688,10 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         var visible = VisibleRect();
         (Rect, Rect)? zones = Virtualizes ? Virtualization.Zones(visible, Viewport.Zoom) : null;
         _unresolvedEdges.Clear();
-        _previousEdgeIds.Clear();
-        if (_retaining) _previousEdgeIds.UnionWith(_edgeContexts.Keys);
+        (_edgeContexts, _drawnContexts) = (_drawnContexts, _edgeContexts);
         _edgeContexts.Clear();
+        var pace = paced && _pacingEdges;
+        var fresh = 0;
         var settings = EdgeSettings();
         if (!settings.Equals(_edgeSettings)) _edgeCache.Clear();
         _edgeSettings = settings;
@@ -697,10 +711,22 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             // First, because it costs much less than resolving the ends: on a large graph, almost every edge is off the view.
             // A node never measured has an assumed size, as in WPF: otherwise the edges of absent nodes would all stay.
             if (zones is { } z && _absNodes.ContainsKey(e.Source) && _absNodes.ContainsKey(e.Target)
-                && EdgePresence(e, z) != VirtualizationRule.Presence.Shown && !(_retaining && _previousEdgeIds.Contains(e.Id)))
+                && EdgePresence(e, z) != VirtualizationRule.Presence.Shown && !(_retaining && _drawnContexts.ContainsKey(e.Id)))
             {
                 if (tracked && !reuse) _culled[i] = true;
                 continue;
+            }
+
+            var isNew = pace && !_drawnContexts.ContainsKey(e.Id);
+            if (isNew)
+            {
+                if (fresh == EdgeBatch)
+                {
+                    WaitForNextBatch();
+                    continue;
+                }
+
+                fresh++;
             }
 
             // The same edge between the same two nodes with the same handles has the same ends: nothing to resolve (on a large graph
@@ -724,6 +750,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 if (EdgeEndpoints.MissingNode(e, _rawLookup) is { } missing)
                     ReportError("error008", $"Edge {e.Id}: node {missing} not found.");
                 _unresolvedEdges.Add(e.Id);
+                if (isNew) fresh--; // nothing is created for it
                 continue;
             }
 
@@ -948,7 +975,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     {
         if (!ShowsConnection || _from is not { } f || handle == null) return null;
         if (f.NodeId == nodeId && f.Handle.Id == handle.Id && f.Handle.Type == handle.Type) return "wf-connecting";
-        return _candidate is { } c && c.NodeId == nodeId && c.Handle.Id == handle.Id && c.Handle.Type == handle.Type ? (_candidatePending ? "wf-pending" : _candidateValid ? "wf-valid" : "wf-invalid") : null;
+        return _candidate is { } c && c.NodeId == nodeId && c.Handle.Id == handle.Id && c.Handle.Type == handle.Type ? _candidatePending ? "wf-pending" : _candidateValid ? "wf-valid" : "wf-invalid" : null;
     }
 
     /// <summary>Measured handle matching (<paramref name="nodeId" />, <paramref name="handleId" />, <paramref name="type" />).</summary>
@@ -1005,6 +1032,6 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     internal Node? GetNodeInternal(string id) => _nodeIndex.TryGetValue(id, out var n) ? n : null;
 
     internal XYPosition AbsolutePosition(string id) =>
-        _useAbs ? (_abs.TryGetValue(id, out var p) ? p : XYPosition.Zero)
-        : (_nodeIndex.TryGetValue(id, out var n) ? n.Position : XYPosition.Zero);
+        _useAbs ? _abs.TryGetValue(id, out var p) ? p : XYPosition.Zero
+        : _nodeIndex.TryGetValue(id, out var n) ? n.Position : XYPosition.Zero;
 }

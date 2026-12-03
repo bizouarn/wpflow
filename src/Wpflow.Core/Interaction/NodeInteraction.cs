@@ -18,15 +18,16 @@ public static class NodeConstraints
     {
         var byId = nodes.ToDictionary(n => n.Id);
         var result = new Dictionary<string, XYPosition>(nodes.Count);
+
+        foreach (var n in nodes) Of(n, 0);
+        return result;
+
         XYPosition Of(Node n, int depth)
         {
             if (result.TryGetValue(n.Id, out var known)) return known;
             var parent = depth < 64 && n.ParentId != null && byId.TryGetValue(n.ParentId, out var p) ? Of(p, depth + 1) : XYPosition.Zero;
             return result[n.Id] = parent + n.Position - OriginOffset(n, nodeOrigin);
         }
-
-        foreach (var n in nodes) Of(n, 0);
-        return result;
     }
 
     /// <summary>Absolute positions (top-left corner) of all nodes, with or without origin.</summary>
@@ -186,7 +187,7 @@ public static class NodeRotation
     public static double Resolve(double angle, bool snap, double snapAngle)
     {
         if (snap && snapAngle > 0) angle = Math.Round(angle / snapAngle) * snapAngle;
-        return ((angle % 360) + 360) % 360;
+        return (angle % 360 + 360) % 360;
     }
 }
 

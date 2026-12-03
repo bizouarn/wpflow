@@ -204,7 +204,7 @@ public partial class FlowView
     }
 
     /// <summary>Ends the gesture once the asynchronous validator has answered (the state of the gesture is kept until then).</summary>
-    private async void FinishConnectionDeferred(XYPosition mouseFlow, Task<bool> validation)
+    private async void FinishConnectionDeferred(XYPosition mouseFlow, Task validation)
     {
         _finishingConnect = true;
         try
@@ -233,7 +233,7 @@ public partial class FlowView
             armed.Info.Type, target?.NodeId, target?.Info.Id, connection));
     }
 
-    private async void EndClickConnectDeferred(HandleRef armed, Task<bool> validation)
+    private async void EndClickConnectDeferred(HandleRef armed, Task validation)
     {
         _finishingConnect = true;
         try

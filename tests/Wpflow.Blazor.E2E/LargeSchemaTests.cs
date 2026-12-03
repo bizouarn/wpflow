@@ -49,7 +49,7 @@ public abstract class LargeSchemaTests(DemoFixture app) : PagesTest(app)
         var before = await page.NodePosAsync(id);
         var from = await page.CenterAsync($"[data-node-id='{id}'] .title");
         await page.DragAsync(from, (from.X + 40, from.Y + 25));
-        await page.UntilAsync(async () => (await page.NodePosAsync(id)) != before, "the node moves", 30000);
+        await page.UntilAsync(async () => await page.NodePosAsync(id) != before, "the node moves", 30000);
         Assert.Empty(errors);
     }
 }

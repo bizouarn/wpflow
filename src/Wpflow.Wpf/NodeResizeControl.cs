@@ -34,26 +34,24 @@ public sealed class NodeResizeControl : Thumb
     public static readonly DependencyProperty ShouldResizeProperty = DependencyProperty.Register(
         nameof(ShouldResize), typeof(Func<ResizeDirection, Core.Rect, bool>), typeof(NodeResizeControl), new PropertyMetadata(null));
 
-    private readonly ResizeGesture _gesture;
-
     public NodeResizeControl()
     {
         Width = Height = 12;
         Focusable = false;
         Cursor = Cursors.SizeNWSE;
-        _gesture = new ResizeGesture(this);
+        var gesture = new ResizeGesture(this);
         DragStarted += (_, _) =>
         {
-            if (_gesture.Start(Direction) is { } args) ResizeStarted?.Invoke(this, args);
+            if (gesture.Start(Direction) is { } args) ResizeStarted?.Invoke(this, args);
         };
         DragDelta += (_, _) =>
         {
-            if (_gesture.Move(Direction, NodeMinWidth, NodeMinHeight, NodeMaxWidth, NodeMaxHeight, KeepAspectRatio, ShouldResize) is { } args)
+            if (gesture.Move(Direction, NodeMinWidth, NodeMinHeight, NodeMaxWidth, NodeMaxHeight, KeepAspectRatio, ShouldResize) is { } args)
                 Resizing?.Invoke(this, args);
         };
         DragCompleted += (_, _) =>
         {
-            if (_gesture.End(Direction) is { } args) ResizeEnded?.Invoke(this, args);
+            if (gesture.End(Direction) is { } args) ResizeEnded?.Invoke(this, args);
         };
     }
 

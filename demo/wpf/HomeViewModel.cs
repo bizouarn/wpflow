@@ -142,9 +142,10 @@ public sealed class HomeViewModel : Observable
     // "Link": the output node only uses color, shape and zoom if the matching node is connected to it.
     private void UpdateConnections()
     {
-        bool Linked(string handle) => Links.Any(l => l.Target == "output" && l.TargetHandle == handle);
         State.UseColor = Linked("color");
         State.UseShape = Linked("shape");
         State.UseZoom = Linked("zoom");
+        return;
+        bool Linked(string handle) => Links.Any(l => l.Target == "output" && l.TargetHandle == handle);
     }
 }

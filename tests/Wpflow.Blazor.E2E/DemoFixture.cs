@@ -25,7 +25,7 @@ public abstract class DemoFixture : IAsyncLifetime
 
     public string Url { get; private set; } = "";
 
-    public IBrowser Browser { get; private set; } = default!;
+    public IBrowser Browser { get; private set; } = null!;
 
     public async Task InitializeAsync()
     {

@@ -69,7 +69,7 @@ internal static class ExamplesSelfTest
         await Drag(start, (start.X + 60, start.Y + 40));
         var after = Abs(f, "c1");
         Check("group: the children follow the parent",
-            Math.Abs((after.X - before.X) - 60 / f.Viewport.Zoom) < 1.5 && Math.Abs((after.Y - before.Y) - 40 / f.Viewport.Zoom) < 1.5,
+            Math.Abs(after.X - before.X - 60 / f.Viewport.Zoom) < 1.5 && Math.Abs(after.Y - before.Y - 40 / f.Viewport.Zoom) < 1.5,
             $"c1 {before} -> {after}");
 
         // A child dragged very far stays in the group (extent: parent).
@@ -79,8 +79,8 @@ internal static class ExamplesSelfTest
         var rel = f.Nodes.First(n => n.Id == "c2");
         var parent = f.Nodes.First(n => n.Id == "g1");
         Check("groupe: extent parent",
-            rel.Position.X <= (parent.FixedWidth!.Value - rel.Width!.Value) + 0.5 &&
-            rel.Position.Y <= (parent.FixedHeight!.Value - rel.Height!.Value) + 0.5,
+            rel.Position.X <= parent.FixedWidth!.Value - rel.Width!.Value + 0.5 &&
+            rel.Position.Y <= parent.FixedHeight!.Value - rel.Height!.Value + 0.5,
             $"c2 relatif {rel.Position}, parent {parent.FixedWidth}x{parent.FixedHeight}");
 
         // Keyboard: Tab selects, arrows move, Ctrl+Z undoes, Esc deselects.
@@ -261,7 +261,6 @@ internal static class ExamplesSelfTest
         var f = _win.Options;
         f.FitView();
         await Task.Delay(500);
-        Point Empty() => Screen(f, new Point(10, 10)); // corner of the view: empty after a fit with a margin (the window may move)
 
         // Hover: entering then leaving a node raises the events.
         int enter = 0, leave = 0;
@@ -321,7 +320,6 @@ internal static class ExamplesSelfTest
         // Selection rectangle: partial then full, and selection of the edges between selected nodes.
         f.FitView();
         await Task.Delay(400);
-        Point BC() => Screen(b, new Point(b.ActualWidth / 2, b.ActualHeight / 2));
         var bc = BC();
         f.AutoPanOnSelection = false; // the start corner is less than 40 px from the edge: otherwise the view would scroll
         f.SelectionMode = FlowSelectionMode.Full;
@@ -387,6 +385,11 @@ internal static class ExamplesSelfTest
         Check("auto-scrolling: the view scrolls when a node is dragged towards the edge", f.Viewport.X < before.X - 20, $"x {before.X:0} -> {f.Viewport.X:0}");
         f.FitView();
         await Task.Delay(300);
+        return;
+
+        Point Empty() => Screen(f, new Point(10, 10)); // corner of the view: empty after a fit with a margin (the window may move)
+
+        Point BC() => Screen(b, new Point(b.ActualWidth / 2, b.ActualHeight / 2));
     }
 
     private sealed record ClickConnectEndEvent(bool Valid);
@@ -539,7 +542,6 @@ internal static class ExamplesSelfTest
         f.PaneClick += onPane;
 
         var texts = Find<TextBlock>(Host(f, "table")).ToList();
-        Point Row(int i) => Center(texts[i]);
 
         await Click(Row(2));
         Check("clicked element: NodeClick gives the column", clicks.Count == 1 && Equals(clicks[0].TargetData, "client_id") && clicks[0].OriginalSource != null,
@@ -588,6 +590,9 @@ internal static class ExamplesSelfTest
         f.Nodes = saved;
         f.FitView();
         await Task.Delay(300);
+        return;
+
+        Point Row(int i) => Center(texts[i]);
     }
 
     private sealed class ParameterCommand(Action<object?> execute) : System.Windows.Input.ICommand
@@ -646,14 +651,6 @@ internal static class ExamplesSelfTest
         Check("custom: the label of a type comes from the template \"wpflow-edge-label-pulse\"",
             Find<EdgeLabel>(f).Select(l => l.EdgeId).SequenceEqual(["pulse"]));
 
-        // Real click on each custom path: it must select the edge (click area, template included).
-        Point OnEdge(Geometry g)
-        {
-            PathGeometry.CreateFromGeometry(g).GetPointAtFractionLength(0.5, out var p, out _);
-            var v = f.Viewport;
-            return f.PointToScreen(new Point(p.X * v.Zoom + v.X, p.Y * v.Zoom + v.Y));
-        }
-
         await Click(OnEdge(Geometry.Parse(wave.PathData!)));
         await Task.Delay(250);
         Check("custom: a click on the \"wave\" edge selects it", f.Edges.First(e => e.Id == "wave").Selected);
@@ -670,6 +667,15 @@ internal static class ExamplesSelfTest
         await Drag(Center(src), (Center(dst).X, Center(dst).Y));
         Check("custom: we connect with the custom handles", f.Edges.Count == before + 1, $"{before} -> {f.Edges.Count}");
         await Shot("custom-final");
+        return;
+
+        // Real click on each custom path: it must select the edge (click area, template included).
+        Point OnEdge(Geometry g)
+        {
+            PathGeometry.CreateFromGeometry(g).GetPointAtFractionLength(0.5, out var p, out _);
+            var v = f.Viewport;
+            return f.PointToScreen(new Point(p.X * v.Zoom + v.X, p.Y * v.Zoom + v.Y));
+        }
     }
 
     private static async Task Mvvm()

@@ -325,7 +325,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
 
         from = await page.CenterAsync($"{Css.OfNode("orders")} .title");
         await page.DragAsync(from, (from.X + 60, from.Y + 30));
-        await page.UntilAsync(async () => (await page.NodePosAsync("orders")) != free, "a free node moves");
+        await page.UntilAsync(async () => await page.NodePosAsync("orders") != free, "a free node moves");
         Assert.Empty(errors);
     }
 

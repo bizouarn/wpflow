@@ -8,8 +8,6 @@ public sealed record EdgePath(string Path, double LabelX, double LabelY, double 
 /// <summary>Edge path generation, ported from <c>getBezierPath</c>, <c>getSmoothStepPath</c>, <c>getStraightPath</c>.</summary>
 public static class EdgePaths
 {
-    private static string F(double v) => v.ToString("0.####", CultureInfo.InvariantCulture);
-
     // ---------- Straight ----------
 
     public static EdgePath Straight(XYPosition source, XYPosition target)
@@ -44,10 +42,10 @@ public static class EdgePaths
 
     private static XYPosition Control(Position pos, XYPosition a, XYPosition b, double c) => pos switch
     {
-        Position.Left => new XYPosition(a.X - ControlOffset(a.X - b.X, c), a.Y),
-        Position.Right => new XYPosition(a.X + ControlOffset(b.X - a.X, c), a.Y),
-        Position.Top => new XYPosition(a.X, a.Y - ControlOffset(a.Y - b.Y, c)),
-        Position.Bottom => new XYPosition(a.X, a.Y + ControlOffset(b.Y - a.Y, c)),
+        Position.Left => a with { X = a.X - ControlOffset(a.X - b.X, c) },
+        Position.Right => a with { X = a.X + ControlOffset(b.X - a.X, c) },
+        Position.Top => a with { Y = a.Y - ControlOffset(a.Y - b.Y, c) },
+        Position.Bottom => a with { Y = a.Y + ControlOffset(b.Y - a.Y, c) },
         _ => throw new ArgumentOutOfRangeException(nameof(pos))
     };
 
@@ -90,15 +88,15 @@ public static class EdgePaths
     /// <summary>"Simple" bezier (<c>getSimpleBezierPath</c>): control points at half distance on the handle's axis.</summary>
     public static EdgePath SimpleBezier(XYPosition source, Position sourcePosition, XYPosition target, Position targetPosition)
     {
-        static XYPosition Ctrl(Position pos, XYPosition a, XYPosition b) =>
-            pos is Position.Left or Position.Right ? new XYPosition(0.5 * (a.X + b.X), a.Y) : new XYPosition(a.X, 0.5 * (a.Y + b.Y));
-
         var sc = Ctrl(sourcePosition, source, target);
         var tc = Ctrl(targetPosition, target, source);
         var cx = source.X * 0.125 + sc.X * 0.375 + tc.X * 0.375 + target.X * 0.125;
         var cy = source.Y * 0.125 + sc.Y * 0.375 + tc.Y * 0.375 + target.Y * 0.125;
         var path = BezierPath(source, sc, tc, target);
         return new EdgePath(path, cx, cy, Math.Abs(cx - source.X), Math.Abs(cy - source.Y));
+
+        static XYPosition Ctrl(Position pos, XYPosition a, XYPosition b) =>
+            pos is Position.Left or Position.Right ? a with { X = 0.5 * (a.X + b.X) } : a with { Y = 0.5 * (a.Y + b.Y) };
     }
 
     // ---------- Smooth step / step ----------
@@ -177,8 +175,8 @@ public static class EdgePaths
             }
 
             var vertical = Get(sourceDir, onX) == currDir ? onX : !onX;
-            var mid1 = vertical ? new XYPosition(cx, sourceGapped.Y) : new XYPosition(sourceGapped.X, cy);
-            var mid2 = vertical ? new XYPosition(cx, targetGapped.Y) : new XYPosition(targetGapped.X, cy);
+            var mid1 = vertical ? sourceGapped with { X = cx } : sourceGapped with { Y = cy };
+            var mid2 = vertical ? targetGapped with { X = cx } : targetGapped with { Y = cy };
 
             path.Add(source);
             path.Add(sourceGapped);

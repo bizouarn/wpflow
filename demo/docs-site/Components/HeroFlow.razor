@@ -35,7 +35,7 @@
 
     private sealed record ZoomCard(int Zoom);
 
-    private Dictionary<string, RenderFragment<Node>> _templates = default!;
+    private Dictionary<string, RenderFragment<Node>> _templates = null!;
     private IReadOnlyList<Node> _nodes = [];
     private IReadOnlyList<Edge> _edges = Settings.Select(Cable).ToList();
 
@@ -113,8 +113,6 @@
     // A node template only redraws when its node changes: all its state goes through Node.Data.
     private void Refresh()
     {
-        bool Wired(string setting) => _edges.Any(e => e.Source == setting);
-
         var render = new Render(Wired("color") ? _color : DefaultColor, Wired("shape") && _pyramids,
             Wired("zoom") ? _zoom : DefaultZoom);
 
@@ -128,5 +126,8 @@
                 _ => new ZoomCard(_zoom)
             }
         }).ToList();
+        return;
+
+        bool Wired(string setting) => _edges.Any(e => e.Source == setting);
     }
 }

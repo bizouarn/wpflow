@@ -100,7 +100,6 @@ public class P2CoreTests
     public void Path_options_reach_the_providers()
     {
         var g = new EdgeGeometry(new XYPosition(100, 0), Position.Right, new XYPosition(0, 100), Position.Left);
-        EdgeGeometry With(EdgePathOptions options) => g with { Edge = new Edge("e", "a", "b", PathOptions: options) };
         var flat = EdgePathProviders.ForType("default").GetPath(With(new EdgePathOptions(Curvature: 0)));
         var curved = EdgePathProviders.ForType("default").GetPath(With(new EdgePathOptions(Curvature: 1)));
         Assert.NotEqual(flat.Path, curved.Path);
@@ -108,6 +107,8 @@ public class P2CoreTests
         var sharp = EdgePathProviders.ForType("smoothstep").GetPath(With(new EdgePathOptions(BorderRadius: 0)));
         var round = EdgePathProviders.ForType("smoothstep").GetPath(g);
         Assert.NotEqual(round.Path, sharp.Path);
+        return;
+        EdgeGeometry With(EdgePathOptions options) => g with { Edge = new Edge("e", "a", "b", PathOptions: options) };
     }
 
     [Fact]
@@ -219,12 +220,14 @@ public class LayoutCrossingTests
     [Fact]
     public void Layered_layout_reorders_a_layer_to_remove_an_edge_crossing()
     {
-        // a→x and b→y, but x is declared before y: without reordering, a→y crosses b→x.
-        Node N(string id) => new(id, XYPosition.Zero, Width: 100, Height: 40);
         var nodes = new[] { N("a"), N("b"), N("y"), N("x") };
         var edges = new[] { new Edge("1", "a", "x"), new Edge("2", "b", "y") };
         var p = GraphLayout.LayeredLeftToRight(nodes, edges);
         Assert.Equal(p["a"].Y < p["b"].Y, p["x"].Y < p["y"].Y); // same vertical order on both sides: no crossing
+        return;
+
+        // a→x and b→y, but x is declared before y: without reordering, a→y crosses b→x.
+        Node N(string id) => new(id, XYPosition.Zero, Width: 100, Height: 40);
     }
 
     [Fact]

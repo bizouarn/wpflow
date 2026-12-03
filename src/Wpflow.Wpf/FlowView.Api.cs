@@ -109,7 +109,7 @@ public partial class FlowView
     {
         options ??= FitViewOptions;
         if (ViewFitting.Compute(_nodeIndex.Values, ActualWidth, ActualHeight, MinZoom, MaxZoom, FitViewPadding, options) is not { } viewport) return false;
-        SetViewport(viewport, options?.Duration ?? default);
+        SetViewport(viewport, options?.Duration ?? TimeSpan.Zero);
         return true;
     }
 
@@ -129,7 +129,7 @@ public partial class FlowView
     public Node? GetInternalNode(string id) => _nodeIndex.GetValueOrDefault(id);
 
     public void AddNodes(IEnumerable<Node> nodes) =>
-        ApplyNodeChanges(nodes.Select(n => (NodeChange)new NodeAddChange(n)).ToList());
+        ApplyNodeChanges(nodes.Select(NodeChange (n) => new NodeAddChange(n)).ToList());
 
     /// <summary>Adds edges without duplicates (<c>addEdges</c> + <c>addEdge</c>).</summary>
     public void AddEdges(IEnumerable<Edge> edges)
@@ -301,9 +301,9 @@ public partial class FlowView
         // Still to delete by the view: the requested edges and those of the deleted nodes, then the nodes.
         var byView = Edges.Where(e => (!edgesByCommand && edgeSet.Contains(e.Id)) ||
                                       (!nodesByCommand && byNode.Contains(e.Id)))
-            .Select(e => (EdgeChange)new EdgeRemoveChange(e.Id)).ToList();
+            .Select(EdgeChange (e) => new EdgeRemoveChange(e.Id)).ToList();
         ApplyEdgeChanges(byView);
-        if (!nodesByCommand) ApplyNodeChanges(nodeSet.Select(id => (NodeChange)new NodeRemoveChange(id)).ToList());
+        if (!nodesByCommand) ApplyNodeChanges(nodeSet.Select(NodeChange (id) => new NodeRemoveChange(id)).ToList());
         Deleted?.Invoke(this, gone);
         return true;
     }
@@ -344,8 +344,8 @@ public partial class FlowView
         var pasted = GraphClipboard.Paste(data, Nodes, Edges, GraphClipboard.PasteOffset(_pasteCount));
         PushHistory();
         Select([], [], false);
-        ApplyNodeChanges(pasted.Nodes.Select(n => (NodeChange)new NodeAddChange(n)).ToList());
-        ApplyEdgeChanges(pasted.Edges.Select(e => (EdgeChange)new EdgeAddChange(e)).ToList());
+        ApplyNodeChanges(pasted.Nodes.Select(NodeChange (n) => new NodeAddChange(n)).ToList());
+        ApplyEdgeChanges(pasted.Edges.Select(EdgeChange (e) => new EdgeAddChange(e)).ToList());
         return true;
     }
 

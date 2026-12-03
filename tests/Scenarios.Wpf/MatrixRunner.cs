@@ -351,22 +351,6 @@ internal static class MatrixRunner
 
     private static Dictionary<string, Play> Plays()
     {
-        Play P(Func<Task> act, Func<Task>? prepare = null) => new(act, prepare);
-
-        Play ClickOrders() => P(() => Click(Title("orders")));
-        Play DragOrders() => P(() => DragBy(Title("orders"), 70, 40));
-        Play ClickEdge() => P(() => Click(OnEdge("r-lines")));
-        Play DragPane() => P(() => DragBy(Blank, 80, 40));
-        Play DragHandle() => P(() => DragTo(HandlePoint("customers", "id", HandleType.Source), HandlePoint("lines", "id", HandleType.Target)));
-        Play DeleteKey() => P(async () => { Key(VkDelete); await Task.Delay(200); }, () => Select("orders"));
-        Play Reconnect() => P(() => DragTo(EdgeEnd("r-lines"), HandlePoint("lines", "id", HandleType.Target)));
-
-        async Task Arm()
-        {
-            await Click(HandlePoint("customers", "id", HandleType.Source));
-            await Task.Delay(300);
-        }
-
         return new Dictionary<string, Play>
         {
             ["node.click"] = ClickOrders(),
@@ -536,5 +520,27 @@ internal static class MatrixRunner
             ["no-connect-on-click.handle.click"] = P(() => Click(HandlePoint("customers", "id", HandleType.Source))),
             ["no-select-on-drag.node.drag"] = DragOrders()
         };
+
+        Play P(Func<Task> act, Func<Task>? prepare = null) => new(act, prepare);
+
+        Play ClickOrders() => P(() => Click(Title("orders")));
+
+        Play DragOrders() => P(() => DragBy(Title("orders"), 70, 40));
+
+        Play ClickEdge() => P(() => Click(OnEdge("r-lines")));
+
+        Play DragPane() => P(() => DragBy(Blank, 80, 40));
+
+        Play DragHandle() => P(() => DragTo(HandlePoint("customers", "id", HandleType.Source), HandlePoint("lines", "id", HandleType.Target)));
+
+        Play DeleteKey() => P(async () => { Key(VkDelete); await Task.Delay(200); }, () => Select("orders"));
+
+        Play Reconnect() => P(() => DragTo(EdgeEnd("r-lines"), HandlePoint("lines", "id", HandleType.Target)));
+
+        async Task Arm()
+        {
+            await Click(HandlePoint("customers", "id", HandleType.Source));
+            await Task.Delay(300);
+        }
     }
 }

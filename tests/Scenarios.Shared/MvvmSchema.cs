@@ -122,15 +122,16 @@ public sealed class MvvmSchema(Action<IReadOnlyList<NodeChange>> apply) : ISchem
         if (_observed) return;
         _observed = true;
 
+        Tables.CollectionChanged += (_, e) => Watch(e);
+        Relations.CollectionChanged += (_, e) => Watch(e);
+        return;
+
         void Watch(System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
         {
             foreach (var added in e.NewItems?.OfType<INotifyPropertyChanged>() ?? [])
                 added.PropertyChanged += (_, _) => Changed?.Invoke();
             Changed?.Invoke();
         }
-
-        Tables.CollectionChanged += (_, e) => Watch(e);
-        Relations.CollectionChanged += (_, e) => Watch(e);
     }
 
     /// <summary>For an application that refuses in bulk: a locked table does not leave, nor its relations.</summary>

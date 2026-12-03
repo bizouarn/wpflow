@@ -120,13 +120,13 @@
     public void Dispose() => _following?.Dispose();
 
     // The coordinates of a click are relative to the target element: they are brought back to the minimap thanks to its measured origin.
-    private XYPosition ToFlow(PointerEventArgs e, Rect view)
+    private XYPosition ToFlow(MouseEventArgs e, Rect view)
     {
         var d = Flow!.Unscale(e.ClientX - _origin.X, e.ClientY - _origin.Y);
         return new(view.X + d.X / Width * view.Width, view.Y + d.Y / Height * view.Height);
     }
 
-    private async Task Down(PointerEventArgs e, Rect view)
+    private async Task Down(MouseEventArgs e, Rect view)
     {
         if (Flow == null || !Pannable) return;
         _origin = await Flow.ElementOrigin(_svg);

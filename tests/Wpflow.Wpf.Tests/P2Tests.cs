@@ -658,7 +658,7 @@ public class PartialRowsTests
             var flow = CustomizationTests.Realize(nodes: [N("a", 0, 0)], edges: []);
             // Middleware: a node never goes below y = 0.
             flow.NodeChangesRequested += (_, e) =>
-                e.Changes = e.Changes.Select(c => c is NodePositionChange p ? p with { Position = new XYPosition(p.Position.X, Math.Max(0, p.Position.Y)) } : c).ToList();
+                e.Changes = e.Changes.Select(c => c is NodePositionChange p ? p with { Position = p.Position with { Y = Math.Max(0, p.Position.Y) } } : c).ToList();
             flow.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(50, -80))]);
             Assert.Equal(new XYPosition(50, 0), flow.GetNode("a")!.Position);
 
@@ -673,6 +673,14 @@ public class PartialRowsTests
     {
         Sta.Run(() =>
         {
+            var manual = CustomizationTests.Realize(f => f.ZIndexMode = FlowZIndexMode.Manual, Set(true), []);
+            Assert.All(FlowView.FindDescendants<NodeHost>(manual), h => Assert.Equal(0, Panel.GetZIndex(h)));
+
+            var auto = CustomizationTests.Realize(f => f.ZIndexMode = FlowZIndexMode.Auto, Set(true), []);
+            Assert.True(Z("g") >= 1000 && Z("c") > Z("g")); // the parent follows its selected child, the child stays above
+            Assert.True(Z("o") < 1000);
+            return;
+
             Node[] Set(bool childSelected) =>
             [
                 N("g", 0, 0) with { Type = "group" },
@@ -680,13 +688,7 @@ public class PartialRowsTests
                 N("o", 300, 0)
             ];
 
-            var manual = CustomizationTests.Realize(f => f.ZIndexMode = FlowZIndexMode.Manual, Set(true), []);
-            Assert.All(FlowView.FindDescendants<NodeHost>(manual), h => Assert.Equal(0, Panel.GetZIndex(h)));
-
-            var auto = CustomizationTests.Realize(f => f.ZIndexMode = FlowZIndexMode.Auto, Set(true), []);
             int Z(string id) => Panel.GetZIndex(FlowView.FindDescendants<NodeHost>(auto).Single(h => h.Node!.Id == id));
-            Assert.True(Z("g") >= 1000 && Z("c") > Z("g")); // the parent follows its selected child, the child stays above
-            Assert.True(Z("o") < 1000);
         });
     }
 

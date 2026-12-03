@@ -28,7 +28,7 @@
         new Dictionary<string, IEdgePathProvider> { [Schemas.RelationType] = new RelationPath() };
     private Dictionary<string, RenderFragment<Node>>? _nodeTemplates;
     private Dictionary<string, object> _options = new();
-    private Gesture _gesture = default!;
+    private Gesture _gesture = null!;
     private FlowView? _flow;
     private int _toolClicks;
 

@@ -63,10 +63,10 @@ public partial class FlowView
                 seen[i] = list[i];
     }
 
-    private static bool Same<T>(IReadOnlyList<T> list, T[] seen) where T : class
+    private static bool Same<T>(IReadOnlyList<T> list, IReadOnlyList<T> seen) where T : class
     {
-        if (list.Count != seen.Length) return false;
-        for (var i = 0; i < seen.Length; i++)
+        if (list.Count != seen.Count) return false;
+        for (var i = 0; i < seen.Count; i++)
             if (!ReferenceEquals(list[i], seen[i]))
                 return false;
         return true;
@@ -117,7 +117,7 @@ public partial class FlowView
     /// </summary>
     private bool VisibleSetOutdated()
     {
-        if (!Virtualizes) return false;
+        if (!Virtualizes || _batchPending) return false; // the next batch is coming (see FlowView.Pacing)
         var view = VisibleRect();
         if (_checkedView is { } known && !VirtualizationRule.NeedsRecheck(known.View, known.Zoom, view, Viewport.Zoom))
             return false;

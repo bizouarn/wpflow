@@ -38,7 +38,7 @@ public static class GraphLayout
             result[n.Id] = direction switch
             {
                 LayoutDirection.LeftToRight => p,
-                LayoutDirection.RightToLeft => new XYPosition(max - p.X - w, p.Y),
+                LayoutDirection.RightToLeft => p with { X = max - p.X - w },
                 LayoutDirection.TopToBottom => new XYPosition(p.Y, p.X),
                 _ => new XYPosition(p.Y, max - p.X - w)
             };
@@ -49,20 +49,11 @@ public static class GraphLayout
 
     // Order of the nodes in each layer: sort by the barycenter of their neighbors (Sugiyama heuristic), forward then backward sweeps.
     // The sort is stable: without neighbors or with equal barycenters, the input order is kept.
-    private static void ReduceCrossings(List<List<Node>> layers, Dictionary<string, List<string>> incoming,
-        Dictionary<string, List<string>> outgoing)
+    private static void ReduceCrossings(List<List<Node>> layers, IReadOnlyDictionary<string, List<string>> incoming,
+        IReadOnlyDictionary<string, List<string>> outgoing)
     {
         if (layers.Count < 2) return;
         var index = new Dictionary<string, double>();
-        void Reindex()
-        {
-            foreach (var layer in layers)
-                for (var i = 0; i < layer.Count; i++)
-                    index[layer[i].Id] = i;
-        }
-
-        double Bary(Node n, Dictionary<string, List<string>> links) =>
-            links.TryGetValue(n.Id, out var l) && l.Count > 0 ? l.Average(id => index[id]) : index[n.Id];
 
         Reindex();
         for (var sweep = 0; sweep < 4; sweep++)
@@ -79,6 +70,18 @@ public static class GraphLayout
                 Reindex();
             }
         }
+
+        return;
+
+        void Reindex()
+        {
+            foreach (var layer in layers)
+                for (var i = 0; i < layer.Count; i++)
+                    index[layer[i].Id] = i;
+        }
+
+        double Bary(Node n, IReadOnlyDictionary<string, List<string>> links) =>
+            links.TryGetValue(n.Id, out var l) && l.Count > 0 ? l.Average(id => index[id]) : index[n.Id];
     }
 
     /// <summary>
@@ -96,15 +99,6 @@ public static class GraphLayout
                 incoming[e.Target].Add(e.Source);
 
         var layer = new Dictionary<string, int>();
-        int LayerOf(string id, HashSet<string> path)
-        {
-            if (layer.TryGetValue(id, out var known)) return known;
-            if (!path.Add(id)) return 0; // cycle: we cut it
-            var l = incoming[id].Count == 0 ? 0 : incoming[id].Max(s => LayerOf(s, path) + 1);
-            path.Remove(id);
-            layer[id] = l;
-            return l;
-        }
 
         foreach (var n in nodes) LayerOf(n.Id, new HashSet<string>());
 
@@ -128,5 +122,15 @@ public static class GraphLayout
         }
 
         return result;
+
+        int LayerOf(string id, ISet<string> path)
+        {
+            if (layer.TryGetValue(id, out var known)) return known;
+            if (!path.Add(id)) return 0; // cycle: we cut it
+            var l = incoming[id].Count == 0 ? 0 : incoming[id].Max(s => LayerOf(s, path) + 1);
+            path.Remove(id);
+            layer[id] = l;
+            return l;
+        }
     }
 }

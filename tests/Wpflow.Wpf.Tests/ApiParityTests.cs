@@ -43,8 +43,6 @@ public class ApiParityTests
         Sta.Run(() =>
         {
             var flow = CustomizationTests.Realize(); // nodes "a" and "b", edge "e" from a to b
-            string Selected() => string.Join(",", flow.Nodes.Where(n => n.Selected).Select(n => n.Id)
-                .Concat(flow.Edges.Where(e => e.Selected).Select(e => e.Id)));
 
             Assert.Equal(["b"], flow.GetOutgoers("a").Select(n => n.Id));
             Assert.Equal(["a"], flow.GetIncomers("b").Select(n => n.Id));
@@ -102,6 +100,10 @@ public class ApiParityTests
             Assert.False(flow.CanUndo);
             flow.Undo();
             Assert.Equal(["b"], flow.Nodes.Select(n => n.Id));
+            return;
+
+            string Selected() => string.Join(",", flow.Nodes.Where(n => n.Selected).Select(n => n.Id)
+                .Concat(flow.Edges.Where(e => e.Selected).Select(e => e.Id)));
         });
     }
 }
