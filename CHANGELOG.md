@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.2.2
 
 ### Fix (Blazor JS bridge after an upgrade)
 
@@ -38,6 +38,9 @@
 - Blazor: with `OnlyRenderVisibleElements` and `FitViewOnInit`, nodes that announce their size (`InitialWidth`/`InitialHeight`) are fitted without being rendered first, and nothing is drawn until the size of the view is known, so opening a large graph only creates the nodes that are in view. In the docs-site large graph, opening 1,000 nodes went from 3.5 to 2.0 seconds and 3,000 nodes from 12.2 to 6.5 seconds. Nodes without an announced size are still all rendered once to be measured, and the first fitting uses the announced sizes. WPF: `FitViewOnInit` with `OnlyRenderVisibleElements` also fits from the announced sizes; before, it never fitted when some nodes were far from the first view, since they are never created and so never measured.
 - Blazor: with `OnlyRenderVisibleElements`, the edges that are off the view are remembered from one step of a drag to the next, and only those of the nodes that moved are looked at again; they are looked at again once the view has travelled 100 pixels, and always if a node has a parent. The view also no longer indexes its nodes a second time at each render of a parent that listens to `NodesChanged`. A node drag step at 3,000 nodes takes about 52 ms of .NET instead of 76; in the browser, a drag went from about 9 to about 11 frames per second and a drag that auto-scrolls from about 9 to about 13.
 - Large graphs, WPF: the minimap keeps its rectangles from one frame to the next, so a pan only moves them and a moved node redraws its own block. At 3,000 nodes, a pan step went from about 40 ms to 7 ms and a node drag step from about 40 ms to 8 ms; the image is unchanged. A `NodeRenderer` is still called at each frame, as are `NodeColor` and `NodeStrokeColor`.
+- Blazor: a drag step costs less CPU on large graphs. The nodes and edges are given to Blazor by blocks of 50, so only the blocks that changed are compared, and work repeated for unchanged elements (node index, set of rendered nodes, edge stacking order, edge ends) is skipped. With a parent that re-renders, dragging one node among 1,000 nodes and 999 edges went from about 4.6-7 ms of .NET per step to 2 ms, and among 5,000 nodes from about 40 ms to 6 ms; moving every node costs the same as before.
+- WPF, Blazor and Core: dragging nodes and drawing the selection rectangle allocate less memory at each step. Edge paths are built on the stack (a smooth step path goes from 856 to 304 bytes per call, a bezier from 464 to 184); the paths are unchanged.
+- Documentation: [Blazor](doc/blazor.md) explains how to enable WebAssembly ahead-of-time compilation, with the measured trade-off (about 3 times faster drag steps with 1,000 nodes and 999 edges, 2.7 MB to 4.9 MB of compressed framework files).
 
 ### Tests and tooling
 

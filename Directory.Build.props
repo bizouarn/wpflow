@@ -1,11 +1,11 @@
 <Project>
   <PropertyGroup>
     <!-- Replaced by the version of the tag (v1.2.3) in the release workflow. -->
-    <Version>1.1.0</Version>
+    <Version>1.2.2</Version>
     <!-- Package validation: at "dotnet pack", an API removed from the reference version (published on
          nuget.org) makes the build fail. To advance after each publication. -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>1.1.0</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>1.2.2</PackageValidationBaselineVersion>
     <Authors>bizouarn</Authors>
     <Copyright>Copyright (c) bizouarn</Copyright>
     <Product>Wpflow</Product>
