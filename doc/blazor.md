@@ -10,7 +10,7 @@ Reference the `Wpflow.Blazor` project (or the NuGet package of the same name), t
 <link rel="stylesheet" href="_content/Wpflow.Blazor/wpflow.css" />
 ```
 
-The JS bridge script (`_content/Wpflow.Blazor/wpflow.js`) is loaded by the component itself.
+The JS bridge script (`_content/Wpflow.Blazor/wpflow.js`) is loaded by the component itself, under an address that changes with each version of the library, so a cached copy of an earlier version is never used.
 
 ## First graph
 

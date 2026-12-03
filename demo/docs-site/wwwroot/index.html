@@ -55,6 +55,14 @@
     </script>
     <script src="vendor/highlight.min.js"></script>
     <script src="ring.js"></script>
-    <script src="_framework/blazor.webassembly.js"></script>
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script>
+        // File names do not change from a deployment to the next, and a cache in front of the site may serve a file of the
+        // previous one for a while: it then fails its integrity check and the site does not start. Each file is asked for
+        // under an address that changes with its content (its hash), or every time when it has none.
+        Blazor.start({
+            loadBootResource: (type, name, uri, integrity) => `${uri}?v=${encodeURIComponent(integrity || Date.now())}`
+        });
+    </script>
 </body>
 </html>

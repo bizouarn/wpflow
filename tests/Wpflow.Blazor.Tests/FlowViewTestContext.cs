@@ -18,7 +18,9 @@ public abstract class FlowViewTestContext : BunitContext
     protected FlowViewTestContext()
     {
         JSInterop.Mode = JSRuntimeMode.Loose;
-        JSInterop.SetupModule("./_content/Wpflow.Blazor/wpflow.js").Mode = JSRuntimeMode.Loose;
+        // The address of the bridge ends with the version of the build.
+        JSInterop.SetupModule(i => i.Arguments is [string path] && path.StartsWith("./_content/Wpflow.Blazor/wpflow.js?v=", StringComparison.Ordinal))
+            .Mode = JSRuntimeMode.Loose;
     }
 
     /// <summary>The rendered view and the state its parent receives through <c>@bind-Nodes</c> / <c>@bind-Edges</c>.</summary>

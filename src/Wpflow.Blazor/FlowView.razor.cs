@@ -245,6 +245,11 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         public void Dispose() => flow.Rendered -= rendered;
     }
 
+    // The address of the JS bridge changes with each build of the library: a browser that kept the file of an earlier version
+    // (static hosting with a long cache) would otherwise give it to the new code, which calls functions it does not have.
+    private static readonly string ModuleUrl =
+        $"./_content/Wpflow.Blazor/wpflow.js?v={typeof(FlowView).Module.ModuleVersionId:N}";
+
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         Rendered?.Invoke();
@@ -253,7 +258,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
         if (firstRender)
         {
-            _module = await Js.InvokeAsync<IJSObjectReference>("import", "./_content/Wpflow.Blazor/wpflow.js");
+            _module = await Js.InvokeAsync<IJSObjectReference>("import", ModuleUrl);
             _self = DotNetObjectReference.Create(this);
             await _module.InvokeVoidAsync("attach", _root, _self);
             _attached = true;

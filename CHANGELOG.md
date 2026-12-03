@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fix (Blazor JS bridge after an upgrade)
+
+- Blazor: the component imports its script as `_content/Wpflow.Blazor/wpflow.js?v={build}`. A browser that had cached the script of an earlier version could give it to the new code, which then failed with "Could not find '…'". A bUnit test that sets up the module by its exact path must now match the start of it.
+
 ### Change (virtualization creates elements by batches)
 
 - With `OnlyRenderVisibleElements`, WPF and Blazor no longer create every element that comes into the view in one go, which froze the interface when zooming out on a large graph. A pass creates at most 100 new nodes and 200 new edges in WPF, 50 and 100 in Blazor; the others follow right after, between frames and input. Code that reads the created elements immediately after changing the viewport or the graph may therefore not find all of them yet.
