@@ -25,8 +25,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private Dictionary<string, int> _depth = new();
     private IReadOnlyList<Node>? _indexedNodes;
     private readonly List<Node> _renderNodes = [];
-    private HashSet<string> _renderedIds = [];
-    private HashSet<string> _previousRenderedIds = [];
+    private readonly HashSet<string> _renderedIds = [];
     private readonly HashSet<string> _previousEdgeIds = [];
     private readonly List<string> _staleKeys = [];
     private readonly HashSet<string> _edgeIdSet = [];
@@ -274,20 +273,13 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         }
 
         // Nodes that appeared or disappeared from the DOM: (un)hooks the observation of their size.
+        // Most renders (a drag step) draw the same nodes: nothing to look at.
+        if (_observedVersion == _renderedVersion) return;
+        var version = _renderedVersion;
         // Copy: each await yields control, a render may modify _renderedIds during the enumeration.
-        // Most renders (a drag step) bring no new node: the copy is only made when there is something to observe.
-        var appeared = false;
-        foreach (var id in _renderedIds)
-            if (!_observed.Contains(id))
-            {
-                appeared = true;
-                break;
-            }
-
-        if (appeared)
-            foreach (var id in _renderedIds.ToArray())
-                if (_observed.Add(id))
-                    await _module.InvokeVoidAsync("observeNode", _root, id);
+        foreach (var id in _renderedIds.ToArray())
+            if (_observed.Add(id))
+                await _module.InvokeVoidAsync("observeNode", _root, id);
         if (_observed.Count > _renderedIds.Count)
         {
             foreach (var id in _observed.Where(id => !_renderedIds.Contains(id)).ToArray())
@@ -297,6 +289,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 if (!_nodeIndex.ContainsKey(id)) _handles.Remove(id);
             }
         }
+
+        _observedVersion = version; // a render during the awaits left a newer version: it is looked at again
     }
 
     public async ValueTask DisposeAsync()
@@ -539,10 +533,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     {
         _renderNodes.Clear();
         _renderIndex.Clear();
-        (_renderedIds, _previousRenderedIds) = (_previousRenderedIds, _renderedIds);
-        _renderedIds.Clear();
         if (WaitsForViewSize)
         {
+            NoteRenderedNodes();
             UpdateNodeBlocks();
             return _renderNodes;
         }
@@ -557,16 +550,40 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             var n = Nodes[i];
             // While retaining (see FlowView.Layer), what was drawn stays: zooming back out does not create it again.
             if (!n.Hidden && (zones is not { } z || NodePresence(n, z) == VirtualizationRule.Presence.Shown
-                              || (_retaining && _previousRenderedIds.Contains(n.Id))))
+                              || (_retaining && _renderedIds.Contains(n.Id)))) // still those of the previous render
             {
                 _renderNodes.Add(n);
                 _renderIndex.Add(i);
-                _renderedIds.Add(n.Id);
             }
         }
 
+        NoteRenderedNodes();
         UpdateNodeBlocks();
         return _renderNodes;
+    }
+
+    // The ids of _renderedIds in the order they were drawn, and the number that changes with them.
+    private readonly List<string> _renderedOrder = [];
+    private int _renderedVersion, _observedVersion = -1;
+
+    /// <summary>
+    ///     Keeps <see cref="_renderedIds" /> in line with the nodes about to be drawn. A drag step draws the same ones: comparing them
+    ///     in order is far cheaper than hashing every id into the set again.
+    /// </summary>
+    private void NoteRenderedNodes()
+    {
+        var same = _renderedOrder.Count == _renderNodes.Count;
+        for (var i = 0; same && i < _renderNodes.Count; i++) same = _renderNodes[i].Id == _renderedOrder[i];
+        if (same) return;
+        _renderedOrder.Clear();
+        _renderedIds.Clear();
+        foreach (var n in _renderNodes)
+        {
+            _renderedOrder.Add(n.Id);
+            _renderedIds.Add(n.Id);
+        }
+
+        _renderedVersion++;
     }
 
     // The eight combinations, composed once: nothing to allocate per node and per render.
