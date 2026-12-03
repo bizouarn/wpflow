@@ -1,14 +1,17 @@
+using Microsoft.JSInterop;
+
 namespace Wpflow.Blazor;
 
 /// <summary>
 ///     With virtualization, zooming out can bring thousands of elements into the view at once, and creating them in one render
-///     freezes the page for seconds. A render only creates a batch of them; the others follow in the next renders, between which
-///     the browser paints and handles the input.
+///     freezes the page for seconds. A render only creates a batch of them; the others follow in the next renders, each one after
+///     the browser has painted a frame: it handles the input there, and sends the measurements of the previous batch. A timer
+///     alone does not wait for that, and the measurements of hundreds of nodes piled up into a single render.
 /// </summary>
 public partial class FlowView
 {
-    private const int NodeBatch = 100; // new nodes per render
-    private const int EdgeBatch = 200; // new edges per render
+    private const int NodeBatch = 50; // new nodes per render
+    private const int EdgeBatch = 100; // new edges per render
     private static readonly TimeSpan BatchPause = TimeSpan.FromMilliseconds(16);
 
     private bool _batchPending; // the last render of the layer left elements to create
@@ -56,14 +59,31 @@ public partial class FlowView
         {
             while (_batchPending && !_disposed)
             {
+                var layer = _layerRevision;
                 await Task.Delay(BatchPause);
+                await WaitForFrame();
+                // A render that redid the layer meanwhile (the measurements of the previous batch) already created a batch.
                 // While the wheel zooms, nothing is created (see KeepsLayer): the batches resume once it stops.
-                if (_batchPending && !_wheelZooming && !_disposed) await InvokeAsync(StateHasChanged);
+                if (_batchPending && layer == _layerRevision && !_wheelZooming && !_disposed) await InvokeAsync(StateHasChanged);
             }
         }
         finally
         {
             _creating = false;
+        }
+    }
+
+    /// <summary>Waits until the browser has painted what was just rendered, and run what it does with a frame (measurements).</summary>
+    private async Task WaitForFrame()
+    {
+        if (!_attached || _module == null || _disposed) return;
+        try
+        {
+            await _module.InvokeVoidAsync("nextFrame");
+        }
+        catch (Exception e) when (e is JSDisconnectedException or ObjectDisposedException or OperationCanceledException)
+        {
+            // The page or the circuit is going away: nothing to wait for.
         }
     }
 }

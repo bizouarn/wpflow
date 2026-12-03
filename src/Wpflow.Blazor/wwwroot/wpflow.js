@@ -302,8 +302,20 @@ function movePinch(s) {
 
 export function observeNode(root, id) {
     const s = roots.get(root);
+    if (s) observe(s, id, root.querySelector('[data-node-id="' + CSS.escape(id) + '"]'));
+}
+
+/** The same for many nodes: their elements are found in one pass over the graph. */
+export function observeNodes(root, ids) {
+    const s = roots.get(root);
     if (!s) return;
-    const el = root.querySelector('[data-node-id="' + CSS.escape(id) + '"]');
+    const elements = new Map();
+    for (const el of root.querySelectorAll('[data-node-id]'))
+        if (!elements.has(el.dataset.nodeId)) elements.set(el.dataset.nodeId, el);
+    for (const id of ids) observe(s, id, elements.get(id));
+}
+
+function observe(s, id, el) {
     if (!el || s.nodes.get(id) === el) return;
     const old = s.nodes.get(id);
     if (old) s.ro.unobserve(old);
@@ -328,15 +340,32 @@ function watchContent(s, id, el) {
     s.mutations.set(id, observer);
 }
 
-export function unobserveNode(root, id) {
+export function unobserveNodes(root, ids) {
     const s = roots.get(root);
-    if (!s) return;
+    if (s) for (const id of ids) unobserve(s, id);
+}
+
+function unobserve(s, id) {
     const el = s.nodes.get(id);
     if (el) s.ro.unobserve(el);
     s.nodes.delete(id);
     s.mutations.get(id)?.disconnect();
     s.mutations.delete(id);
     s.sent.delete(id);
+}
+
+/**
+ * Resolves once a frame has been painted and what was waiting for it has run, the measurements of the nodes included.
+ * A hidden page paints nothing: the timer then resolves.
+ */
+export function nextFrame() {
+    return new Promise(resolve => {
+        const hidden = setTimeout(resolve, 250);
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            clearTimeout(hidden);
+            setTimeout(resolve);
+        }));
+    });
 }
 
 /** Forces a new measurement (handles added or moved without a size change of the node). */

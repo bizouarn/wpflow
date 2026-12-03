@@ -7,7 +7,7 @@ using Wpflow.Core;
 namespace Wpflow.Blazor.Tests;
 
 /// <summary>
-///     The loop that (un)hooks the size observation of the nodes waits for the JS bridge at each node. During this wait a
+///     The loop that (un)hooks the size observation of the nodes waits for the JS bridge. During this wait a
 ///     render can add or remove nodes: the loop must work on a copy, without raising an exception.
 /// </summary>
 public sealed class ObserveNodesTests : FlowViewTestContext
@@ -15,7 +15,7 @@ public sealed class ObserveNodesTests : FlowViewTestContext
     private static readonly Node C = new("c", new XYPosition(600, 0), Data: "C");
 
     /// <summary>
-    ///     Holds the <c>observeNode</c> calls until <see cref="Release" />, like a real JS round trip. Wraps the bridge
+    ///     Holds the <c>observeNodes</c> calls until <see cref="Release" />, like a real JS round trip. Wraps the bridge
     ///     of the test; the other calls pass unchanged.
     /// </summary>
     private sealed class GatedJSRuntime(IJSRuntime inner, Gate gate) : IJSRuntime
@@ -35,7 +35,7 @@ public sealed class ObserveNodesTests : FlowViewTestContext
 
         public async ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args)
         {
-            if (identifier == "observeNode") await gate.Task;
+            if (identifier == "observeNodes") await gate.Task;
             return await inner.InvokeAsync<TValue>(identifier, cancellationToken, args);
         }
 
@@ -87,6 +87,6 @@ public sealed class ObserveNodesTests : FlowViewTestContext
         await cut.InvokeAsync(() => { });
 
         Assert.Empty(log.Errors);
-        Assert.Contains(JSInterop.Invocations, i => i.Identifier == "observeNode" && i.Arguments.Contains("c"));
+        Assert.Contains(JSInterop.Invocations, i => i.Identifier == "observeNodes" && ((string[])i.Arguments[1]!).Contains("c"));
     }
 }

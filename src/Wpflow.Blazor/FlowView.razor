@@ -2,7 +2,12 @@
 
 @{
     // Panning only changes the transform of the layer: the nodes and edges layer is not redone (see FlowView.Layer).
-    if (!KeepsLayer()) _layerRevision++;
+    if (!KeepsLayer())
+    {
+        _layerRevision++;
+        _layerNodesVersion = NodesVersion;
+    }
+
     _keepsNextRender = false;
     _forceLayer = false;
     _renderCount++;

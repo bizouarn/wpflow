@@ -4,7 +4,7 @@
 
 ### Change (virtualization creates elements by batches)
 
-- With `OnlyRenderVisibleElements`, WPF and Blazor no longer create every element that comes into the view in one go, which froze the interface when zooming out on a large graph. A pass creates at most 100 new nodes and 200 new edges; the others follow right after, between frames and input. Code that reads the created elements immediately after changing the viewport or the graph may therefore not find all of them yet.
+- With `OnlyRenderVisibleElements`, WPF and Blazor no longer create every element that comes into the view in one go, which froze the interface when zooming out on a large graph. A pass creates at most 100 new nodes and 200 new edges in WPF, 50 and 100 in Blazor; the others follow right after, between frames and input. Code that reads the created elements immediately after changing the viewport or the graph may therefore not find all of them yet.
 
 ### Added (asynchronous connection validation)
 
@@ -23,6 +23,8 @@
 - WPF: a position refused by `TranslateExtent` no longer comes back. The view used to keep the requested position under the limited one, so removing or widening the limit, or resizing the view, could make it jump away from the graph. It now stays where it is shown, as in Blazor.
 
 ### Performance
+
+- Blazor: with `OnlyRenderVisibleElements`, zooming out on a large graph no longer freezes while the new nodes are measured. The next batch now waits for the browser to paint a frame, so the measurements of hundreds of nodes no longer pile up into a single render, and the nodes of a batch are observed with one JavaScript call.
 
 - Large graphs, Blazor: the minimap only redraws the blocks of 50 nodes that changed, so dragging a node no longer redraws every rectangle. At 1,000 nodes, a drag that auto-scrolls went from about 5 to about 14 frames per second; at 3,000 nodes, from about 2 to about 9.
 - Blazor: auto-scrolling (node drag, wire, selection box) waits for each step to finish before starting the next, so the steps of a large graph no longer pile up and starve the browser, and it draws the view and the gesture once per step instead of twice.

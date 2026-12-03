@@ -119,6 +119,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     /// <summary>Changes with the list of nodes (content, positions, sizes): the minimap then redraws its rectangles.</summary>
     internal int NodesVersion { get; private set; }
 
+    private int _layerNodesVersion; // the NodesVersion that the layer was last redone with
+
     /// <param name="changes">
     ///     What changed, if the caller knows it (<see cref="ApplyNodeChanges" />): the edges off the view that are not those of
     ///     these nodes need no new look. Without it, everything is looked at again.
@@ -275,22 +277,19 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         // Nodes that appeared or disappeared from the DOM: (un)hooks the observation of their size.
         // Most renders (a drag step) draw the same nodes: nothing to look at.
         if (_observedVersion == _renderedVersion) return;
-        var version = _renderedVersion;
-        // Copy: each await yields control, a render may modify _renderedIds during the enumeration.
-        foreach (var id in _renderedIds.ToArray())
-            if (_observed.Add(id))
-                await _module.InvokeVoidAsync("observeNode", _root, id);
-        if (_observed.Count > _renderedIds.Count)
+        // Everything is compared before the first await, during which a render may change _renderedIds. One call for all the
+        // nodes: one per node, each looking for its element in the whole graph, cost tens of milliseconds per batch.
+        _observedVersion = _renderedVersion;
+        var added = _renderedIds.Where(_observed.Add).ToArray();
+        var removed = _observed.Count > _renderedIds.Count ? _observed.Where(id => !_renderedIds.Contains(id)).ToArray() : [];
+        foreach (var id in removed)
         {
-            foreach (var id in _observed.Where(id => !_renderedIds.Contains(id)).ToArray())
-            {
-                _observed.Remove(id);
-                await _module.InvokeVoidAsync("unobserveNode", _root, id);
-                if (!_nodeIndex.ContainsKey(id)) _handles.Remove(id);
-            }
+            _observed.Remove(id);
+            if (!_nodeIndex.ContainsKey(id)) _handles.Remove(id);
         }
 
-        _observedVersion = version; // a render during the awaits left a newer version: it is looked at again
+        if (added.Length > 0) await _module.InvokeVoidAsync("observeNodes", _root, added);
+        if (removed.Length > 0) await _module.InvokeVoidAsync("unobserveNodes", _root, removed);
     }
 
     public async ValueTask DisposeAsync()
@@ -388,8 +387,11 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 changes.Add(new NodeDimensionsChange(m.Id, m.Width, m.Height));
         }
 
+        var version = NodesVersion;
         await ApplyNodeChanges(changes);
-        Refresh();
+        // The new handles need the layer to be redone. A parent that listens to the changes has usually had it done already: doing
+        // it again would walk the graph for nothing, and create another batch of nodes in the same task (see FlowView.Pacing).
+        if (version == NodesVersion || _layerNodesVersion != NodesVersion) Refresh();
         if (!_nodesInitialized && Nodes.Count > 0 && Nodes.All(n => n.Hidden || n.Width != null))
         {
             _nodesInitialized = true;
