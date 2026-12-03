@@ -348,8 +348,8 @@ public sealed class EdgeLayer : Canvas
     internal bool Refresh(FlowView flow, ISet<string>? touchedNodes = null, Core.Rect? show = null,
         Core.Rect? keep = null)
     {
-        var toCreate = show != null ? FlowView.EdgeBatch : int.MaxValue;
-        var deferred = false;
+        // With virtualization, the new edges are set aside during the pass: only a batch of them is then created.
+        _newEdges.Clear();
         // Brushes read once for all the edges: a resource lookup per edge would cost too much.
         var style = new EdgeStyle(
             flow.EdgeStroke ?? flow.ThemeBrush("Flow.Edge"), flow.ThemeBrush("Flow.EdgeSelected"), flow.EdgeStrokeThickness,
@@ -393,55 +393,16 @@ public sealed class EdgeLayer : Canvas
                 continue;
             }
 
-            if (!exists && toCreate == 0)
+            if (!exists && show != null)
             {
-                deferred = true;
+                _newEdges.Add((edge, visibility));
                 continue;
             }
 
-            if (flow.GetEdgeEnds(edge) is not var (s, sp, t, tp))
-            {
-                Remove(edge.Id);
-                continue;
-            }
-
-            var info = resolver.Type(edge.Type);
-            var path = info.Provider.GetPath(new EdgeGeometry(s, sp, t, tp, edge));
-
-            // The type changed its rendering mode (direct path <-> template): we start again with a new element.
-            if (exists && visual is EdgeTemplateVisual != (info.Template != null))
-            {
-                RemoveVisual(edge.Id);
-                exists = false;
-            }
-
-            if (!exists)
-            {
-                visual = info.Template != null ? new EdgeTemplateVisual(edge.Id) : new EdgeVisual(edge.Id);
-                _visuals[edge.Id] = visual;
-                Children.Add(visual);
-                toCreate--;
-            }
-
-            if (visual is EdgeTemplateVisual templated)
-                templated.Update(edge, path, s, sp, t, tp, style, info.Template!);
-            else
-                ((EdgeVisual)visual!).Update(edge, path, s, sp, t, tp, style, resolver.Marker(edge.MarkerStartKey),
-                    resolver.Marker(edge.MarkerEndKey));
-            UpdateLabel(edge, path, style, info.Label);
-            var z = EdgeZOrder.Compute(edge, style.ElevateSelected);
-            Panel.SetZIndex(visual!, z);
-            if (_labels.TryGetValue(edge.Id, out var labelVisual)) Panel.SetZIndex(labelVisual, z + 1);
-            var aria = edge.AriaLabel ?? flow.EdgeAriaLabelProvider?.Invoke(edge);
-            var part = (IEdgePart)visual!;
-            if (aria != part.LastAria)
-            {
-                part.LastAria = aria;
-                if (aria != null) System.Windows.Automation.AutomationProperties.SetName(visual!, aria);
-                else visual!.ClearValue(System.Windows.Automation.AutomationProperties.NameProperty);
-            }
-            SetVisibility(edge.Id, visual!, visibility);
+            Draw(flow, style, resolver, edge, visual, visibility);
         }
+
+        var deferred = show is { } around && DrawNewEdges(flow, around, style, resolver);
 
         if (seen == null) return deferred;
         _stale.Clear();
@@ -451,6 +412,83 @@ public sealed class EdgeLayer : Canvas
         for (var i = 0; i < _stale.Count; i++) Remove(_stale[i]);
         _stale.Clear();
         return deferred;
+    }
+
+    // A method and not a local function: handed over as a delegate, it would allocate a closure at each refresh.
+    /// <summary>Creates (without <paramref name="visual" />) or brings up to date the element of an edge.</summary>
+    private void Draw(FlowView flow, EdgeStyle style, Resolver resolver, Edge edge, FrameworkElement? visual, Visibility visibility)
+    {
+        var exists = visual != null;
+        if (flow.GetEdgeEnds(edge) is not var (s, sp, t, tp))
+        {
+            Remove(edge.Id);
+            return;
+        }
+
+        var info = resolver.Type(edge.Type);
+        var path = info.Provider.GetPath(new EdgeGeometry(s, sp, t, tp, edge));
+
+        // The type changed its rendering mode (direct path <-> template): we start again with a new element.
+        if (exists && visual is EdgeTemplateVisual != (info.Template != null))
+        {
+            RemoveVisual(edge.Id);
+            exists = false;
+        }
+
+        if (!exists)
+        {
+            visual = info.Template != null ? new EdgeTemplateVisual(edge.Id) : new EdgeVisual(edge.Id);
+            _visuals[edge.Id] = visual;
+            Children.Add(visual);
+        }
+
+        if (visual is EdgeTemplateVisual templated)
+            templated.Update(edge, path, s, sp, t, tp, style, info.Template!);
+        else
+            ((EdgeVisual)visual!).Update(edge, path, s, sp, t, tp, style, resolver.Marker(edge.MarkerStartKey),
+                resolver.Marker(edge.MarkerEndKey));
+        UpdateLabel(edge, path, style, info.Label);
+        var z = EdgeZOrder.Compute(edge, style.ElevateSelected);
+        Panel.SetZIndex(visual!, z);
+        if (_labels.TryGetValue(edge.Id, out var labelVisual)) Panel.SetZIndex(labelVisual, z + 1);
+        var aria = edge.AriaLabel ?? flow.EdgeAriaLabelProvider?.Invoke(edge);
+        var part = (IEdgePart)visual!;
+        if (aria != part.LastAria)
+        {
+            part.LastAria = aria;
+            if (aria != null) System.Windows.Automation.AutomationProperties.SetName(visual!, aria);
+            else visual!.ClearValue(System.Windows.Automation.AutomationProperties.NameProperty);
+        }
+        SetVisibility(edge.Id, visual!, visibility);
+    }
+
+    private readonly List<(Edge Edge, Visibility Visibility)> _newEdges = [];
+    private readonly NearestBatch _nearestEdges = new();
+
+    /// <summary>Creates the new edges closest to the center of the view, one batch of them. True if some are left.</summary>
+    private bool DrawNewEdges(FlowView flow, Core.Rect show, EdgeStyle style, Resolver resolver)
+    {
+        var paced = _newEdges.Count > FlowView.EdgeBatch;
+        if (paced)
+        {
+            _nearestEdges.Clear(show.Center);
+            for (var i = 0; i < _newEdges.Count; i++)
+            {
+                var edge = _newEdges[i].Edge;
+                _nearestEdges.Add(i, Core.Rect.Union(flow.ViewRectOf(edge.Source)!.Value, flow.ViewRectOf(edge.Target)!.Value));
+            }
+
+            for (var places = FlowView.EdgeBatch; places > 0 && _nearestEdges.TryTakeNext(out var i);)
+                // An edge without ends (hidden, or waiting for the measurement of a node) takes no place.
+                if (flow.GetEdgeEnds(_newEdges[i].Edge) != null)
+                    places--;
+        }
+
+        for (var i = 0; i < _newEdges.Count; i++)
+            if (!paced || !_nearestEdges.Leaves(i))
+                Draw(flow, style, resolver, _newEdges[i].Edge, null, _newEdges[i].Visibility);
+        _newEdges.Clear();
+        return paced && _nearestEdges.LeavesSome;
     }
 
     private void SetVisibility(string id, UIElement visual, Visibility visibility)

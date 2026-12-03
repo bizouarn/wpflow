@@ -37,6 +37,33 @@ public sealed class PacingTests : FlowViewTestContext
     }
 
     [Fact]
+    public async Task The_first_batch_is_the_one_around_the_center_of_the_view()
+    {
+        var h = RenderHarness(Nodes(), Edges(), (_, p) => p.Add(f => f.OnlyRenderVisibleElements, true), false);
+        await Measure(h);
+        await h.Cut.InvokeAsync(() => h.Flow.SetViewport(new Viewport(-50000, -50000, 1)));
+        string[] first = [], edges = [];
+
+        // The graph (25 columns and 10 rows, 20 apart) in the middle of the 800×600 view: its center is at (240, 90).
+        await h.Cut.InvokeAsync(() =>
+        {
+            var done = h.Flow.SetViewport(new Viewport(155, 205, 1));
+            first = h.Cut.FindAll("[data-node-id]").Select(e => e.GetAttribute("data-node-id")!).ToArray();
+            edges = h.Cut.FindAll(".wf-edge").Select(e => e.GetAttribute("aria-label")!).ToArray();
+            return done;
+        });
+
+        Assert.InRange(first.Length, 1, 249);
+        Assert.Contains("n112", first); // column 12, row 4
+        Assert.DoesNotContain("n0", first);
+        Assert.DoesNotContain("n249", first);
+        Assert.Contains("Edge from n111 to n112", edges);
+        Assert.DoesNotContain("Edge from n0 to n1", edges);
+        // Chosen by distance, drawn in the order of the list.
+        Assert.Equal(first.OrderBy(id => int.Parse(id[1..])), first);
+    }
+
+    [Fact]
     public async Task Without_virtualization_everything_is_drawn_at_once()
     {
         var h = RenderHarness(Nodes(), Edges(), null, false);

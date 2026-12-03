@@ -8,7 +8,7 @@
 
 ### Change (virtualization creates elements by batches)
 
-- With `OnlyRenderVisibleElements`, WPF and Blazor no longer create every element that comes into the view in one go, which froze the interface when zooming out on a large graph. A pass creates at most 100 new nodes and 200 new edges in WPF, 50 and 100 in Blazor; the others follow right after, between frames and input. Code that reads the created elements immediately after changing the viewport or the graph may therefore not find all of them yet.
+- With `OnlyRenderVisibleElements`, WPF and Blazor no longer create every element that comes into the view in one go, which froze the interface when zooming out on a large graph. A pass creates at most 100 new nodes and 200 new edges in WPF, 50 and 100 in Blazor, starting with those closest to the center of the view; the others follow right after, between frames and input. Code that reads the created elements immediately after changing the viewport or the graph may therefore not find all of them yet.
 
 ### Added (asynchronous connection validation)
 

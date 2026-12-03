@@ -604,7 +604,7 @@ public partial class FlowView : ContentControl
 
         NodesVersion++; // before anything below raises an event: a listener must see the new nodes as new
         _changedNodes.Clear();
-        _nodesToCreate = NodeBatch;
+        _newNodes.Clear();
         var added = false;
         var kept = 0;
         foreach (var node in nodes)
@@ -638,6 +638,8 @@ public partial class FlowView : ContentControl
 
             SyncHost(node, absolute);
         }
+
+        CreateNewHosts();
 
         var removed = kept != _previousIndex.Count;
         if (removed)
@@ -736,15 +738,13 @@ public partial class FlowView : ContentControl
         if (!_hosts.TryGetValue(raw.Id, out var host))
         {
             if (presence == VirtualizationRule.Presence.Absent) return;
-            if (_virtualized && _nodesToCreate-- <= 0)
+            if (_virtualized)
             {
-                QueueNextBatch(); // see FlowView.Pacing
+                _newNodes.Add((raw, absolute)); // created at the end of the pass, or later (see FlowView.Pacing)
                 return;
             }
 
-            host = new NodeHost(this);
-            _hosts[raw.Id] = host;
-            _nodeCanvas!.Children.Add(host);
+            host = CreateHost(raw.Id);
         }
         else if (presence == VirtualizationRule.Presence.Absent)
         {
@@ -753,6 +753,19 @@ public partial class FlowView : ContentControl
             return;
         }
 
+        UpdateHost(host, raw, absolute, presence);
+    }
+
+    private NodeHost CreateHost(string id)
+    {
+        var host = new NodeHost(this);
+        _hosts[id] = host;
+        _nodeCanvas!.Children.Add(host);
+        return host;
+    }
+
+    private void UpdateHost(NodeHost host, Node raw, Node absolute, VirtualizationRule.Presence presence)
+    {
         var want = presence == VirtualizationRule.Presence.Shown && !raw.Hidden ? Visibility.Visible : Visibility.Collapsed;
         if (host.Visibility != want) host.Visibility = want;
         var elevated = _elevated?.Contains(raw.Id) == true;
@@ -770,8 +783,9 @@ public partial class FlowView : ContentControl
         if (_nodeCanvas == null || (!OnlyRenderVisibleElements && !_virtualized)) return;
         _virtualized = OnlyRenderVisibleElements;
         ComputeViewRects();
-        _nodesToCreate = NodeBatch;
+        _newNodes.Clear();
         foreach (var absolute in _nodeIndex.Values) SyncHost(RawNode(absolute.Id) ?? absolute, absolute);
+        CreateNewHosts();
         // No node changed: we only create the edges that become close, and remove those that move away.
         RefreshEdges(_virtualized ? EmptySet : null);
     }

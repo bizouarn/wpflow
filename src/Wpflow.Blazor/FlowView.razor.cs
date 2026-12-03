@@ -698,7 +698,6 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         (_edgeContexts, _drawnContexts) = (_drawnContexts, _edgeContexts);
         _edgeContexts.Clear();
         var pace = paced && _pacingEdges;
-        var fresh = 0;
         var settings = EdgeSettings();
         if (!settings.Equals(_edgeSettings)) _edgeCache.Clear();
         _edgeSettings = settings;
@@ -709,6 +708,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         var tracked = zones != null && !needsSort && !_retaining; // the mask is by index in Edges, which sorting would change
         BeginCullingPass(reuse, tracked);
         var ordered = needsSort ? EdgesInStackingOrder() : Edges;
+        pace &= zones != null;
+        if (pace) ChooseNewEdges(ordered, zones!.Value, reuse);
         for (var i = 0; i < ordered.Count; i++)
         {
             var e = ordered[i];
@@ -724,17 +725,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 continue;
             }
 
-            var isNew = pace && !_drawnContexts.ContainsKey(e.Id);
-            if (isNew)
-            {
-                if (fresh == EdgeBatch)
-                {
-                    WaitForNextBatch();
-                    continue;
-                }
-
-                fresh++;
-            }
+            if (pace && _nearest.Leaves(i)) continue; // a new edge for a next batch
 
             // The same edge between the same two nodes with the same handles has the same ends: nothing to resolve (on a large graph
             // this is most of the edges that are drawn, at each step).
@@ -757,7 +748,6 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 if (EdgeEndpoints.MissingNode(e, _rawLookup) is { } missing)
                     ReportError("error008", $"Edge {e.Id}: node {missing} not found.");
                 _unresolvedEdges.Add(e.Id);
-                if (isNew) fresh--; // nothing is created for it
                 continue;
             }
 

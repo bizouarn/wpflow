@@ -39,6 +39,33 @@ public class PacingTests
     }
 
     [Fact]
+    public void The_first_batch_is_the_one_around_the_center_of_the_view()
+    {
+        Sta.Run(() =>
+        {
+            var flow = CustomizationTests.Realize(f => f.OnlyRenderVisibleElements = true, [], []);
+            // The graph (25 columns and 10 rows, 20 apart; center at (240, 90)) in the middle of the view.
+            flow.Viewport = new Viewport(flow.ActualWidth / 2 - 245, flow.ActualHeight / 2 - 95, 1);
+
+            flow.Nodes = Nodes();
+
+            var first = Hosts(flow).Select(h => h.Node.Id).ToHashSet();
+            Assert.InRange(first.Count, 1, 249);
+            Assert.Contains("n112", first); // column 12, row 4
+            Assert.DoesNotContain("n0", first);
+            Assert.DoesNotContain("n249", first);
+        });
+    }
+
+    private static IEnumerable<NodeHost> Hosts(DependencyObject root)
+    {
+        if (root is NodeHost host) yield return host;
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        foreach (var child in Hosts(VisualTreeHelper.GetChild(root, i)))
+            yield return child;
+    }
+
+    [Fact]
     public void Without_virtualization_every_node_is_created_at_once()
     {
         Sta.Run(() => Assert.Equal(250, Count<NodeHost>(CustomizationTests.Realize(null, Nodes(), []))));

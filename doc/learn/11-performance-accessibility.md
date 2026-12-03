@@ -24,7 +24,7 @@ Taken in the demo (`WPFLOW_PERF=N`), default nodes, one edge per node, on the de
 
 Only the nodes and edges near the visible area have a visual element: those in the view plus 300 px are displayed, those up to 900 px are kept hidden (so they are not recreated on every back-and-forth pan), the others **do not exist** — neither in visual memory, nor in layout, nor in rendering. Selected nodes always stay displayed. So it is not only a speed gain: memory no longer depends on the total number of nodes (see the measurements below). Enable it from about 1,000 nodes.
 
-When many elements come into the view at once (zooming out), they are created by batches (100 nodes and 200 edges at a time in WPF, 50 and 100 in Blazor) so that the interface keeps drawing and answering: the graph fills up over a short moment instead of freezing.
+When many elements come into the view at once (zooming out), they are created by batches (100 nodes and 200 edges at a time in WPF, 50 and 100 in Blazor), those closest to the center of the view first, so that the interface keeps drawing and answering: the graph fills up over a short moment instead of freezing.
 
 **Known limitation**: a node is only measured once it has been displayed. Nodes never seen remain without dimensions, so `FitViewOnInit`, `FitView()` and the minimap only know the measured nodes. For a large virtualised graph, give an explicit size:
 
