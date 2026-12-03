@@ -13,7 +13,10 @@ public partial class FlowView
     private const int NodeBatch = 100; // new nodes per pass
     internal const int EdgeBatch = 200; // new edges per pass
 
-    private readonly List<(Node Raw, Node Absolute)> _newNodes = []; // those of the current pass that have no element yet
+    /// <summary>A node without an element yet: as supplied, and with its absolute position.</summary>
+    private readonly record struct NewNode(Node Raw, Node Absolute);
+
+    private readonly List<NewNode> _newNodes = []; // those of the current pass
     private readonly NearestBatch _nearestNodes = new();
     private bool _batchQueued;
 

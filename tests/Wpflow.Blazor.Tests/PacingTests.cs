@@ -1,4 +1,6 @@
 using Bunit;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Wpflow.Core;
 
 namespace Wpflow.Blazor.Tests;
@@ -61,6 +63,49 @@ public sealed class PacingTests : FlowViewTestContext
         Assert.DoesNotContain("Edge from n0 to n1", edges);
         // Chosen by distance, drawn in the order of the list.
         Assert.Equal(first.OrderBy(id => int.Parse(id[1..])), first);
+    }
+
+    /// <summary>Counts its instances: one per element of the page created for an edge.</summary>
+    private sealed class Witness : ComponentBase
+    {
+        [Parameter] public Action Created { get; set; } = null!;
+
+        protected override void OnInitialized() => Created();
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            builder.OpenElement(0, "path");
+            builder.AddAttribute(1, "class", "witness");
+            builder.CloseElement();
+        }
+    }
+
+    [Fact]
+    public async Task The_next_batches_do_not_create_again_the_edges_already_drawn()
+    {
+        var created = 0;
+        Action count = () => created++;
+        var templates = new Dictionary<string, RenderFragment<EdgeRenderContext>>
+        {
+            ["witness"] = _ => builder =>
+            {
+                builder.OpenComponent<Witness>(0);
+                builder.AddAttribute(1, nameof(Witness.Created), count);
+                builder.CloseComponent();
+            }
+        };
+        var h = RenderHarness(Nodes(), Edges().Select(e => e with { Type = "witness" }).ToList(), (_, p) => p
+            .Add(f => f.OnlyRenderVisibleElements, true)
+            .Add(f => f.EdgeTemplates, templates), false);
+        await Measure(h);
+        await h.Cut.InvokeAsync(() => h.Flow.SetViewport(new Viewport(-50000, -50000, 1)));
+        created = 0;
+
+        // From the middle outwards: the next batches come before and after the first one in the list.
+        await h.Cut.InvokeAsync(() => h.Flow.SetViewport(new Viewport(155, 205, 1)));
+
+        h.Cut.WaitForAssertion(() => Assert.Equal(249, Count(h.Cut, ".witness")), TimeSpan.FromSeconds(10));
+        Assert.Equal(249, created);
     }
 
     [Fact]

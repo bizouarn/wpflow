@@ -686,7 +686,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private Func<string, IReadOnlyList<HandleInfo>?>? _handleLookup;
 
     /// <param name="paced">The edges of a render, of which only a batch of new ones is created (see FlowView.Pacing).</param>
-    private IEnumerable<EdgeView> EdgeViews(bool paced = false)
+    private IEnumerable<DrawnEdge> EdgeViews(bool paced = false)
     {
         _rawLookup ??= id => _nodeIndex.GetValueOrDefault(id);
         _absoluteLookup ??= id => _absNodes.GetValueOrDefault(id);
@@ -738,7 +738,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 && same.Key.MarkerColor == DefaultMarkerColor)
             {
                 _edgeContexts[e.Id] = same.View.Context;
-                yield return same.View;
+                yield return new DrawnEdge(i, same.View);
                 continue;
             }
 
@@ -758,7 +758,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             if (_edgeCache.TryGetValue(e.Id, out var cached) && cached.Key.Equals(key))
             {
                 _edgeContexts[e.Id] = cached.View.Context;
-                yield return cached.View;
+                yield return new DrawnEdge(i, cached.View);
                 continue;
             }
 
@@ -776,16 +776,19 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             if (cached.View is { } before && before.Edge.Source == e.Source && before.Edge.Target == e.Target)
                 view.SeedDefaultLabel(before.DefaultLabel);
             _edgeCache[e.Id] = (key, view);
-            yield return view;
+            yield return new DrawnEdge(i, view);
         }
 
         EndCullingPass(visible, reuse, tracked);
     }
 
-    // Filled again at each render of the layer rather than made again: with thousands of edges it is a large array.
-    private readonly List<EdgeView> _edgeViews = [];
+    /// <summary>An edge to draw and its position in the list it comes from, which decides its block.</summary>
+    private readonly record struct DrawnEdge(int Index, EdgeView View);
 
-    private List<EdgeView> DrawnEdgeViews()
+    // Filled again at each render of the layer rather than made again: with thousands of edges it is a large array.
+    private readonly List<DrawnEdge> _edgeViews = [];
+
+    private List<DrawnEdge> DrawnEdgeViews()
     {
         _edgeViews.Clear();
         _edgeViews.AddRange(EdgeViews(paced: true));

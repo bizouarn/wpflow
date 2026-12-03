@@ -395,7 +395,7 @@ public sealed class EdgeLayer : Canvas
 
             if (!exists && show != null)
             {
-                _newEdges.Add((edge, visibility));
+                _newEdges.Add(new NewEdge(edge, visibility));
                 continue;
             }
 
@@ -462,7 +462,10 @@ public sealed class EdgeLayer : Canvas
         SetVisibility(edge.Id, visual!, visibility);
     }
 
-    private readonly List<(Edge Edge, Visibility Visibility)> _newEdges = [];
+    /// <summary>An edge without an element yet, and the visibility it is to be created with.</summary>
+    private readonly record struct NewEdge(Edge Edge, Visibility Visibility);
+
+    private readonly List<NewEdge> _newEdges = [];
     private readonly NearestBatch _nearestEdges = new();
 
     /// <summary>Creates the new edges closest to the center of the view, one batch of them. True if some are left.</summary>

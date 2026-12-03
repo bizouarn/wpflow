@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Performance (Blazor edges coming into the view)
+
+- Blazor: edges that come into the view or leave it (virtualization, batches) no longer make Blazor create again the elements of the other edges: they are grouped by their position in `Edges` instead of their rank among the drawn ones. Zooming out on a graph of about 1000 edges created some 4200 edge elements for 970 shown.
+
 ## 1.2.2
 
 ### Fix (Blazor JS bridge after an upgrade)

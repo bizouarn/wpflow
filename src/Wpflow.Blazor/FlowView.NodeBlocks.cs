@@ -110,24 +110,38 @@ public partial class FlowView
     private readonly List<EdgeBlock> _edgeBlocks = [];
     private int _edgeBlockVersion;
 
-    /// <summary>The same for the edges, by position in the list of those drawn: an unchanged edge keeps its <see cref="EdgeView" />.</summary>
-    private void UpdateEdgeBlocks(IReadOnlyList<EdgeView> views)
+    /// <summary>
+    ///     The same for the edges, by position in the list they come from (<see cref="Edges" />, or its stacking order), not among
+    ///     those drawn: edges that come into the view (or leave it) would otherwise shift all the following ones into other
+    ///     blocks, where Blazor creates their elements again. An unchanged edge keeps its <see cref="EdgeView" />.
+    /// </summary>
+    private void UpdateEdgeBlocks(List<DrawnEdge> drawn)
     {
-        var blockCount = (views.Count + NodeBlockSize - 1) / NodeBlockSize;
+        var blockCount = (Edges.Count + NodeBlockSize - 1) / NodeBlockSize;
         while (_edgeBlocks.Count < blockCount) _edgeBlocks.Add(new EdgeBlock(_edgeBlocks.Count));
         if (_edgeBlocks.Count > blockCount) _edgeBlocks.RemoveRange(blockCount, _edgeBlocks.Count - blockCount);
+        var position = 0;
         for (var b = 0; b < blockCount; b++)
         {
             var block = _edgeBlocks[b];
-            var start = b * NodeBlockSize;
-            var length = Math.Min(NodeBlockSize, views.Count - start);
-            var changed = block.Items.Count != length;
-            for (var k = 0; k < length && !changed; k++)
-                changed = !ReferenceEquals(block.Items[k], views[start + k]);
-            if (!changed) continue;
-            block.Items.Clear();
-            for (var k = 0; k < length; k++) block.Items.Add(views[start + k]);
-            block.Version = ++_edgeBlockVersion;
+            var changed = false;
+            var slot = 0;
+            for (; position < drawn.Count && drawn[position].Index / NodeBlockSize == b; position++, slot++)
+            {
+                var view = drawn[position].View;
+                if (slot == block.Items.Count) block.Items.Add(view);
+                else if (!ReferenceEquals(block.Items[slot], view)) block.Items[slot] = view;
+                else continue;
+                changed = true;
+            }
+
+            if (block.Items.Count > slot)
+            {
+                block.Items.RemoveRange(slot, block.Items.Count - slot);
+                changed = true;
+            }
+
+            if (changed) block.Version = ++_edgeBlockVersion;
         }
     }
 

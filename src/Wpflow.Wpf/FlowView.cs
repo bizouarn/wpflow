@@ -740,7 +740,7 @@ public partial class FlowView : ContentControl
             if (presence == VirtualizationRule.Presence.Absent) return;
             if (_virtualized)
             {
-                _newNodes.Add((raw, absolute)); // created at the end of the pass, or later (see FlowView.Pacing)
+                _newNodes.Add(new NewNode(raw, absolute)); // created at the end of the pass, or later (see FlowView.Pacing)
                 return;
             }
 
