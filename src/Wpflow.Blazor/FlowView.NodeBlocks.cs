@@ -69,19 +69,20 @@ public partial class FlowView
             {
                 var n = _renderNodes[position++];
                 var template = TemplateFor(n);
-                if (composed && slot < block.Items.Count && ReferenceEquals(block.Items[slot].Node, n) && Equals(block.Items[slot].Template, template))
+                var drawn = slot < block.Items.Count ? block.Items[slot] : (NodeSlot?)null; // what the slot showed
+                if (composed && drawn is { Node: var kept, Template: var keptTemplate } && ReferenceEquals(kept, n) && Equals(keptTemplate, template))
                 {
                     slot++;
                     continue;
                 }
 
                 var next = new NodeSlot(n, NodeClasses(n), NodeStyle(n), NodeLabel(n), template);
-                if (slot >= block.Items.Count)
+                if (drawn is not { } previous)
                 {
                     block.Items.Add(next);
                     changed = true;
                 }
-                else if (!block.Items[slot].Equals(next))
+                else if (!previous.Equals(next))
                 {
                     block.Items[slot] = next;
                     changed = true;
