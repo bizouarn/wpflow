@@ -57,6 +57,38 @@ public sealed class NodeBlockTests : FlowViewTestContext
         Assert.Contains("translate(1px,2px)", Style(h.Cut, nodes[59].Id));
     }
 
+    // A change of positions only rewrites the entries of the moved nodes in the index of the view (see RebuildIndex).
+    [Fact]
+    public async Task Changes_applied_by_the_view_are_seen_by_the_drawing_and_by_the_lookups()
+    {
+        var h = RenderHarness(Nodes(60), [], null, false);
+        await Measure(h);
+
+        for (var step = 1; step <= 3; step++)
+        {
+            var position = new XYPosition(step, 2 * step);
+            await h.Cut.InvokeAsync(() => h.Flow.ApplyNodeChanges([new NodePositionChange("n55", position)]));
+        }
+
+        Parent(h.Cut, h.Nodes);
+
+        Assert.Contains("translate(3px,6px)", Style(h.Cut, "n55"));
+        Assert.Equal(new XYPosition(3, 6), h.Flow.GetNode("n55")!.Position);
+        Assert.Equal(new XYPosition(30, 0), h.Flow.GetNode("n3")!.Position);
+    }
+
+    [Fact]
+    public async Task Removing_the_label_provider_restores_the_default_labels()
+    {
+        var h = RenderHarness(Nodes(3), [], (_, p) => p.Add(f => f.NodeAriaLabelProvider, n => "node " + n.Id), false);
+        await Measure(h);
+        Assert.Equal("node n1", h.Cut.Find(Css.OfNode("n1")).GetAttribute("aria-label"));
+
+        h.Cut.Render(p => p.Add(f => f.NodeAriaLabelProvider, (Func<Node, string?>?)null));
+
+        Assert.Equal("n1", h.Cut.Find(Css.OfNode("n1")).GetAttribute("aria-label"));
+    }
+
     [Fact]
     public async Task A_node_added_in_the_middle_keeps_the_order_of_the_list()
     {

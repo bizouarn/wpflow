@@ -131,6 +131,38 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         NodesVersion++;
         _indexedNodes = Nodes;
         Remember(Nodes, ref _seenNodes); // what the application will give back, if it keeps what it was given
+        if (changes == null || !TryUpdateIndex()) FullIndex();
+        _elevated = NodeZOrder.ElevatedSet(Nodes, ZIndexMode);
+    }
+
+    // The nodes that the dictionaries hold, in the order of Nodes.
+    private Node[] _indexedItems = [];
+
+    /// <summary>
+    ///     Only rewrites the entries of the nodes that were replaced, if the list is the same nodes in the same order and none has a
+    ///     parent or an origin (a drag step on a flat graph): filling the dictionaries again hashes every id twice. Comparing references
+    ///     finds every replaced node, whatever the changes said. False: the index must be rebuilt.
+    /// </summary>
+    private bool TryUpdateIndex()
+    {
+        if (_useAbs || NodeOrigin != XYPosition.Zero || _indexedItems.Length != Nodes.Count || _nodeIndex.Count != Nodes.Count) return false;
+        for (var i = 0; i < _indexedItems.Length; i++)
+        {
+            var n = Nodes[i];
+            var old = _indexedItems[i];
+            if (ReferenceEquals(n, old)) continue;
+            if (n.Id != old.Id || n.ParentId != null || n.Origin != null) return false;
+            _nodeIndex[n.Id] = n;
+            _absNodes[n.Id] = n;
+            _indexedItems[i] = n;
+        }
+
+        return true;
+    }
+
+    private void FullIndex()
+    {
+        Remember(Nodes, ref _indexedItems);
         (_nodeIndex, _previousIndex) = (_previousIndex, _nodeIndex);
         _nodeIndex.Clear();
         (_absNodes, _previousAbsNodes) = (_previousAbsNodes, _absNodes);
@@ -178,8 +210,6 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             for (var i = 0; i < _staleKeys.Count; i++) _styles.Remove(_staleKeys[i]);
             _staleKeys.Clear();
         }
-
-        _elevated = NodeZOrder.ElevatedSet(Nodes, ZIndexMode);
     }
 
     private void PruneEdgeCache()

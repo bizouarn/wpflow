@@ -41,7 +41,11 @@ public partial class FlowView
         | (OnNodeContextMenu.HasDelegate || OnSelectionContextMenu.HasDelegate ? 2 : 0)
         | (OnNodeMouseEnter.HasDelegate || PaneHoverWanted ? 4 : 0)
         | (OnNodeMouseLeave.HasDelegate || PaneHoverWanted ? 8 : 0)
-        | (OnNodeMouseMove.HasDelegate ? 16 : 0);
+        | (OnNodeMouseMove.HasDelegate ? 16 : 0)
+        | (ElevateNodesOnSelect ? 32 : 0)
+        | (_useAbs ? 64 : 0)
+        | (NodeAriaLabelProvider != null ? 128 : 0)
+        | ((int)ZIndexMode << 8);
 
     private void UpdateNodeBlocks()
     {
@@ -52,6 +56,9 @@ public partial class FlowView
         while (_nodeBlocks.Count < blockCount) _nodeBlocks.Add(new NodeBlock(_nodeBlocks.Count));
         if (_nodeBlocks.Count > blockCount) _nodeBlocks.RemoveRange(blockCount, _nodeBlocks.Count - blockCount);
 
+        // On a flat graph without a label provider, everything a slot holds but its template comes from the node and from settings that
+        // are in the flags: the same node in the same place has nothing to compose again.
+        var composed = !all && !_useAbs && NodeAriaLabelProvider == null;
         var position = 0;
         for (var b = 0; b < blockCount; b++)
         {
@@ -61,7 +68,14 @@ public partial class FlowView
             while (position < _renderNodes.Count && _renderIndex[position] / NodeBlockSize == b)
             {
                 var n = _renderNodes[position++];
-                var next = new NodeSlot(n, NodeClasses(n), NodeStyle(n), NodeLabel(n), TemplateFor(n));
+                var template = TemplateFor(n);
+                if (composed && slot < block.Items.Count && ReferenceEquals(block.Items[slot].Node, n) && Equals(block.Items[slot].Template, template))
+                {
+                    slot++;
+                    continue;
+                }
+
+                var next = new NodeSlot(n, NodeClasses(n), NodeStyle(n), NodeLabel(n), template);
                 if (slot >= block.Items.Count)
                 {
                     block.Items.Add(next);
