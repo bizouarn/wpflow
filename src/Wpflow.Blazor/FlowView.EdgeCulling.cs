@@ -55,6 +55,7 @@ public partial class FlowView
         _culledStale = true;
         _edgesOfFor = null;
         _markerDefsFor = null; // an edge modified in place may use another marker
+        _stackedFor = null; // or another place in the stacking order
     }
 
     /// <summary>

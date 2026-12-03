@@ -51,8 +51,7 @@
             <FlowLayer Revision="_layerRevision">
             @{
                 var renderNodes = PrepareRender();
-                var edgeViews = EdgeViews(paced: true).ToList();
-                UpdateEdgeBlocks(edgeViews);
+                UpdateEdgeBlocks(DrawnEdgeViews());
             }
             <svg class="wf-edges">
                 <defs>

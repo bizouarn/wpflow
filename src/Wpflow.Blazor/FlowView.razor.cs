@@ -701,7 +701,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         var needsSort = !reuse && EdgesNeedSort();
         var tracked = zones != null && !needsSort && !_retaining; // the mask is by index in Edges, which sorting would change
         BeginCullingPass(reuse, tracked);
-        IReadOnlyList<Edge> ordered = needsSort ? Edges.OrderBy(e => EdgeZOrder.Compute(e, ElevateEdgesOnSelect)).ToList() : Edges;
+        var ordered = needsSort ? EdgesInStackingOrder() : Edges;
         for (var i = 0; i < ordered.Count; i++)
         {
             var e = ordered[i];
@@ -783,6 +783,28 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         }
 
         EndCullingPass(visible, reuse, tracked);
+    }
+
+    // Filled again at each render of the layer rather than made again: with thousands of edges it is a large array.
+    private readonly List<EdgeView> _edgeViews = [];
+
+    private List<EdgeView> DrawnEdgeViews()
+    {
+        _edgeViews.Clear();
+        _edgeViews.AddRange(EdgeViews(paced: true));
+        return _edgeViews;
+    }
+
+    // The edges sorted by stacking order, kept while the list and the setting are the same: a drag of nodes changes neither.
+    private Edge[] _stacked = [];
+    private IReadOnlyList<Edge>? _stackedFor; // null = to be sorted again (see NoteEdgesChanged)
+    private bool _stackedElevated;
+
+    private IReadOnlyList<Edge> EdgesInStackingOrder()
+    {
+        if (ReferenceEquals(_stackedFor, Edges) && _stackedElevated == ElevateEdgesOnSelect) return _stacked;
+        (_stackedFor, _stackedElevated) = (Edges, ElevateEdgesOnSelect);
+        return _stacked = Edges.OrderBy(e => EdgeZOrder.Compute(e, ElevateEdgesOnSelect)).ToArray();
     }
 
     /// <summary>Does an edge have a <c>ZIndex</c>, or is one elevated by its selection? Then they are not drawn in the order of the list.</summary>

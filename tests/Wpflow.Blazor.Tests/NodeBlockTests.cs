@@ -89,6 +89,24 @@ public sealed class NodeBlockTests : FlowViewTestContext
         Assert.Equal("n1", h.Cut.Find(Css.OfNode("n1")).GetAttribute("aria-label"));
     }
 
+    // The stacking order of the edges is only sorted again when the list changes (see FlowView.EdgesInStackingOrder).
+    [Fact]
+    public async Task Edges_follow_their_z_index_when_the_list_is_replaced_or_modified_in_place()
+    {
+        var edges = new List<Edge> { new("a", "n0", "n1", ZIndex: 2), new("b", "n1", "n2", ZIndex: 1) };
+        var h = RenderHarness(Nodes(3), edges, null, false);
+        await Measure(h);
+
+        List<string?> Drawn() => h.Cut.FindAll(".wf-edge").Select(e => e.GetAttribute("aria-label")).ToList();
+
+        Assert.Equal(["Edge from n1 to n2", "Edge from n0 to n1"], Drawn());
+        edges[1] = edges[1] with { ZIndex = 3 };
+
+        h.Cut.Render(p => p.Add(f => f.Edges, edges));
+
+        Assert.Equal(["Edge from n0 to n1", "Edge from n1 to n2"], Drawn());
+    }
+
     [Fact]
     public async Task A_node_added_in_the_middle_keeps_the_order_of_the_list()
     {
