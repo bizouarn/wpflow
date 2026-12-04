@@ -44,6 +44,7 @@ public partial class FlowView
 
     private void QueueNextBatch()
     {
+        _checkedView = null; // not everything is drawn yet: every move of the view is looked at until it is
         if (_batchQueued) return;
         _batchQueued = true;
         // Background: below the layout, the rendering, the measurements (Loaded) and the input.

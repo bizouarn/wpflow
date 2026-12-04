@@ -1,0 +1,7 @@
+<Project>
+  <!-- Stops the settings of the repository root: its package validation would apply to the projects that BenchmarkDotNet generates. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <EnablePackageValidation>false</EnablePackageValidation>
+  </PropertyGroup>
+</Project>

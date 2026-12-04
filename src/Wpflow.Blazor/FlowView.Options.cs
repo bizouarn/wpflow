@@ -120,6 +120,13 @@ public partial class FlowView
 
     [Parameter] public bool Dark { get; set; }
     [Parameter] public bool OnlyRenderVisibleElements { get; set; }
+
+    /// <summary>
+    ///     With <see cref="OnlyRenderVisibleElements" />, how many nodes that are no longer displayed keep their element,
+    ///     hidden, for their return. 0 holds none: they are removed at once. 500 by default. Edges are never held.
+    /// </summary>
+    [Parameter] public int RetentionLimit { get; set; } = DefaultRetentionLimit;
+
     [Parameter] public bool ElevateNodesOnSelect { get; set; } = true;
     [Parameter] public bool ElevateEdgesOnSelect { get; set; }
     [Parameter] public FlowZIndexMode ZIndexMode { get; set; } = FlowZIndexMode.Basic;

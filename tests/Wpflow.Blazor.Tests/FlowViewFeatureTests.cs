@@ -1251,7 +1251,7 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
 
         // The view comes close to the distant node: it is rendered, and a and b no longer are.
         await h.Cut.InvokeAsync(() => h.Flow.SetViewport(new Viewport(-4800, -4800, 1)));
-        Assert.Equal(["far"], h.Cut.FindAll(Css.Node).Select(n => n.GetAttribute("data-node-id")!));
+        Assert.Equal(["far"], h.Cut.FindAll(Css.ShownNode).Select(n => n.GetAttribute("data-node-id")!));
     }
 
     [Fact]

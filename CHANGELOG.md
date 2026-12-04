@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+### Added
+
+- WPF and Blazor: `RetentionLimit` sets how many elements are held, hidden, once they are far from the view with `OnlyRenderVisibleElements` (by default 1,000 nodes and 1,000 edges in WPF, 500 nodes in Blazor). `0` holds none.
+
+### Performance (Blazor, panning back and forth with virtualization)
+
+- Blazor: with `OnlyRenderVisibleElements`, up to 500 nodes that are no longer displayed keep their element, out of the layout, and come back without a new component, element or measurement. On round trips of 600 to 3,000 pixels (500 and 2,000 nodes, WebAssembly, one machine), the CPU time went down by 15 to 22 % and the longest frame from 57-76 ms to 40-64 ms; a drag costs the same. Not the edges.
+- **Behaviour change**: such a node stays in the page, with the classes `wf-node wf-held` and `display:none`. A style or a script that counts `.wf-node` should skip `.wf-held`. Its node template stays alive, and receives the changes of the node.
+
+### Performance (WPF, zoom and pan with virtualization)
+
+- WPF: with `OnlyRenderVisibleElements`, zooming and panning cost much less. On a graph of 2,000 nodes, a zoom frame went from 9.7 to 0.6 ms and a pan frame from 0.96 to 0.09 ms (`benchmarks/Bench.Wpf`, one machine). Three changes:
+  - the graph is only walked again once the view has travelled 100 pixels, as in Blazor, instead of at each change of `Viewport`;
+  - an element is only created once it is to be displayed (view plus 300 px), no longer in the whole 900 px keep zone;
+  - the elements that leave the keep zone are held, hidden, and used again on return (at most 1,000 nodes and 1,000 edges; not animated edges). Code that walks the visual tree may therefore find collapsed `NodeHost`s far from the view, and fewer elements near it.
+- WPF: with virtualization, changing an edge appearance property (`EdgeStroke`, `EdgeStrokeThickness`…), the color mode, or measuring a node again without a change of size no longer creates and displays every edge of the graph.
+- WPF: the text of a default or group node follows a change of `Node.Data`.
+
+### Performance (WPF, a group moved through its ViewModels)
+
+- WPF: with `NodesSource` / `EdgesSource`, a burst of ViewModel changes no longer replaces `Nodes` / `Edges` once per `PropertyChanged`. The first change is applied at once, those that follow in the same dispatcher operation are applied together, in the next operation or as soon as the view is read (`Nodes`, `Edges`, the selection, the instance API). Moving 50 nodes of 2000 by their `X` and `Y` took 27 ms per frame. The events that follow the later changes (`SelectionChanged`…) are now raised at that moment, and a binding to `Nodes` or `Edges` sees them then.
+- Core: `SourceAdapter<T>.Defer` and `Flush()`, which the WPF view uses for this; without `Defer`, nothing changes.
+
 ### Performance (Blazor edges coming into the view)
 
 - Blazor: edges that come into the view or leave it (virtualization, batches) no longer make Blazor create again the elements of the other edges: they are grouped by their position in `Edges` instead of their rank among the drawn ones. Zooming out on a graph of about 1000 edges created some 4200 edge elements for 970 shown.

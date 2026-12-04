@@ -156,7 +156,7 @@ public sealed class NodeHost : ContentControl
         var root = new Grid { Width = 150 };
         _defaultText = new TextBlock
         {
-            Text = node.Data?.ToString() ?? node.Id,
+            Text = TextOf(node),
             TextAlignment = TextAlignment.Center,
             TextWrapping = TextWrapping.Wrap,
             FontSize = 12
@@ -185,7 +185,7 @@ public sealed class NodeHost : ContentControl
     {
         _defaultText = new TextBlock
         {
-            Text = node.Data?.ToString() ?? "",
+            Text = TextOf(node),
             FontSize = 11,
             Margin = new Thickness(8, 4, 8, 0),
             VerticalAlignment = VerticalAlignment.Top
@@ -203,7 +203,14 @@ public sealed class NodeHost : ContentControl
 
     private double _rotation;
     private TextBlock? _defaultText;
+    private object? _shownData; // what the text of the default node or group was made from
     private Handle? _defaultTarget, _defaultSource; // handles of the default node: their side follows Node.Target/SourcePosition
+
+    private string TextOf(Node node)
+    {
+        _shownData = node.Data;
+        return node.Data?.ToString() ?? (node.Type == "group" ? "" : node.Id);
+    }
 
     private void UpdateDefaultVisual(Node node)
     {
@@ -217,7 +224,9 @@ public sealed class NodeHost : ContentControl
         _defaultBorder.BorderBrush = node.Selected
             ? _flow.ThemeBrush("Flow.NodeBorderSelected")
             : _flow.ThemeBrush("Flow.NodeBorder");
-        if (_defaultText != null) _defaultText.Foreground = _flow.ThemeBrush("Flow.NodeText");
+        if (_defaultText == null) return;
+        if (!ReferenceEquals(_shownData, node.Data)) _defaultText.Text = TextOf(node); // not at each step of a drag
+        _defaultText.Foreground = _flow.ThemeBrush("Flow.NodeText");
     }
 
     internal void RequestSelect(bool additive)

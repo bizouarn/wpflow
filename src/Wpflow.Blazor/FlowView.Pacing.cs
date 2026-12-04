@@ -29,7 +29,8 @@ public partial class FlowView
         for (var i = 0; i < _renderNodes.Count; i++)
         {
             var n = _renderNodes[i];
-            if (!_renderedIds.Contains(n.Id)) _nearest.Add(i, Virtualization.AssumedRect(n, _useAbs ? AbsolutePosition(n.Id) : null));
+            // A held node still has its element: displaying it again costs too little to wait.
+            if (!_renderedIds.Contains(n.Id) && !_held.Contains(n.Id)) _nearest.Add(i,Virtualization.AssumedRect(n, _useAbs ? AbsolutePosition(n.Id) : null));
         }
 
         _nearest.Take(NodeBatch);

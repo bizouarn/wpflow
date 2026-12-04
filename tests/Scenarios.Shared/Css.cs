@@ -41,9 +41,16 @@ public static class Css
     public const string PanelTopright = ".wf-panel-topright";
     public const string ControlsHorizontal = ".wf-controls-horizontal";
     public const string Valid = ".wf-valid";
+    public const string Held = ".wf-held";
+
+    /// <summary>The nodes that are displayed: with virtualization, others may be held, hidden (<see cref="Held" />).</summary>
+    public const string ShownNode = Node + ":not(" + Held + ")";
 
     /// <summary>The node with this id: <c>[data-node-id='a']</c>.</summary>
     public static string OfNode(string id) => $"[data-node-id='{id}']";
+
+    /// <summary>The node with this id, if it is displayed (see <see cref="ShownNode" />).</summary>
+    public static string OfShownNode(string id) => OfNode(id) + ":not(" + Held + ")";
 
     /// <summary>The class name of a selector (<c>.wf-node</c> gives <c>wf-node</c>), to look in an attribute.</summary>
     public static string ClassName(string selector) => selector.TrimStart('.');

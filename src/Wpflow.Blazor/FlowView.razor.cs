@@ -72,6 +72,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     {
         // A render of the parent that changes nothing keeps the layer: what changes it is looked up below.
         _keepsNextRender = true;
+        ApplyRetentionLimit();
         ConfigureSources();
         // Not those that the view applied itself: it indexed them, and what it changed it knows (see FlowView.EdgeCulling).
         var nodesChanged = !ReferenceEquals(_indexedNodes, Nodes) || !SameNodes();
@@ -286,15 +287,21 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         // nodes: one per node, each looking for its element in the whole graph, cost tens of milliseconds per batch.
         _observedVersion = _renderedVersion;
         var added = _renderedIds.Where(_observed.Add).ToArray();
-        var removed = _observed.Count > _renderedIds.Count ? _observed.Where(id => !_renderedIds.Contains(id)).ToArray() : [];
+        // A held node stays observed: observing it again on return would measure it again, and redo the layer.
+        var removed = _observed.Count > _renderedIds.Count
+            ? _observed.Where(id => !_renderedIds.Contains(id) && !(_held.Contains(id) && _nodeIndex.ContainsKey(id))).ToArray()
+            : [];
         foreach (var id in removed)
         {
             _observed.Remove(id);
             if (!_nodeIndex.ContainsKey(id)) _handles.Remove(id);
         }
 
+        var unmeasured = _toMeasure.Count > 0 ? _toMeasure.ToArray() : [];
+        _toMeasure.Clear();
         if (added.Length > 0) await _module.InvokeVoidAsync("observeNodes", _root, added);
         if (removed.Length > 0) await _module.InvokeVoidAsync("unobserveNodes", _root, removed);
+        foreach (var id in unmeasured) await _module.InvokeVoidAsync("remeasure", _root, id);
     }
 
     public async ValueTask DisposeAsync()
@@ -585,7 +592,14 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     /// </summary>
     private void NoteRenderedNodes()
     {
-        if (DrawsTheSameNodes()) return;
+        if (DrawsTheSameNodes())
+        {
+            _drawnVirtualized = Virtualizes;
+            return;
+        }
+
+        _drawnBefore.Clear();
+        _drawnBefore.AddRange(_renderedOrder);
         _renderedOrder.Clear();
         _renderedIds.Clear();
         foreach (var n in _renderNodes)
@@ -594,6 +608,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             _renderedIds.Add(n.Id);
         }
 
+        HoldNodesThatLeft();
         _renderedVersion++;
     }
 

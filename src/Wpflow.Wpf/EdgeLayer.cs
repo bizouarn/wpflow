@@ -308,24 +308,36 @@ public sealed class EdgeLayer : Canvas
 {
     private readonly Dictionary<string, FrameworkElement> _visuals = new(); // EdgeVisual or EdgeTemplateVisual
     private readonly Dictionary<string, EdgeLabel> _labels = new();
+    private readonly RetentionPool<FrameworkElement> _retained = new(0); // edges that went too far (see HoldAtMost)
     private readonly HashSet<string> _seen = new();
     private readonly List<string> _stale = new();
 
     /// <summary>What the view's resources define for an edge type; resolved only once per refresh.</summary>
-    private sealed record TypeInfo(IEdgePathProvider Provider, DataTemplate? Template, DataTemplate? Label);
+    private readonly record struct TypeInfo(IEdgePathProvider Provider, DataTemplate? Template, DataTemplate? Label);
 
-    private sealed class Resolver(FlowView flow)
+    // One for the whole life of the layer: a drag refreshes at each mouse move, and must not allocate it anew each time.
+    private sealed class Resolver
     {
         private readonly Dictionary<string, TypeInfo> _types = new();
         private readonly Dictionary<string, MarkerShape?> _markers = new();
+        private FlowView _flow = null!;
+
+        /// <summary>Forgets what was resolved: the resources may have changed since the last refresh.</summary>
+        public Resolver Reset(FlowView flow)
+        {
+            _flow = flow;
+            _types.Clear();
+            _markers.Clear();
+            return this;
+        }
 
         public TypeInfo Type(string type)
         {
             if (_types.TryGetValue(type, out var info)) return info;
             info = new TypeInfo(
-                flow.TryFindResource("wpflow-edge-" + type) as IEdgePathProvider ?? EdgePathProviders.ForType(type),
-                flow.TryFindResource("wpflow-edge-template-" + type) as DataTemplate,
-                flow.TryFindResource("wpflow-edge-label-" + type) as DataTemplate ?? flow.EdgeLabelTemplate);
+                _flow.TryFindResource("wpflow-edge-" + type) as IEdgePathProvider ?? EdgePathProviders.ForType(type),
+                _flow.TryFindResource("wpflow-edge-template-" + type) as DataTemplate,
+                _flow.TryFindResource("wpflow-edge-label-" + type) as DataTemplate ?? _flow.EdgeLabelTemplate);
             return _types[type] = info;
         }
 
@@ -333,9 +345,32 @@ public sealed class EdgeLayer : Canvas
         {
             if (key == null) return null;
             if (_markers.TryGetValue(key, out var shape)) return shape;
-            shape = flow.TryFindResource("wpflow-marker-" + key) is Geometry g ? MarkerShape.From(g) : null;
+            shape = _flow.TryFindResource("wpflow-marker-" + key) is Geometry g ? MarkerShape.From(g) : null;
             return _markers[key] = shape;
         }
+    }
+
+    private readonly Resolver _resolver = new();
+    private EdgeStyle? _style;
+
+    /// <summary>The display settings of the edges; the same object as at the last refresh as long as none of them changed.</summary>
+    private EdgeStyle StyleOf(FlowView flow)
+    {
+        // Brushes read once for all the edges: a resource lookup per edge would cost too much.
+        var stroke = flow.EdgeStroke ?? flow.ThemeBrush("Flow.Edge");
+        var selected = flow.ThemeBrush("Flow.EdgeSelected");
+        var thickness = flow.EdgeStrokeThickness;
+        var labelBackground = flow.ThemeBrush("Flow.NodeBackground");
+        var labelForeground = flow.ThemeBrush("Flow.NodeText");
+        var hitWidth = flow.EdgeHitWidth;
+        var markerColor = flow.DefaultMarkerColor;
+        var elevate = flow.ElevateEdgesOnSelect;
+        if (_style is { } last && last.Stroke == stroke && last.SelectedStroke == selected && last.Thickness.Equals(thickness) &&
+            last.LabelBackground == labelBackground && last.LabelForeground == labelForeground &&
+            last.HitWidth.Equals(hitWidth) && last.MarkerColor == markerColor && last.ElevateSelected == elevate)
+            return last;
+        return _style = new EdgeStyle(stroke, selected, thickness, labelBackground, labelForeground, hitWidth, markerColor,
+            elevate);
     }
 
     /// <summary>
@@ -350,12 +385,9 @@ public sealed class EdgeLayer : Canvas
     {
         // With virtualization, the new edges are set aside during the pass: only a batch of them is then created.
         _newEdges.Clear();
-        // Brushes read once for all the edges: a resource lookup per edge would cost too much.
-        var style = new EdgeStyle(
-            flow.EdgeStroke ?? flow.ThemeBrush("Flow.Edge"), flow.ThemeBrush("Flow.EdgeSelected"), flow.EdgeStrokeThickness,
-            flow.ThemeBrush("Flow.NodeBackground"), flow.ThemeBrush("Flow.NodeText"), flow.EdgeHitWidth,
-            flow.DefaultMarkerColor, flow.ElevateEdgesOnSelect);
-        var resolver = new Resolver(flow);
+        HoldAtMost(flow.RetentionLimit);
+        var style = StyleOf(flow);
+        var resolver = _resolver.Reset(flow);
         HashSet<string>? seen = null;
         if (touchedNodes == null)
         {
@@ -379,7 +411,7 @@ public sealed class EdgeLayer : Canvas
                 var presence = VirtualizationRule.OfEdge(a, b, shown, kept);
                 if (presence == VirtualizationRule.Presence.Absent)
                 {
-                    Remove(edge.Id); // too far: no visual element at all
+                    Retire(edge); // too far
                     continue;
                 }
 
@@ -387,6 +419,19 @@ public sealed class EdgeLayer : Canvas
             }
 
             var exists = _visuals.TryGetValue(edge.Id, out var visual);
+            if (!exists)
+            {
+                // Only what is to be displayed gets an element: the keep zone holds on to what exists (VirtualizationRule).
+                if (visibility != Visibility.Visible) continue;
+                if (_retained.Take(edge.Id) is { } held)
+                {
+                    // Whatever happened while it was held (nodes moved, theme): it is brought up to date.
+                    _visuals[edge.Id] = held;
+                    Draw(flow, style, resolver, edge, held, visibility);
+                    continue;
+                }
+            }
+
             if (exists && touchedNodes != null && !touchedNodes.Contains(edge.Source) && !touchedNodes.Contains(edge.Target))
             {
                 SetVisibility(edge.Id, visual!, visibility);
@@ -395,7 +440,7 @@ public sealed class EdgeLayer : Canvas
 
             if (!exists && show != null)
             {
-                _newEdges.Add(new NewEdge(edge, visibility));
+                _newEdges.Add(edge); // created at the end of the pass, or later
                 continue;
             }
 
@@ -407,6 +452,9 @@ public sealed class EdgeLayer : Canvas
         if (seen == null) return deferred;
         _stale.Clear();
         foreach (var k in _visuals.Keys)
+            if (!seen.Contains(k))
+                _stale.Add(k);
+        foreach (var k in _retained.Ids)
             if (!seen.Contains(k))
                 _stale.Add(k);
         for (var i = 0; i < _stale.Count; i++) Remove(_stale[i]);
@@ -462,10 +510,7 @@ public sealed class EdgeLayer : Canvas
         SetVisibility(edge.Id, visual!, visibility);
     }
 
-    /// <summary>An edge without an element yet, and the visibility it is to be created with.</summary>
-    private readonly record struct NewEdge(Edge Edge, Visibility Visibility);
-
-    private readonly List<NewEdge> _newEdges = [];
+    private readonly List<Edge> _newEdges = []; // those of the current pass that have no element yet
     private readonly NearestBatch _nearestEdges = new();
 
     /// <summary>Creates the new edges closest to the center of the view, one batch of them. True if some are left.</summary>
@@ -477,19 +522,19 @@ public sealed class EdgeLayer : Canvas
             _nearestEdges.Clear(show.Center);
             for (var i = 0; i < _newEdges.Count; i++)
             {
-                var edge = _newEdges[i].Edge;
+                var edge = _newEdges[i];
                 _nearestEdges.Add(i, Core.Rect.Union(flow.ViewRectOf(edge.Source)!.Value, flow.ViewRectOf(edge.Target)!.Value));
             }
 
             for (var places = FlowView.EdgeBatch; places > 0 && _nearestEdges.TryTakeNext(out var i);)
                 // An edge without ends (hidden, or waiting for the measurement of a node) takes no place.
-                if (flow.GetEdgeEnds(_newEdges[i].Edge) != null)
+                if (flow.GetEdgeEnds(_newEdges[i]) != null)
                     places--;
         }
 
         for (var i = 0; i < _newEdges.Count; i++)
             if (!paced || !_nearestEdges.Leaves(i))
-                Draw(flow, style, resolver, _newEdges[i].Edge, null, _newEdges[i].Visibility);
+                Draw(flow, style, resolver, _newEdges[i], null, Visibility.Visible);
         _newEdges.Clear();
         return paced && _nearestEdges.LeavesSome;
     }
@@ -524,8 +569,35 @@ public sealed class EdgeLayer : Canvas
         if (_visuals.Remove(id, out var visual)) Children.Remove(visual);
     }
 
+    /// <summary>How many edges that left the keep zone are held; those beyond it are removed, the oldest first.</summary>
+    internal void HoldAtMost(int limit)
+    {
+        _retained.Capacity = limit;
+        while (_retained.TakeExcess() is { } gone) Children.Remove(gone);
+    }
+
+    /// <summary>
+    ///     An edge that left the keep zone: its element is held, collapsed, for its return (<see cref="RetentionPool{T}" />).
+    ///     Not an animated one, whose animation would go on running, nor its label.
+    /// </summary>
+    private void Retire(Edge edge)
+    {
+        if (!_visuals.TryGetValue(edge.Id, out var visual)) return; // nothing, or already held
+        if (edge.Animated)
+        {
+            Remove(edge.Id);
+            return;
+        }
+
+        _visuals.Remove(edge.Id);
+        if (_labels.Remove(edge.Id, out var label)) Children.Remove(label);
+        visual.Visibility = Visibility.Collapsed;
+        if (_retained.Add(edge.Id, visual) is { } gone) Children.Remove(gone);
+    }
+
     private void Remove(string id)
     {
+        if (_retained.Take(id) is { } held) Children.Remove(held);
         RemoveVisual(id);
         if (_labels.Remove(id, out var label)) Children.Remove(label);
     }

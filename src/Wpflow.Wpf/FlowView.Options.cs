@@ -206,7 +206,7 @@ public partial class FlowView
     /// <summary>UI Automation name of the edges without <see cref="Edge.AriaLabel" />.</summary>
     public static readonly DependencyProperty EdgeAriaLabelProviderProperty = DependencyProperty.Register(
         nameof(EdgeAriaLabelProvider), typeof(Func<Edge, string?>), typeof(FlowView),
-        new PropertyMetadata(null, (d, _) => ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
+        new PropertyMetadata(null, (d, _) => ((FlowView)d).RefreshEdges(null)));
 
     /// <summary>Announces to screen readers the selection of a node or an edge (UI Automation notification).</summary>
     public static readonly DependencyProperty AnnounceSelectionProperty = DependencyProperty.Register(
@@ -266,7 +266,7 @@ public partial class FlowView
     /// <summary>A selected edge comes in front of the others (<c>elevateEdgesOnSelect</c>).</summary>
     public static readonly DependencyProperty ElevateEdgesOnSelectProperty = DependencyProperty.Register(
         nameof(ElevateEdgesOnSelect), typeof(bool), typeof(FlowView), new PropertyMetadata(false, (d, _) =>
-            ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
+            ((FlowView)d).RefreshEdges(null)));
 
     /// <summary>Connect with two clicks: a click on a handle, then a click on another one (<c>connectOnClick</c>).</summary>
     public static readonly DependencyProperty ConnectOnClickProperty = DependencyProperty.Register(
@@ -293,7 +293,7 @@ public partial class FlowView
     /// <summary>Default color of the edge markers; <c>null</c> = color of the stroke (<c>defaultMarkerColor</c>).</summary>
     public static readonly DependencyProperty DefaultMarkerColorProperty = DependencyProperty.Register(
         nameof(DefaultMarkerColor), typeof(Brush), typeof(FlowView), new PropertyMetadata(null, (d, _) =>
-            ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
+            ((FlowView)d).RefreshEdges(null)));
 
     /// <summary>Options used by <see cref="FitViewOnInit" /> and the fit button of <see cref="FlowControls" />.</summary>
     public static readonly DependencyProperty FitViewOptionsProperty = DependencyProperty.Register(
