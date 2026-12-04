@@ -70,6 +70,7 @@ The `Content` is an **overlay** displayed above the graph; it only accepts one e
 | Property | Type | Default | Description |
 |---|---|---|---|
 | `OnlyRenderVisibleElements` | `bool` | `false` | Hides nodes and edges outside the visible area. |
+| `RetentionLimit` | `int` | WPF 1000, Blazor 500 | With `OnlyRenderVisibleElements`, how many elements that went far from the view are held, hidden, for their return: nodes, and in WPF as many edges. 0 holds none. |
 
 ## Events
 

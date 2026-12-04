@@ -19,11 +19,19 @@ public sealed class PacingTests : FlowViewTestContext
 
     private static int Count(IRenderedComponent<FlowView> cut, string selector) => cut.FindAll(selector).Count;
 
+    // Virtualization starts away from the graph: no node has an element, held or not (see FlowView.Retention).
+    private async Task<Harness> OpenAway()
+    {
+        var h = RenderHarness(Nodes(), Edges(), (_, p) => p.Add(f => f.OnlyRenderVisibleElements, true)
+            .Add(f => f.Viewport, new Viewport(-50000, -50000, 1)), false);
+        await Measure(h);
+        return h;
+    }
+
     [Fact]
     public async Task With_virtualization_the_nodes_and_edges_come_by_batches_until_all_are_drawn()
     {
-        var h = RenderHarness(Nodes(), Edges(), (_, p) => p.Add(f => f.OnlyRenderVisibleElements, true), false);
-        await Measure(h);
+        var h = await OpenAway();
         // Far from the graph, then zoomed back out onto the whole of it.
         await h.Cut.InvokeAsync(() => h.Flow.SetViewport(new Viewport(-50000, -50000, 1)));
         Assert.Equal(0, Count(h.Cut, "[data-node-id]"));
@@ -41,8 +49,7 @@ public sealed class PacingTests : FlowViewTestContext
     [Fact]
     public async Task The_first_batch_is_the_one_around_the_center_of_the_view()
     {
-        var h = RenderHarness(Nodes(), Edges(), (_, p) => p.Add(f => f.OnlyRenderVisibleElements, true), false);
-        await Measure(h);
+        var h = await OpenAway();
         await h.Cut.InvokeAsync(() => h.Flow.SetViewport(new Viewport(-50000, -50000, 1)));
         string[] first = [], edges = [];
 

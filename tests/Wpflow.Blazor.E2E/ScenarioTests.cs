@@ -142,6 +142,54 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         Assert.Empty(errors);
     }
 
+    /// <summary>
+    ///     With virtualization, a table that left the view keeps its element, hidden: what changes meanwhile must be measured
+    ///     when it comes back, which only a browser can tell.
+    /// </summary>
+    [Theory]
+    [InlineData("move-column")]
+    [InlineData("add-column")]
+    [InlineData("collapse")]
+    public async Task Edges_follow_the_handles_of_a_table_that_changed_while_it_was_held(string action)
+    {
+        var (page, errors) = await OpenAsync();
+        await page.CheckAsync("#virtualize");
+        await page.WaitForTimeoutAsync(500);
+        var tables = await page.CountAsync(Css.ShownNode);
+        var box = (await page.Locator(Css.Flow).BoundingBoxAsync())!;
+        var left = (X: (double)box.X + 8, Y: (double)box.Y + 8);
+        var right = (X: (double)box.X + box.Width - 8, Y: (double)box.Y + 8);
+
+        // Twice the width of the view: the schema ends up beyond the display zone.
+        await page.DragAsync(right, left);
+        await page.DragAsync(right, left);
+        await page.UntilAsync(async () => await page.CountAsync(Css.ShownNode) == 0, "every table left the view");
+        Assert.Equal(tables, await page.CountAsync(Css.Held));
+
+        await page.ClickAsync("#" + action);
+        await page.WaitForTimeoutAsync(500);
+        await page.DragAsync(left, right);
+        await page.DragAsync(left, right);
+
+        await page.UntilAsync(async () => await page.CountAsync(Css.ShownNode) == tables, "the tables are back");
+        Assert.Equal(0, await page.CountAsync(Css.Held));
+        if (action != "collapse") await AssertAttachedAsync(page, "customers", "id", "orders", "customer_id");
+        else await AssertEveryEdgeEndsOnAHandleAsync(page);
+        Assert.Empty(errors);
+    }
+
+    private static Task AssertEveryEdgeEndsOnAHandleAsync(IPage page) => page.UntilAsync(async () => await page.EvaluateAsync<bool>("""
+        () => {
+            const handles = [...document.querySelectorAll('.wf-node:not(.wf-held) .wf-handle')].map(h => h.getBoundingClientRect());
+            const near = p => handles.some(r => Math.hypot(r.x + r.width / 2 - p.x, r.y + r.height / 2 - p.y) < 12);
+            const paths = [...document.querySelectorAll('.wf-edge-path')];
+            return paths.length > 0 && paths.every(path => {
+                const m = path.getScreenCTM();
+                return near(path.getPointAtLength(0).matrixTransform(m)) && near(path.getPointAtLength(path.getTotalLength()).matrixTransform(m));
+            });
+        }
+        """), "every edge ends on a handle");
+
     [Fact]
     public async Task Renaming_a_column_keeps_every_key_inside_the_field()
     {

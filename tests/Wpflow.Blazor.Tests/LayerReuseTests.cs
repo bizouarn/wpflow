@@ -333,14 +333,14 @@ public sealed class LayerReuseTests : FlowViewTestContext
 
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(-4800, 0, 1)));
 
-        Assert.NotEmpty(host.FindAll(Css.OfNode("far")));
-        Assert.Empty(host.FindAll(Css.OfNode("a")));
+        Assert.NotEmpty(host.FindAll(Css.OfShownNode("far")));
+        Assert.Empty(host.FindAll(Css.OfShownNode("a")));
         Assert.Single(host.FindAll(".counted")); // the edge to the distant node, not the one of the two nodes that left the view
 
         await host.InvokeAsync(() => host.Instance.View.SetViewport(new Viewport(0, 0, 1)));
 
-        Assert.NotEmpty(host.FindAll(Css.OfNode("a")));
-        Assert.Empty(host.FindAll(Css.OfNode("far")));
+        Assert.NotEmpty(host.FindAll(Css.OfShownNode("a")));
+        Assert.Empty(host.FindAll(Css.OfShownNode("far")));
     }
 
     /// <summary>A real change made by the parent during a pan step is indeed drawn.</summary>

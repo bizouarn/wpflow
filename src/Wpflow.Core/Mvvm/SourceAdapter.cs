@@ -27,12 +27,22 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     private string _idPath = "Id";
     private string? _dataPath;
     private HashSet<string?>? _gesturePaths;
+    private readonly HashSet<object> _waiting = new(ReferenceEqualityComparer.Instance); // notified during a burst, not yet applied
+    private int _burstThread; // the thread of the burst in progress; 0 = none
 
     /// <summary>
     ///     A ViewModel notified without its record changing (an unmapped property: a title the model displays). WPF
     ///     follows its bindings on its own; a view that memoizes the rendering of its elements uses this to redraw that one.
     /// </summary>
     public event Action<T>? Notified;
+
+    /// <summary>
+    ///     Runs an action later on the thread of the view (a dispatcher). When set, a burst of ViewModel notifications (a
+    ///     group moved by the application) no longer replaces the view's list once per property: the first one is applied
+    ///     at once, those that follow before the action runs are applied together, by it or by <see cref="Flush" />.
+    ///     <c>null</c> (default): each notification is applied at once.
+    /// </summary>
+    public Action<Action>? Defer { get; set; }
 
     private protected SourceAdapter(IEnumerable source, Func<IReadOnlyList<T>> current, Action<IReadOnlyList<T>> push)
     {
@@ -80,6 +90,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
                 inpc.PropertyChanged -= _listener.ItemChanged;
         _idByModel.Clear();
         _modelById.Clear();
+        _waiting.Clear();
         GC.SuppressFinalize(this);
     }
 
@@ -127,28 +138,81 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
             return;
         }
 
-        var current = _current();
-        var index = -1;
-        for (var i = 0; i < current.Count; i++)
-            if (IdOfRecord(current[i]) == oldId)
-            {
-                index = i;
-                break;
-            }
-
-        if (index < 0) return;
-        var before = current[index];
-        var updated = Project(sender, before);
-        if (updated.Equals(before))
+        var thread = Environment.CurrentManagedThreadId;
+        if (_burstThread == thread)
         {
-            Notified?.Invoke(before);
+            _waiting.Add(sender);
             return;
         }
 
-        var list = current.ToList();
-        list[index] = updated;
-        ChangedBySource?.Invoke(before, updated);
-        _push(list);
+        if (Defer is { } defer && _burstThread == 0)
+        {
+            _burstThread = thread;
+            defer(EndBurst);
+        }
+
+        Read([sender]);
+    }
+
+    private void EndBurst()
+    {
+        _burstThread = 0;
+        Flush();
+    }
+
+    /// <summary>Applies the notifications that wait for the end of a burst (see <see cref="Defer" />). A view calls it before reading its list.</summary>
+    public void Flush()
+    {
+        if (_waiting.Count == 0) return;
+        var models = _waiting.ToArray();
+        _waiting.Clear(); // first: applying them reads the view's list, which flushes
+        Read(models);
+    }
+
+    /// <summary>Re-reads ViewModels that notified and replaces the view's list once.</summary>
+    private void Read(object[] models)
+    {
+        var current = _current();
+        Dictionary<string, int>? index = null;
+        if (models.Length > 1)
+        {
+            index = new Dictionary<string, int>(current.Count);
+            for (var i = 0; i < current.Count; i++) index.TryAdd(IdOfRecord(current[i]), i);
+        }
+
+        List<T>? list = null;
+        List<T>? unchanged = null;
+        foreach (var model in models)
+        {
+            // A ViewModel gone or renamed since its notification is the business of Rebuild.
+            if (!_idByModel.TryGetValue(model, out var id) || IdOf(model) != id) continue;
+            var at = index == null ? IndexOf(current, id) : index.TryGetValue(id, out var found) ? found : -1;
+            if (at < 0) continue;
+            var before = current[at];
+            var updated = Project(model, before);
+            if (updated.Equals(before))
+            {
+                (unchanged ??= []).Add(before);
+                continue;
+            }
+
+            list ??= current.ToList();
+            list[at] = updated;
+            ChangedBySource?.Invoke(before, updated);
+        }
+
+        if (list != null) _push(list);
+        if (unchanged != null)
+            foreach (var item in unchanged)
+                Notified?.Invoke(item);
+    }
+
+    private int IndexOf(IReadOnlyList<T> items, string id)
+    {
+        for (var i = 0; i < items.Count; i++)
+            if (IdOfRecord(items[i]) == id)
+                return i;
+        return -1;
     }
 
     /// <summary>
@@ -205,6 +269,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     /// <summary>Recomputes the whole list reusing the unchanged records; subscribes the new ViewModels.</summary>
     private protected void Rebuild()
     {
+        Flush();
         var current = _current();
         var previous = new Dictionary<string, T>(current.Count);
         foreach (var item in current) previous.TryAdd(IdOfRecord(item), item);

@@ -127,7 +127,7 @@ public partial class FlowView : ContentControl
     /// <summary>Content template of the edge labels (DataContext = the <see cref="Edge" />); equivalent of <c>EdgeLabelRenderer</c>.</summary>
     public static readonly DependencyProperty EdgeLabelTemplateProperty = DependencyProperty.Register(
         nameof(EdgeLabelTemplate), typeof(DataTemplate), typeof(FlowView),
-        new PropertyMetadata(null, (d, _) => ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
+        new PropertyMetadata(null, (d, _) => ((FlowView)d).RefreshEdges(null)));
 
     public ColorMode ColorMode
     {
@@ -162,16 +162,16 @@ public partial class FlowView : ContentControl
 
     public static readonly DependencyProperty EdgeStrokeProperty = DependencyProperty.Register(
         nameof(EdgeStroke), typeof(Brush), typeof(FlowView),
-        new PropertyMetadata(null, (d, _) => ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
+        new PropertyMetadata(null, (d, _) => ((FlowView)d).RefreshEdges(null)));
 
     public static readonly DependencyProperty EdgeStrokeThicknessProperty = DependencyProperty.Register(
         nameof(EdgeStrokeThickness), typeof(double), typeof(FlowView),
-        new PropertyMetadata(1.0, (d, _) => ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
+        new PropertyMetadata(1.0, (d, _) => ((FlowView)d).RefreshEdges(null)));
 
     /// <summary>Width (in screen pixels) of the clickable area of an edge, around its path.</summary>
     public static readonly DependencyProperty EdgeHitWidthProperty = DependencyProperty.Register(
         nameof(EdgeHitWidth), typeof(double), typeof(FlowView),
-        new PropertyMetadata(10.0, (d, _) => ((FlowView)d)._edgeLayer?.Refresh((FlowView)d)));
+        new PropertyMetadata(10.0, (d, _) => ((FlowView)d).RefreshEdges(null)));
 
     /// <summary>Gap between a selected node (with a custom template) and its outline.</summary>
     public static readonly DependencyProperty SelectionOutlineGapProperty = DependencyProperty.Register(
@@ -224,17 +224,26 @@ public partial class FlowView : ContentControl
     private void InvalidateNodes()
     {
         foreach (var host in _hosts.Values) host.InvalidateVisual();
+        foreach (var host in _retainedHosts.Elements) host.InvalidateVisual();
     }
 
     public IReadOnlyList<Node> Nodes
     {
-        get => (IReadOnlyList<Node>)GetValue(NodesProperty);
+        get
+        {
+            _nodeSource?.Flush();
+            return (IReadOnlyList<Node>)GetValue(NodesProperty);
+        }
         set => SetValue(NodesProperty, value);
     }
 
     public IReadOnlyList<Edge> Edges
     {
-        get => (IReadOnlyList<Edge>)GetValue(EdgesProperty);
+        get
+        {
+            _edgeSource?.Flush();
+            return (IReadOnlyList<Edge>)GetValue(EdgesProperty);
+        }
         set => SetValue(EdgesProperty, value);
     }
 
@@ -480,6 +489,8 @@ public partial class FlowView : ContentControl
 
         // A new template starts from an empty canvas: the hosts of the old one are no longer in the tree.
         _hosts.Clear();
+        ForgetRetainedHosts();
+        _checkedView = null;
         _nodeIndex.Clear();
         NodesVersion++;
         _previousIndex.Clear();
@@ -647,7 +658,7 @@ public partial class FlowView : ContentControl
             foreach (var id in _previousIndex.Keys)
             {
                 if (_nodeIndex.ContainsKey(id)) continue;
-                if (_hosts.Remove(id, out var host)) _nodeCanvas.Children.Remove(host);
+                if (_hosts.Remove(id, out var host) || (host = _retainedHosts.Take(id)) != null) _nodeCanvas.Children.Remove(host);
                 _handleMap.Remove(id);
             }
         }
@@ -696,7 +707,7 @@ public partial class FlowView : ContentControl
                 _viewportGrid.RenderTransform = _viewportTransform;
         }
         _background?.SetViewport(v);
-        UpdateVirtualization();
+        if (!VirtualizationUpToDate()) UpdateVirtualization();
         SyncZoom();
         ViewportMoved?.Invoke(this, new ViewportMoveEventArgs(v));
         RaiseStateChanged();
@@ -717,9 +728,23 @@ public partial class FlowView : ContentControl
     private void ComputeViewRects()
     {
         if (!_virtualized) return;
-        var view = ViewportMath.GetVisibleRect(Viewport, Math.Max(ActualWidth, 1), Math.Max(ActualHeight, 1));
+        var view = VisibleRect();
         (_showRect, _keepRect) = Virtualization.Zones(view, Viewport.Zoom);
+        _checkedView = (view, Viewport.Zoom); // forgotten if the pass that follows leaves elements for a next batch
     }
+
+    private Core.Rect VisibleRect() => ViewportMath.GetVisibleRect(Viewport, Math.Max(ActualWidth, 1), Math.Max(ActualHeight, 1));
+
+    // The last view for which everything to display was drawn.
+    private (Core.Rect View, double Zoom)? _checkedView;
+
+    /// <summary>
+    ///     With virtualization, has the view moved too little since the last pass for anything on screen to be missing
+    ///     (<see cref="VirtualizationRule.NeedsRecheck" />)? A pass walks the whole graph: not at each step of a pan or zoom.
+    /// </summary>
+    private bool VirtualizationUpToDate() =>
+        _virtualized && OnlyRenderVisibleElements && _checkedView is { } known
+        && !VirtualizationRule.NeedsRecheck(known.View, known.Zoom, VisibleRect(), Viewport.Zoom);
 
     private VirtualizationRule.Presence PresenceOf(Node absolute)
     {
@@ -737,19 +762,23 @@ public partial class FlowView : ContentControl
         var presence = PresenceOf(absolute);
         if (!_hosts.TryGetValue(raw.Id, out var host))
         {
-            if (presence == VirtualizationRule.Presence.Absent) return;
-            if (_virtualized)
+            // Only what is to be displayed gets an element: the keep zone holds on to what exists (VirtualizationRule).
+            if (presence != VirtualizationRule.Presence.Shown) return;
+            host = ReviveHost(raw.Id);
+            if (host == null)
             {
-                _newNodes.Add(new NewNode(raw, absolute)); // created at the end of the pass, or later (see FlowView.Pacing)
-                return;
-            }
+                if (_virtualized)
+                {
+                    _newNodes.Add(new NewNode(raw, absolute)); // created at the end of the pass, or later (see FlowView.Pacing)
+                    return;
+                }
 
-            host = CreateHost(raw.Id);
+                host = CreateHost(raw.Id);
+            }
         }
         else if (presence == VirtualizationRule.Presence.Absent)
         {
-            _nodeCanvas!.Children.Remove(host);
-            _hosts.Remove(raw.Id);
+            RetireHost(raw.Id, host);
             return;
         }
 
@@ -841,7 +870,8 @@ public partial class FlowView : ContentControl
 
         ConfigureBackground();
         foreach (var host in _hosts.Values) host.RefreshTheme();
-        _edgeLayer?.Refresh(this);
+        foreach (var host in _retainedHosts.Elements) host.RefreshTheme();
+        RefreshEdges(null);
         RaiseStateChanged();
     }
 
@@ -894,7 +924,7 @@ public partial class FlowView : ContentControl
             .ToArray();
 
         if (changes.Length > 0) ApplyNodeChanges(changes);
-        else _edgeLayer?.Refresh(this, measured.Select(m => m.Key).ToHashSet());
+        else RefreshEdges(measured.Select(m => m.Key).ToHashSet());
 
         TryFitOnInit();
         UpdateNodesInitialized();

@@ -296,6 +296,7 @@ public partial class FlowView
 
     internal bool CenterOn(string nodeId)
     {
+        FlushSources();
         if (!_nodeIndex.TryGetValue(nodeId, out var node) || node.Rect is not { } rect || ActualWidth <= 0) return false;
         var zoom = Viewport.Zoom;
         Viewport = new Viewport(ActualWidth / 2 - (rect.X + rect.Width / 2) * zoom,

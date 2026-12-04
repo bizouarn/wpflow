@@ -87,6 +87,7 @@ public partial class FlowView
         if (NodesSource is not { } source) return;
         var adapter = _nodeSource = new NodeSourceAdapter(source, NodeMapping ?? Wpflow.Wpf.NodeMapping.Default, () => Nodes,
             items => SetCurrentValue(NodesProperty, items), () => NodeFactory);
+        adapter.Defer = RunLater;
         // A change made by the application must not be undone by the cancellation of a gesture.
         adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
         ClearHistory();
@@ -99,8 +100,18 @@ public partial class FlowView
         if (EdgesSource is not { } source) return;
         var adapter = _edgeSource = new EdgeSourceAdapter(source, EdgeMapping ?? Wpflow.Wpf.EdgeMapping.Default, () => Edges,
             items => SetCurrentValue(EdgesProperty, items), () => EdgeFactory);
+        adapter.Defer = RunLater;
         adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
         ClearHistory();
+    }
+
+    private void RunLater(Action action) => Dispatcher.BeginInvoke(action);
+
+    /// <summary>Applies the ViewModel changes still waiting (a burst), before the view is read.</summary>
+    private void FlushSources()
+    {
+        _nodeSource?.Flush();
+        _edgeSource?.Flush();
     }
 
     /// <summary>Clears the view's history (after loading another document, for example).</summary>
@@ -142,20 +153,32 @@ public partial class FlowView
     /// </summary>
     public IList SelectedNodes
     {
-        get => (IList)GetValue(SelectedNodesProperty);
+        get
+        {
+            FlushSources();
+            return (IList)GetValue(SelectedNodesProperty);
+        }
         set => SetValue(SelectedNodesProperty, value);
     }
 
     public IList SelectedEdges
     {
-        get => (IList)GetValue(SelectedEdgesProperty);
+        get
+        {
+            FlushSources();
+            return (IList)GetValue(SelectedEdgesProperty);
+        }
         set => SetValue(SelectedEdgesProperty, value);
     }
 
     /// <summary>First selected node (<c>null</c> if none); writing it selects it alone.</summary>
     public object? SelectedNode
     {
-        get => GetValue(SelectedNodeProperty);
+        get
+        {
+            FlushSources();
+            return GetValue(SelectedNodeProperty);
+        }
         set => SetValue(SelectedNodeProperty, value);
     }
 

@@ -1,0 +1,81 @@
+@using Microsoft.AspNetCore.Components.Web
+@using Blazor.Diagrams
+@using Blazor.Diagrams.Components
+@using Blazor.Diagrams.Core.Models
+@using Blazor.Diagrams.Options
+@using Wpflow.Blazor
+@using Wpflow.Core
+@using DPoint = Blazor.Diagrams.Core.Geometry.Point
+@using Node = Wpflow.Core.Node
+@inject NavigationManager Navigation
+
+@* ?lib=wpflow|wpflow-virt|zbd|zbd-virt&n=500 : the graph is only built when #load is clicked. *@
+<button id="load" style="position:fixed;left:1px;bottom:1px;z-index:10" @onclick="Load">load</button>
+<div style="width:1600px;height:900px;position:relative">
+    @if (_diagram != null)
+    {
+        <CascadingValue Value="_diagram" IsFixed="true">
+            <DiagramCanvas />
+        </CascadingValue>
+    }
+    else if (_nodes != null)
+    {
+        <FlowView @bind-Nodes="_nodes" @bind-Edges="_edges" @bind-Viewport="_viewport" MinZoom="0.1" FitViewOnInit="false"
+                  OnlyRenderVisibleElements="@(_lib == "wpflow-virt")" />
+    }
+</div>
+
+@code {
+    private string _lib = "";
+    private int _count;
+    private BlazorDiagram? _diagram;
+    private IReadOnlyList<Node>? _nodes;
+    private IReadOnlyList<Edge> _edges = [];
+    private Viewport _viewport = new(0, 0, 0.5);
+
+    protected override void OnInitialized()
+    {
+        var query = new Uri(Navigation.Uri).Query.TrimStart('?').Split('&').Select(p => p.Split('=')).ToDictionary(p => p[0], p => p[1]);
+        _lib = query["lib"];
+        _count = int.Parse(query["n"]);
+    }
+
+    private (double X, double Y) At(int i)
+    {
+        var columns = (int)Math.Ceiling(Math.Sqrt(_count));
+        return (i % columns * 260, i / columns * 140);
+    }
+
+    private void Load()
+    {
+        if (_lib.StartsWith("wpflow"))
+        {
+            _edges = Enumerable.Range(1, _count - 1)
+                .Select(i => new Edge($"e{i}", $"n{i - 1}", $"n{i}", MarkerEnd: EdgeMarker.ArrowClosed)).ToList();
+            _nodes = Enumerable.Range(0, _count).Select(i =>
+            {
+                var (x, y) = At(i);
+                return new Node($"n{i}", new XYPosition(x, y), "default", $"Node {i}")
+                    { SourcePosition = Position.Right, TargetPosition = Position.Left };
+            }).ToList();
+            return;
+        }
+
+        var options = new BlazorDiagramOptions();
+        options.Zoom.Minimum = 0.1;
+        options.Virtualization.Enabled = _lib == "zbd-virt";
+        var diagram = new BlazorDiagram(options);
+        var ports = new List<(PortModel In, PortModel Out)>(_count);
+        for (var i = 0; i < _count; i++)
+        {
+            var (x, y) = At(i);
+            var node = diagram.Nodes.Add(new NodeModel(new DPoint(x, y)) { Title = $"Node {i}" });
+            ports.Add((node.AddPort(PortAlignment.Left), node.AddPort(PortAlignment.Right)));
+        }
+
+        for (var i = 1; i < _count; i++)
+            diagram.Links.Add(new LinkModel(ports[i - 1].Out, ports[i].In) { TargetMarker = LinkMarker.Arrow });
+        diagram.SetZoom(0.5);
+        _diagram = diagram;
+    }
+}

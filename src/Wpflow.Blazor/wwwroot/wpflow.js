@@ -17,6 +17,7 @@ export function attach(root, dotnet) {
         nodes: new Map(),      // id -> element
         pending: new Set(),    // ids to measure again
         soft: new Set(),       // among them, those whose only the content changed: sent if the measurement differs
+        concealed: new Set(),  // ids without a size at their last measurement (held out of the layout)
         sent: new Map(),       // id -> last measurement sent (text)
         mutations: new Map(),  // id -> observer of the node's content
         raf: 0,
@@ -352,6 +353,7 @@ function unobserve(s, id) {
     s.mutations.get(id)?.disconnect();
     s.mutations.delete(id);
     s.sent.delete(id);
+    s.concealed.delete(id);
 }
 
 /**
@@ -371,7 +373,9 @@ export function nextFrame() {
 /** Forces a new measurement (handles added or moved without a size change of the node). */
 export function remeasure(root, id) {
     const s = roots.get(root);
-    if (s) queue(s, id);
+    if (!s) return;
+    s.concealed.delete(id); // asked for: sent even if the node is only back in the layout
+    queue(s, id);
 }
 
 function queue(s, id, contentOnly = false) {
@@ -386,9 +390,14 @@ function queue(s, id, contentOnly = false) {
             const el = s.nodes.get(nid);
             if (el && el.isConnected) {
                 const m = measure(el, nid);
-                if (!m) continue;
+                if (!m) {
+                    s.concealed.add(nid);
+                    continue;
+                }
                 const text = JSON.stringify(m, (key, v) => typeof v === 'number' ? Math.round(v * 10) / 10 : v);
-                if (s.soft.has(nid) && s.sent.get(nid) === text) continue;
+                // Back in the layout as it was: nothing to tell, the view kept its measurement.
+                const back = s.concealed.delete(nid);
+                if ((back || s.soft.has(nid)) && s.sent.get(nid) === text) continue;
                 s.sent.set(nid, text);
                 batch.push(m);
             }

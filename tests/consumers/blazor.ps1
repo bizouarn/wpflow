@@ -36,7 +36,7 @@ $renderer
 
 function Edit-File([string]$path, [string]$old, [string]$new) {
     $text = Read-Utf8 $path
-    if (-not $text.Contains($old)) { throw "'$old' not found in $path: the dotnet new template has changed." }
+    if (-not $text.Contains($old)) { throw "'$old' not found in ${path}: the dotnet new template has changed." }
     Write-Utf8 $path ($text.Replace($old, $new))
 }
 
@@ -139,7 +139,7 @@ Test-Scenario 'blazor-wasm-publie-elague' {
     Write-Utf8 (Join-Path $app 'Pages\Graph.razor') (New-GraphPage '@page "/graph"' $true)
     Edit-File (Join-Path $app 'wwwroot\index.html') '</head>' "    $styleLink`n</head>"
     $out = Join-Path $dir 'publish'
-    Invoke-Dotnet publish $app -c Release -o $out -warnaserror -p:PublishTrimmed=true --nologo
+    Invoke-Dotnet publish $app -c Release -o $out -warnaserror '-p:PublishTrimmed=true' --nologo
     $port = Get-FreePort
     Invoke-BrowserCheck @('--url', "http://127.0.0.1:$port/graph", '--serve', (Join-Path $out 'wwwroot'))
 }

@@ -9,7 +9,8 @@ public partial class FlowView
     private const int NodeBlockSize = 50;
 
     /// <summary>What the drawing of a node depends on (see <c>FlowNodeHost</c>): equal slots draw the same.</summary>
-    private readonly record struct NodeSlot(Node Node, string Classes, string Style, string? Label, RenderFragment<Node>? Template)
+    private readonly record struct NodeSlot(Node Node, string Classes, string Style, string? Label, RenderFragment<Node>? Template,
+        bool Held = false)
     {
         public bool Equals(NodeSlot other) =>
             ReferenceEquals(Node, other.Node) && Classes == other.Classes && Style == other.Style && Label == other.Label
@@ -59,23 +60,28 @@ public partial class FlowView
         // are in the flags: the same node in the same place has nothing to compose again.
         var composed = !all && !_useAbs && NodeAriaLabelProvider == null;
         var position = 0;
+        var (nodes, indexes, holds) = ElementNodes();
         for (var b = 0; b < blockCount; b++)
         {
             var block = _nodeBlocks[b];
             var changed = all;
             var slot = 0;
-            while (position < _renderNodes.Count && _renderIndex[position] / NodeBlockSize == b)
+            while (position < nodes.Count && indexes[position] / NodeBlockSize == b)
             {
-                var n = _renderNodes[position++];
+                var held = holds != null && holds[position]; // not asked to the pool: a drag step would hash every id
+                var n = nodes[position++];
                 var template = TemplateFor(n);
                 var drawn = slot < block.Items.Count ? block.Items[slot] : (NodeSlot?)null; // what the slot showed
-                if (composed && drawn is { Node: var kept, Template: var keptTemplate } && ReferenceEquals(kept, n) && Equals(keptTemplate, template))
+                if (composed && drawn is { Node: var kept, Template: var keptTemplate, Held: var wasHeld } && ReferenceEquals(kept, n)
+                    && Equals(keptTemplate, template) && wasHeld == held)
                 {
                     slot++;
                     continue;
                 }
 
-                var next = new NodeSlot(n, NodeClasses(n), NodeStyle(n), NodeLabel(n), template);
+                var next = held
+                    ? new NodeSlot(n, NodeClasses(n) + " wf-held", NodeStyle(n) + "display:none;", NodeLabel(n), template, true)
+                    : new NodeSlot(n, NodeClasses(n), NodeStyle(n), NodeLabel(n), template);
                 if (drawn is not { } previous)
                 {
                     block.Items.Add(next);

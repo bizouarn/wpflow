@@ -110,7 +110,7 @@ public sealed class WheelZoomTests : FlowViewTestContext
 
         // A pan is not a zoom: what is far from the view goes.
         await cut.InvokeAsync(() => cut.Instance.SetViewport(cut.Instance.Viewport with { X = cut.Instance.Viewport.X - 300 }));
-        Assert.True(cut.FindAll(Css.Node).Count < everything);
+        Assert.True(cut.FindAll(Css.ShownNode).Count < everything);
         return;
 
         async Task Wheel(double deltaY, Func<bool> stop)

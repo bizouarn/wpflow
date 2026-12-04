@@ -107,6 +107,7 @@ public partial class FlowView
     /// </summary>
     public bool FitView(FitViewOptions? options)
     {
+        FlushSources();
         options ??= FitViewOptions;
         if (ViewFitting.Compute(_nodeIndex.Values, ActualWidth, ActualHeight, MinZoom, MaxZoom, FitViewPadding, options) is not { } viewport) return false;
         SetViewport(viewport, options?.Duration ?? TimeSpan.Zero);
@@ -121,12 +122,20 @@ public partial class FlowView
     #region Search and update
 
     /// <summary>Node by its id (<c>getNode</c>); <c>null</c> if it does not exist.</summary>
-    public Node? GetNode(string id) => RawNode(id) ?? GraphQueries.GetNode(id, Nodes);
+    public Node? GetNode(string id)
+    {
+        FlushSources();
+        return RawNode(id) ?? GraphQueries.GetNode(id, Nodes);
+    }
 
     public Edge? GetEdge(string id) => GraphQueries.GetEdge(id, Edges);
 
     /// <summary>Nodes in absolute coordinates with their measured size (<c>getInternalNode</c>), or <c>null</c>.</summary>
-    public Node? GetInternalNode(string id) => _nodeIndex.GetValueOrDefault(id);
+    public Node? GetInternalNode(string id)
+    {
+        FlushSources();
+        return _nodeIndex.GetValueOrDefault(id);
+    }
 
     public void AddNodes(IEnumerable<Node> nodes) =>
         ApplyNodeChanges(nodes.Select(NodeChange (n) => new NodeAddChange(n)).ToList());
@@ -149,6 +158,7 @@ public partial class FlowView
 
     public void UpdateNode(string id, Func<Node, Node> update)
     {
+        FlushSources();
         // The index only exists once the template is applied: before the first display, the list is read.
         if ((RawNode(id) ?? Nodes.FirstOrDefault(n => n.Id == id)) is { } node) ApplyNodeChanges([new NodeReplaceChange(id, update(node))]);
     }
@@ -213,17 +223,26 @@ public partial class FlowView
     public void UpdateEdgeData(string id, Func<object?, object?> update) => UpdateEdge(id, e => e with { Data = update(e.Data) });
 
     /// <summary>Nodes that touch <paramref name="node" /> (<c>getIntersectingNodes</c>), in absolute coordinates.</summary>
-    public IReadOnlyList<Node> GetIntersectingNodes(Node node, bool partially = true) =>
-        _nodeIndex.TryGetValue(node.Id, out var abs)
+    public IReadOnlyList<Node> GetIntersectingNodes(Node node, bool partially = true)
+    {
+        FlushSources();
+        return _nodeIndex.TryGetValue(node.Id, out var abs)
             ? GraphQueries.GetIntersectingNodes(abs, _nodeIndex.Values, partially)
             : [];
+    }
 
     /// <summary>Nodes that touch an area in flow coordinates.</summary>
-    public IReadOnlyList<Node> GetIntersectingNodes(Core.Rect area, bool partially = true) =>
-        GraphQueries.GetIntersectingNodes(area, _nodeIndex.Values, partially);
+    public IReadOnlyList<Node> GetIntersectingNodes(Core.Rect area, bool partially = true)
+    {
+        FlushSources();
+        return GraphQueries.GetIntersectingNodes(area, _nodeIndex.Values, partially);
+    }
 
-    public bool IsNodeIntersecting(Node node, Core.Rect area, bool partially = true) =>
-        GraphQueries.IsNodeIntersecting(_nodeIndex.GetValueOrDefault(node.Id) ?? node, area, partially);
+    public bool IsNodeIntersecting(Node node, Core.Rect area, bool partially = true)
+    {
+        FlushSources();
+        return GraphQueries.IsNodeIntersecting(_nodeIndex.GetValueOrDefault(node.Id) ?? node, area, partially);
+    }
 
     public IReadOnlyList<GraphQueries.NodeConnection> GetNodeConnections(string nodeId, HandleType? type = null,
         string? handleId = null) => GraphQueries.GetNodeConnections(nodeId, Edges, type, handleId);
@@ -231,6 +250,7 @@ public partial class FlowView
     /// <summary>Bounding rectangle of measured nodes, in absolute coordinates (<c>getNodesBounds</c>); all of them if <paramref name="nodeIds" /> is <c>null</c>.</summary>
     public Core.Rect? GetNodesBounds(IEnumerable<string>? nodeIds = null)
     {
+        FlushSources();
         var ids = nodeIds?.ToHashSet();
         return GraphUtils.GetNodesBounds(_nodeIndex.Values.Where(n => !n.Hidden && (ids == null || ids.Contains(n.Id))));
     }

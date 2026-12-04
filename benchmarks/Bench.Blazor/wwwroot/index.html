@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Bench</title>
+    <link rel="icon" href="data:," />
+    <base href="/" />
+    <style>body { margin: 0; font-family: "Segoe UI", sans-serif }</style>
+</head>
+<body>
+    <div id="app">loading</div>
+    <script>
+        // Only the stylesheets and scripts of the measured library are loaded.
+        const zbd = new URLSearchParams(location.search).get('lib').startsWith('zbd');
+        const sheets = zbd
+            ? ['_content/Z.Blazor.Diagrams/style.min.css', '_content/Z.Blazor.Diagrams/default.styles.min.css']
+            : ['_content/Wpflow.Blazor/wpflow.css'];
+        for (const href of sheets) document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href }));
+        if (zbd) document.write('<script src="_content/Z.Blazor.Diagrams/script.min.js"><\/script>');
+    </script>
+    <script src="_framework/blazor.webassembly.js"></script>
+</body>
+</html>
