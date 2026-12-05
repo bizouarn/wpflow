@@ -91,7 +91,7 @@ HTML controls (`input`, `button`, `select`…) and any element with the `nodrag`
 
 `PanOnDrag`, `PanOnDragButtons` (`[0, 1]`), `PanOnScroll`, `PanOnScrollSpeed`, `PanOnScrollMode`, `ZoomOnScroll`, `ZoomOnPinch`, `ZoomOnDoubleClick`, `PreventScrolling`, `NodesDraggable`, `NodesConnectable`, `ElementsSelectable`, `EdgesReconnectable`, `SelectNodesOnDrag`, `SelectionOnDrag`, `SelectionMode` (`Partial` / `Full`), `SelectionKey` (`Shift`), `MultiSelectionKey` (`Control`), `PanActivationKey` (`Space`), `ZoomActivationKey` (`Control`), `DeleteKeys`, `DeleteKeyEnabled`, `NodeDragThreshold`, `ConnectionDragThreshold`, `PaneDragThreshold`, `AutoPanOnNodeDrag`, `AutoPanOnConnect`, `AutoPanOnSelection`, `AutoPanOnNodeFocus`, `AutoPanSpeed`, `EdgeHitWidth`, `ElevateNodesOnSelect`, `ElevateEdgesOnSelect`, `ZIndexMode`.
 
-Keyboard: Delete / Backspace deletes, Ctrl+A selects everything, Ctrl+C / X / V clipboard (copies offset by 20 px), Ctrl+Z / Ctrl+Y history, arrow keys move the selection (Shift: ×4, `SnapGrid` otherwise 5 px), Escape clears the selection or cancels a click-based connection, Enter / Space selects the node that has focus, Space + drag scrolls the view. Touch: two-finger pinch.
+Keyboard: Delete / Backspace deletes, Ctrl+A selects everything, Ctrl+C / X / V clipboard (copies offset by 20 px), Ctrl+Z / Ctrl+Y history, arrow keys move the selection (Shift: ×4, `SnapGrid` otherwise 5 px), Escape clears the selection or cancels a click-based connection, Enter / Space selects the node that has focus, Space + drag scrolls the view. Touch: two-finger pinch. While the fingers move, the script moves the graph by itself: `ViewportChanged` and `OnMove` are raised when they pause or lift.
 
 ### Connections
 

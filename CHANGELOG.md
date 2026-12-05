@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Performance and fix (Blazor pinch on touch screens)
+
+- Blazor: a two-finger pinch no longer asks anything of .NET while the fingers move. It used to move the view at each `pointermove`, one per finger: two renders per frame (and two round trips in Blazor Server), and every other position computed from a finger that had moved and one that had not. The script now moves the layer and the background once per frame. On a graph of 1,000 nodes (WebAssembly, processor slowed four times, one machine), a pinch frame went from about 120 ms to about 60 ms.
+- Blazor: a pinch is measured from where it started (as in React Flow): the point between the fingers stays between them, and past `MinZoom` or `MaxZoom` the fingers must come back to the limit before the zoom follows them again, so that still fingers no longer make it oscillate.
+- **Behaviour change**: during a pinch, `ViewportChanged` and `OnMove` are raised when the fingers pause (0.2 s) or lift, no longer at each movement; the minimap, the controls and, with `OnlyRenderVisibleElements`, the new elements follow at that moment, as does the selection toolbar.
+- Blazor: new `JSInvokable` method `FlowView.OnPinchView`, called by the script. `OnPinch` remains but the script no longer calls it.
+
 ### Added
 
 - WPF and Blazor: `RetentionLimit` sets how many elements are held, hidden, once they are far from the view with `OnlyRenderVisibleElements` (by default 1,000 nodes and 1,000 edges in WPF, 500 nodes in Blazor). `0` holds none.

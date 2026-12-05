@@ -1,5 +1,6 @@
 // JS bridge of Wpflow.Blazor: measurement of the nodes and the handles, wheel, pointer tracking during a gesture,
-// touch pinch, browser keys to neutralize, image export. Everything else (state, gestures, rendering) is in C#.
+// touch pinch, browser keys to neutralize, image export. Everything else (state, gestures, rendering) is in C#, except
+// the pinch while the fingers move (see "Pinch" below).
 
 const roots = new WeakMap();
 
@@ -10,6 +11,8 @@ const OVERLAY = '.wf-panel,.wf-toolbar,.wf-selection-toolbar';
 const TEXT_INPUT ='input,textarea,select,[contenteditable="true"]';
 // Movement (px) beyond which the pointer is captured; below it, it is a click or a double-click.
 const CAPTURE_DISTANCE = 4;
+// Time (ms) without a movement of a pinch after which the view is told where it is.
+const PINCH_PAUSE = 200;
 
 export function attach(root, dotnet) {
     const s = {
@@ -27,8 +30,16 @@ export function attach(root, dotnet) {
         moveRaf: 0,
         lastMove: null,
         pointers: new Map(),   // pressed pointers (pinch)
-        pinch: null,
-        options: { preventScrolling: true, pinch: true, zoomOnScroll: true, panOnScroll: false }
+        pinch: null,           // two fingers are down: where they started
+        pinchRaf: 0,
+        pinchPause: 0,
+        shown: null,           // viewport displayed by a pinch, while the view has not drawn it itself
+        drawn: null,           // viewport the background was drawn at by the view, while "shown" is set
+        committed: null,       // last viewport sent to the view
+        options: {
+            preventScrolling: true, pinch: true, zoomOnScroll: true, panOnScroll: false,
+            minZoom: 0.5, maxZoom: 2, translateExtent: null
+        }
     };
     roots.set(root, s);
     // A single signal removes all the listeners at once (detach).
@@ -124,6 +135,8 @@ export function attach(root, dotnet) {
                 try { root.releasePointerCapture(id); } catch { /* already released */ }
                 dotnet.invokeMethodAsync('OnPointerUp', e.clientX, e.clientY, false, true);
             }
+            movePinch(s); // a third finger: what the first two did is shown before starting again
+            sendRect(false);
             startPinch(s);
             return;
         }
@@ -162,7 +175,7 @@ export function attach(root, dotnet) {
     const onMove = (e) => {
         const p = s.pointers.get(e.pointerId);
         if (p) { p.x = e.clientX; p.y = e.clientY; }
-        if (s.pinch) { movePinch(s); return; }
+        if (s.pinch) { if (p) queuePinch(s); return; }
         if (e.pointerId !== s.pointerId) return;
         // The button is no longer pressed without any release having arrived (dialog box, other application):
         // the gesture is abandoned, otherwise it would follow the mouse until the next click.
@@ -190,8 +203,8 @@ export function attach(root, dotnet) {
         if (m) dotnet.invokeMethodAsync('OnPointerMove', m.clientX, m.clientY, m.shiftKey, m.ctrlKey || m.metaKey);
     };
     const onUp = (e) => {
-        s.pointers.delete(e.pointerId);
-        if (s.pinch && s.pointers.size < 2) s.pinch = null;
+        if (s.pinch && s.pointers.has(e.pointerId)) liftFromPinch(s, e.pointerId);
+        else s.pointers.delete(e.pointerId);
         if (e.pointerId !== s.pointerId) return;
         finish(e, e.type === 'pointercancel');
     };
@@ -267,6 +280,8 @@ export function detach(root) {
     s.listeners.abort();
     clearInterval(s.release?.timer);
     if (s.raf) cancelAnimationFrame(s.raf);
+    if (s.pinchRaf) cancelAnimationFrame(s.pinchRaf);
+    clearTimeout(s.pinchPause);
     roots.delete(root);
 }
 
@@ -288,17 +303,115 @@ function pinchState(s) {
     return { dist: Math.hypot(a.x - b.x, a.y - b.y), cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
 }
 
+// ---------- Pinch ----------
+// While two fingers move, the view is moved here and .NET is not involved: a render of the view at each movement, plus
+// the round trip of Blazor Server, left a large graph with a few frames per second. The layer and the background are
+// transformed once per frame; the view is told the resulting viewport when the fingers pause or lift.
+
 function startPinch(s) {
-    if (s.pointers.size >= 2) s.pinch = pinchState(s);
+    s.pinch = { start: pinchState(s), view: null }; // "view": the viewport the pinch starts from, read at its first movement
 }
 
+// The browser raises one "pointermove" per finger, both before the next frame: reading them there never mixes a finger
+// that has moved with one that has not.
+function queuePinch(s) {
+    if (s.pinchRaf) return;
+    s.pinchRaf = requestAnimationFrame(() => {
+        s.pinchRaf = 0;
+        movePinch(s);
+    });
+}
+
+// Measured from where the pinch started, as d3-zoom does: the flow point that was between the fingers stays between
+// them, and past a zoom limit the fingers must come back to it before the zoom follows them again.
 function movePinch(s) {
-    if (s.pointers.size < 2) return;
-    const cur = pinchState(s);
-    const prev = s.pinch;
-    s.pinch = cur;
-    if (!prev || prev.dist === 0) return;
-    s.dotnet.invokeMethodAsync('OnPinch', cur.cx, cur.cy, cur.dist / prev.dist, cur.cx - prev.cx, cur.cy - prev.cy);
+    if (s.pinchRaf) { cancelAnimationFrame(s.pinchRaf); s.pinchRaf = 0; }
+    const pinch = s.pinch;
+    if (!pinch || !s.rect) return;
+    const from = pinch.start, to = pinchState(s);
+    if (!pinch.view && from.dist === to.dist && from.cx === to.cx && from.cy === to.cy) return;
+    if (from.dist === 0) { pinch.start = to; return; }
+    const base = pinch.view ??= s.shown ?? displayedView(s);
+    if (!base) return;
+    const zoom = Math.max(s.options.minZoom, Math.min(s.options.maxZoom, base.zoom * to.dist / from.dist));
+    const k = zoom / base.zoom;
+    const [fx, fy] = inView(s, from), [tx, ty] = inView(s, to);
+    showView(s, clampToExtent(s, { x: tx - (fx - base.x) * k, y: ty - (fy - base.y) * k, zoom }));
+}
+
+function liftFromPinch(s, pointerId) {
+    movePinch(s); // the movement still waiting for a frame, with both fingers
+    s.pointers.delete(pointerId);
+    if (s.pointers.size >= 2) {
+        startPinch(s); // other fingers remain: the pinch goes on from their positions
+        return;
+    }
+    s.pinch = null;
+    commitPinch(s);
+}
+
+/** The middle of the fingers in layout pixels of the view, as `Rel` in C#. */
+function inView(s, fingers) {
+    return [(fingers.cx - s.rect[0]) / s.scale[0], (fingers.cy - s.rect[1]) / s.scale[1]];
+}
+
+const layerOf = (s) => s.root.querySelector(':scope > .wf-viewport');
+
+function displayedView(s) {
+    const m = /translate\(\s*([-\d.e+]+)px(?:,\s*([-\d.e+]+)px)?\s*\)\s*scale\(\s*([-\d.e+]+)/.exec(layerOf(s)?.style.transform ?? '');
+    return m ? { x: Number(m[1]), y: Number(m[2] ?? 0), zoom: Number(m[3]) } : null;
+}
+
+/** `ViewportMath.ClampToExtent` (`translateExtent`): the view does not show beyond the extent, or is centered on it. */
+function clampToExtent(s, view) {
+    const extent = s.options.translateExtent;
+    if (!extent) return view;
+    const [x, y, width, height] = extent, k = view.zoom;
+    const shift = (d0, d1) => d1 > d0 ? (d0 + d1) / 2 : Math.min(0, d0) || Math.max(0, d1);
+    return {
+        x: view.x + k * shift(-view.x / k - x, (s.rect[2] - view.x) / k - x - width),
+        y: view.y + k * shift(-view.y / k - y, (s.rect[3] - view.y) / k - y - height),
+        zoom: k
+    };
+}
+
+function showView(s, view) {
+    const shown = s.shown ?? displayedView(s);
+    if (shown && shown.x === view.x && shown.y === view.y && shown.zoom === view.zoom) return;
+    s.drawn ??= shown;
+    s.shown = view;
+    paint(s);
+    clearTimeout(s.pinchPause);
+    s.pinchPause = setTimeout(() => commitPinch(s), PINCH_PAUSE);
+}
+
+function paint(s) {
+    const v = s.shown, d = s.drawn ?? v;
+    layerOf(s).style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.zoom})`;
+    // The background was drawn for another viewport: its pattern is moved as the layer is from that one.
+    const k = v.zoom / d.zoom;
+    for (const pattern of s.root.querySelectorAll(':scope > .wf-background > pattern'))
+        pattern.setAttribute('patternTransform', `matrix(${k} 0 0 ${k} ${v.x - d.x * k} ${v.y - d.y * k})`);
+}
+
+function commitPinch(s) {
+    clearTimeout(s.pinchPause);
+    const view = s.shown;
+    if (!view || s.committed === view) return;
+    s.committed = view;
+    // A rejection (connection cut) leaves the graph as displayed: the next pinch starts from there.
+    s.dotnet.invokeMethodAsync('OnPinchView', view.x, view.y, view.zoom).then(() => drawnByView(s, view), () => { s.committed = null; });
+}
+
+/** The view has rendered the viewport it was told. */
+function drawnByView(s, view) {
+    if (s.shown === view) { // it takes the display back
+        s.shown = s.drawn = null;
+        for (const pattern of s.root.querySelectorAll(':scope > .wf-background > pattern')) pattern.removeAttribute('patternTransform');
+    } else if (s.shown) { // the fingers moved on meanwhile, and the render put the older viewport back
+        s.drawn = view;
+        paint(s);
+    }
 }
 
 export function observeNode(root, id) {

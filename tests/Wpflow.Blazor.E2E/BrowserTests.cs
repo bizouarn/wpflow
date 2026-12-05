@@ -270,6 +270,83 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
             await cdp.SendAsync("Input.dispatchTouchEvent", new Dictionary<string, object> { ["type"] = type, ["touchPoints"] = points });
     }
 
+    // The browser raises one "pointermove" per finger, both before the next frame. They are dispatched here from one script,
+    // as a phone does: the DevTools touch events above send the fingers one at a time.
+    private const string Fingers = """
+        async () => {
+            const root = document.querySelector('.wf-flow'), layer = root.querySelector('.wf-viewport');
+            const pattern = root.querySelector('.wf-background > pattern'), map = document.querySelector('.wf-minimap svg');
+            const r = root.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+            const read = () => {
+                const m = /translate\(\s*(-?[\d.]+)px(?:,\s*(-?[\d.]+)px)?\) scale\((-?[\d.]+)\)/.exec(layer.style.transform);
+                return { x: +m[1], y: +(m[2] ?? 0), zoom: +m[3] };
+            };
+            const frame = () => new Promise(done => requestAnimationFrame(() => setTimeout(done)));
+            const wait = ms => new Promise(done => setTimeout(done, ms));
+            const finger = (type, id, spread) => root.dispatchEvent(new PointerEvent(type, {
+                pointerId: id, pointerType: 'touch', isPrimary: id === 101, bubbles: true, cancelable: true,
+                button: type === 'pointermove' ? -1 : 0, buttons: type === 'pointerup' ? 0 : 1,
+                clientX: cx + (id === 101 ? -spread : spread), clientY: cy + (id === 101 ? -spread : spread) / 2
+            }));
+            const both = async (type, spread) => { finger(type, 101, spread); finger(type, 102, spread); await frame(); await frame(); };
+
+            await both('pointerdown', 200);
+            await wait(100);
+            const start = read(), mapBefore = map.getAttribute('viewBox') + map.querySelector('path').getAttribute('d');
+            const mapNow = () => map.getAttribute('viewBox') + map.querySelector('path').getAttribute('d');
+            // How far the flow point that was under the middle of the fingers got from it.
+            const fx = (r.width / 2 - start.x) / start.zoom, fy = (r.height / 2 - start.y) / start.zoom;
+            const off = v => Math.max(Math.abs(v.x + fx * v.zoom - r.width / 2), Math.abs(v.y + fy * v.zoom - r.height / 2));
+            let worst = 0;
+            for (let spread = 190; spread >= 140; spread -= 10) { await both('pointermove', spread); worst = Math.max(worst, off(read())); }
+            const moving = {
+                zoom: read().zoom / start.zoom, viewSilent: mapNow() === mapBefore,
+                background: pattern.hasAttribute('patternTransform')
+            };
+            await wait(600); // the fingers pause: the view is told, and draws the minimap and the background again
+            const paused = {
+                told: mapNow() !== mapBefore,
+                background: pattern.hasAttribute('patternTransform'), off: off(read())
+            };
+            for (let spread = 130; spread >= 30; spread -= 10) await both('pointermove', spread); // past MinZoom
+            const held = [];
+            for (let i = 0; i < 8; i++) { await both('pointermove', i % 2 ? 30 : 31); held.push(read().zoom); }
+            await both('pointerup', 30);
+            await wait(600);
+            const end = read();
+            return [worst, moving.zoom, +moving.viewSilent, +moving.background,
+                +paused.told, +!paused.background, paused.off,
+                Math.max(...held) - Math.min(...held), end.zoom, off(end), +!pattern.hasAttribute('patternTransform'),
+                Number(pattern.getAttribute('width')) / end.zoom];
+        }
+        """;
+
+    [Fact]
+    public async Task A_pinch_is_followed_by_the_script_and_told_to_the_view_when_it_pauses_or_ends()
+    {
+        var page = await App.OpenAsync(touch: true);
+        var errors = page.CollectErrors();
+
+        var r = await page.EvaluateAsync<double[]>(Fingers);
+
+        Assert.InRange(r[0], 0, 0.5); // pixels: the point between the fingers stays there
+        Assert.InRange(r[1], 0.69, 0.71); // 140 / 200 of the starting distance
+        Assert.Equal([1d, 1d], r[2..4]); // while moving: nothing asked of the view, the background moved by the script
+        Assert.Equal([1d, 1d], r[4..6]); // paused: the view has drawn it, and the background itself
+        Assert.InRange(r[6], 0, 0.5);
+        Assert.InRange(r[7], 0, 0.0005); // against MinZoom, still fingers leave the zoom alone
+        Assert.Equal(0.5, r[8], 3);
+        Assert.InRange(r[9], 0, 1);
+        Assert.Equal(1, r[10]);
+        Assert.InRange(r[11], 19.9, 20.1); // the background is drawn for the final zoom
+
+        // The view works from where the pinch left it.
+        var end = await page.ViewportAsync();
+        await page.GetByLabel("Zoom in").ClickAsync();
+        await page.UntilAsync(async () => (await page.ViewportAsync()).Zoom > end.Zoom, "zoom in after the pinch");
+        Assert.Empty(errors);
+    }
+
     [Fact]
     public async Task The_dark_theme_and_the_controls_work()
     {

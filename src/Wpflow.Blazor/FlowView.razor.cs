@@ -43,7 +43,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private bool _keepsNextRender;// the next render only changes the viewport (pan, zoom): the layer of the nodes is kept
     private string? _announce;
     private readonly SelectionTracker _selectionTracker = new(); // initially nothing is selected: nothing to announce
-    private (bool, bool, bool, bool, bool, bool)? _jsOptions;
+    private (bool, bool, bool, bool, bool, bool, double, double, Rect?)? _jsOptions;
     private readonly HashSet<string> _reportedErrors = new();
 
     [Inject] private IJSRuntime Js { get; set; } = null!;
@@ -268,7 +268,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
         if (!_attached || _module == null) return;
 
-        var options = (PreventScrolling, ZoomOnPinch, ZoomOnScroll, PanOnScroll, DisableKeyboardA11y, OnPaneScroll.HasDelegate);
+        var options = (PreventScrolling, ZoomOnPinch, ZoomOnScroll, PanOnScroll, DisableKeyboardA11y, OnPaneScroll.HasDelegate,
+            MinZoom, MaxZoom, TranslateExtent);
         if (options != _jsOptions)
         {
             _jsOptions = options;
@@ -276,7 +277,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 new
                 {
                     preventScrolling = PreventScrolling, pinch = ZoomOnPinch, zoomOnScroll = ZoomOnScroll, panOnScroll = PanOnScroll,
-                    paneScroll = OnPaneScroll.HasDelegate
+                    paneScroll = OnPaneScroll.HasDelegate, minZoom = MinZoom, maxZoom = MaxZoom,
+                    translateExtent = TranslateExtent is { } e ? new[] { e.X, e.Y, e.Width, e.Height } : null
                 });
         }
 
@@ -464,6 +466,18 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         }, TaskScheduler.Default);
     }
 
+    /// <summary>
+    ///     A two-finger pinch paused or ended. The JS bridge moves the view by itself while the fingers move (limits of
+    ///     <see cref="MinZoom" />, <see cref="MaxZoom" /> and <see cref="TranslateExtent" /> included) and only then says
+    ///     where it is: <see cref="ViewportChanged" /> and <see cref="OnMove" /> are raised here, not at each movement.
+    /// </summary>
+    [JSInvokable]
+    public Task OnPinchView(double x, double y, double zoom) => InvokeAsync(async () =>
+    {
+        if (ZoomOnPinch) await SetViewport(new Viewport(x, y, zoom));
+    });
+
+    /// <summary>One step of a pinch. The JS bridge no longer calls it (see <see cref="OnPinchView" />).</summary>
     [JSInvokable]
     public Task OnPinch(double clientX, double clientY, double factor, double dx, double dy) => InvokeAsync(async () =>
     {
