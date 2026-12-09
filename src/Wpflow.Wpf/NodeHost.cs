@@ -96,12 +96,19 @@ public sealed class NodeHost : ContentControl
         var typeChanged = Node?.Type != node.Type;
         Node = node;
         AbsolutePosition = absolute;
-        Canvas.SetLeft(this, absolute.X);
-        Canvas.SetTop(this, absolute.Y);
+        // Each property is written only when its value changes: a write boxes the value and walks the property system,
+        // and every node that a drag step moves comes through here.
+        if (!Canvas.GetLeft(this).Equals(absolute.X) || !Canvas.GetTop(this).Equals(absolute.Y))
+        {
+            Canvas.SetLeft(this, absolute.X);
+            Canvas.SetTop(this, absolute.Y);
+            (Parent as NodeCanvas)?.ChildMoved(this); // only this node is placed again
+        }
         // A parent is below its children; a selected node comes in front (except groups, which would hide their children).
         Elevated = elevated;
-        Panel.SetZIndex(this, NodeZOrder.Compute(node, depth, _flow.ZIndexMode, _flow.ElevateNodesOnSelect, elevated));
-        IsSelected = node.Selected;
+        var z = NodeZOrder.Compute(node, depth, _flow.ZIndexMode, _flow.ElevateNodesOnSelect, elevated);
+        if (Panel.GetZIndex(this) != z) Panel.SetZIndex(this, z);
+        if (IsSelected != node.Selected) IsSelected = node.Selected;
         if (_rotation != node.Rotation)
         {
             _rotation = node.Rotation;
@@ -118,13 +125,16 @@ public sealed class NodeHost : ContentControl
         }
 
         // Explicit size (resizing): null => natural size of the content.
-        Width = node.FixedWidth ?? double.NaN;
-        Height = node.FixedHeight ?? double.NaN;
+        var width = node.FixedWidth ?? double.NaN;
+        var height = node.FixedHeight ?? double.NaN;
+        if (!Width.Equals(width)) Width = width; // Equals and not !=: NaN equals NaN
+        if (!Height.Equals(height)) Height = height;
 
         if (typeChanged || _contentKind == null) BuildContent(node);
         else if (_contentKind == "template") Content = node; // updates the DataContext
         else UpdateDefaultVisual(node);
-        ShowOutline = _contentKind == "template";
+        var outline = _contentKind == "template";
+        if (ShowOutline != outline) ShowOutline = outline;
     }
 
     /// <summary>Reapplies the theme colors (when <see cref="ColorMode" /> changes).</summary>
@@ -218,15 +228,15 @@ public sealed class NodeHost : ContentControl
         if (_defaultTarget != null) _defaultTarget.Position = node.TargetPosition ?? Position.Top;
         if (_defaultSource != null) _defaultSource.Position = node.SourcePosition ?? Position.Bottom;
         var group = node.Type == "group";
-        _defaultBorder.Background = group
-            ? _flow.ThemeBrush("Flow.GroupBackground")
-            : _flow.ThemeBrush("Flow.NodeBackground");
-        _defaultBorder.BorderBrush = node.Selected
-            ? _flow.ThemeBrush("Flow.NodeBorderSelected")
-            : _flow.ThemeBrush("Flow.NodeBorder");
+        // Brushes are assigned only when they change: not at each step of a drag.
+        var background = _flow.ThemeBrush(group ? "Flow.GroupBackground" : "Flow.NodeBackground");
+        if (!ReferenceEquals(_defaultBorder.Background, background)) _defaultBorder.Background = background;
+        var border = _flow.ThemeBrush(node.Selected ? "Flow.NodeBorderSelected" : "Flow.NodeBorder");
+        if (!ReferenceEquals(_defaultBorder.BorderBrush, border)) _defaultBorder.BorderBrush = border;
         if (_defaultText == null) return;
         if (!ReferenceEquals(_shownData, node.Data)) _defaultText.Text = TextOf(node); // not at each step of a drag
-        _defaultText.Foreground = _flow.ThemeBrush("Flow.NodeText");
+        var text = _flow.ThemeBrush("Flow.NodeText");
+        if (!ReferenceEquals(_defaultText.Foreground, text)) _defaultText.Foreground = text;
     }
 
     internal void RequestSelect(bool additive)

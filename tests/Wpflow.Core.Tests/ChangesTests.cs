@@ -109,6 +109,55 @@ public class BatchedChangesTests
     }
 
     [Fact]
+    public void Large_update_batch_matches_one_change_at_a_time()
+    {
+        // Duplicate ids in the list (the first wins), repeated and unknown targets, a replacement under the same id.
+        var nodes = Many(40);
+        nodes.Insert(20, new Node("n5", new XYPosition(-1, -1)));
+        var changes = new List<NodeChange>();
+        for (var i = 0; i < 12; i++) changes.Add(new NodePositionChange($"n{i * 3}", new XYPosition(i, 100 + i)));
+        changes.Add(new NodeSelectChange("n5", true));
+        changes.Add(new NodePositionChange("n3", new XYPosition(7, 7)));
+        changes.Add(new NodeDimensionsChange("missing", 1, 1));
+        changes.Add(new NodeReplaceChange("n9", new Node("n9", new XYPosition(99, 99), Selected: true)));
+        changes.Add(new NodeInteractionChange("n9", Dragging: true));
+
+        var expected = changes.Aggregate((IReadOnlyList<Node>)nodes, (list, change) => Changes.Apply([change], list));
+        Assert.Equal(expected, Changes.Apply(changes, nodes));
+        Assert.Equal(new XYPosition(-1, -1), Changes.Apply(changes, nodes)[20].Position); // the duplicate is untouched
+    }
+
+    [Fact]
+    public void Large_batch_that_adds_removes_or_renames_still_finds_every_target()
+    {
+        var nodes = Many(30);
+        var changes = new List<NodeChange>();
+        for (var i = 0; i < 8; i++) changes.Add(new NodeSelectChange($"n{i}", true));
+        changes.Add(new NodeRemoveChange("n2"));
+        changes.Add(new NodeAddChange(new Node("x", XYPosition.Zero)));
+        changes.Add(new NodeReplaceChange("n4", new Node("renamed", XYPosition.Zero)));
+        changes.Add(new NodeSelectChange("renamed", true));
+        changes.Add(new NodePositionChange("x", new XYPosition(3, 4)));
+        changes.Add(new NodePositionChange("n29", new XYPosition(5, 6)));
+
+        var expected = changes.Aggregate((IReadOnlyList<Node>)nodes, (list, change) => Changes.Apply([change], list));
+        Assert.Equal(expected, Changes.Apply(changes, nodes));
+    }
+
+    [Fact]
+    public void Large_edge_update_batch_matches_one_change_at_a_time()
+    {
+        var edges = Enumerable.Range(0, 20).Select(i => new Edge($"e{i}", "a", "b")).ToList();
+        var changes = new List<EdgeChange>();
+        for (var i = 0; i < 10; i++) changes.Add(new EdgeSelectChange($"e{i * 2}", true));
+        changes.Add(new EdgeReplaceChange("e1", new Edge("e1", "b", "a")));
+        changes.Add(new EdgeSelectChange("e0", false));
+
+        var expected = changes.Aggregate((IReadOnlyList<Edge>)edges, (list, change) => Changes.Apply([change], list));
+        Assert.Equal(expected, Changes.Apply(changes, edges));
+    }
+
+    [Fact]
     public void Empty_changes_return_the_same_list_instance()
     {
         var nodes = Many(3);

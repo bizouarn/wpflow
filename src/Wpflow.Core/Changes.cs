@@ -44,7 +44,8 @@ public static class Changes
         var list = changes as IReadOnlyList<NodeChange> ?? changes.ToList();
         if (list.Count == 0) return nodes;
 
-        var items = new IdList<Node>(nodes, n => n.Id, list.Count >= IndexThreshold);
+        var items = new IdList<Node>(nodes, NodeId, list.Count >= IndexThreshold);
+        if (list.Count >= IndexThreshold && UpdatedIds(list) is { } targets) items.IndexOnly(targets);
         foreach (var change in list)
         {
             switch (change)
@@ -89,7 +90,8 @@ public static class Changes
         var list = changes as IReadOnlyList<EdgeChange> ?? changes.ToList();
         if (list.Count == 0) return edges;
 
-        var items = new IdList<Edge>(edges, e => e.Id, list.Count >= IndexThreshold);
+        var items = new IdList<Edge>(edges, EdgeId, list.Count >= IndexThreshold);
+        if (list.Count >= IndexThreshold && UpdatedIds(list) is { } targets) items.IndexOnly(targets);
         foreach (var change in list)
         {
             switch (change)
@@ -110,6 +112,54 @@ public static class Changes
         }
 
         return items.Items;
+    }
+
+    private static readonly Func<Node, string> NodeId = n => n.Id;
+    private static readonly Func<Edge, string> EdgeId = e => e.Id;
+
+    /// <summary>
+    ///     The ids that a batch updates, when it only updates nodes in place (no addition, no removal, no replacement under
+    ///     another id): then no position moves while the batch is applied, and an index of these ids alone is enough.
+    ///     <c>null</c> otherwise.
+    /// </summary>
+    private static Dictionary<string, int>? UpdatedIds(IReadOnlyList<NodeChange> list)
+    {
+        var ids = new Dictionary<string, int>(list.Count);
+        for (var i = 0; i < list.Count; i++)
+        {
+            var id = list[i] switch
+            {
+                NodePositionChange c => c.Id,
+                NodeDimensionsChange c => c.Id,
+                NodeResizeChange c => c.Id,
+                NodeInteractionChange c => c.Id,
+                NodeSelectChange c => c.Id,
+                NodeReplaceChange c when c.Item.Id == c.Id => c.Id,
+                _ => null
+            };
+            if (id == null) return null;
+            ids[id] = -1;
+        }
+
+        return ids;
+    }
+
+    private static Dictionary<string, int>? UpdatedIds(IReadOnlyList<EdgeChange> list)
+    {
+        var ids = new Dictionary<string, int>(list.Count);
+        for (var i = 0; i < list.Count; i++)
+        {
+            var id = list[i] switch
+            {
+                EdgeSelectChange c => c.Id,
+                EdgeReplaceChange c when c.Item.Id == c.Id => c.Id,
+                _ => null
+            };
+            if (id == null) return null;
+            ids[id] = -1;
+        }
+
+        return ids;
     }
 
     /// <summary>Mutable copy of a list, with lookup by id (linear, or indexed for large batches).</summary>
@@ -140,6 +190,26 @@ public static class Changes
             return _index.TryGetValue(id, out var found) ? found : -1;
         }
 
+        /// <summary>
+        ///     Indexes only <paramref name="ids" /> (values -1 on entry), in one pass that stops once they are all found: a step
+        ///     of a drag that moves 50 nodes of 2000 no longer builds an index of 2000 entries. Only for a batch that neither
+        ///     adds, removes nor renames (<see cref="UpdatedIds(IReadOnlyList{NodeChange})" />): every lookup is then one of
+        ///     these ids, and no position changes.
+        /// </summary>
+        public void IndexOnly(Dictionary<string, int> ids)
+        {
+            var missing = ids.Count;
+            for (var i = 0; i < Items.Count && missing > 0; i++)
+            {
+                var id = idOf(Items[i]);
+                if (!ids.TryGetValue(id, out var at) || at >= 0) continue; // the first element wins on a duplicate
+                ids[id] = i;
+                missing--;
+            }
+
+            _index = ids;
+        }
+
         public void Add(T item)
         {
             Items.Add(item);
@@ -148,7 +218,14 @@ public static class Changes
 
         public void Remove(string id)
         {
-            if (Items.RemoveAll(item => idOf(item) == id) > 0) _index = null; // positions have changed
+            // In place and not RemoveAll(lambda): the lambda would capture id, an allocation per removal.
+            var kept = 0;
+            for (var i = 0; i < Items.Count; i++)
+                if (idOf(Items[i]) != id)
+                    Items[kept++] = Items[i];
+            if (kept == Items.Count) return;
+            Items.RemoveRange(kept, Items.Count - kept);
+            _index = null; // positions have changed
         }
 
         /// <summary>

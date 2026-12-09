@@ -448,9 +448,20 @@ public partial class FlowView
         ErrorOccurred(this, new FlowErrorEventArgs(code, message));
     }
 
-    private void UpdateNodesInitialized() =>
-        SetNodesInitialized(Nodes.Count > 0 && _nodeIndex.Values.All(n => n.Hidden || n.Rect != null)
-                            && (!_virtualized || _hosts.Count > 0));
+    // Runs at every change of the nodes: a loop on the struct enumerator, not LINQ (boxed enumerator, delegate calls).
+    private void UpdateNodesInitialized()
+    {
+        var all = Nodes.Count > 0 && (!_virtualized || _hosts.Count > 0);
+        if (all)
+            foreach (var n in _nodeIndex.Values)
+                if (!n.Hidden && (n.Width == null || n.Height == null))
+                {
+                    all = false;
+                    break;
+                }
+
+        SetNodesInitialized(all);
+    }
 
     #endregion
 }

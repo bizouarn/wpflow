@@ -94,18 +94,40 @@ internal sealed class SelectionTracker
     public bool Update(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges)
     {
         // Both are always updated.
-        var changed = Store(_nodes, nodes, static n => n.Selected, static n => n.Id);
-        return Store(_edges, edges, static e => e.Selected, static e => e.Id) || changed;
+        var changed = Store<Node, NodePick>(_nodes, nodes);
+        return Store<Edge, EdgePick>(_edges, edges) || changed;
     }
 
-    private static bool Store<T>(IList<string> kept, IReadOnlyList<T> items, Func<T, bool> selected, Func<T, string> idOf)
+    // Accessors as structs and not delegates: the loop is compiled for each of them, with the reads inlined (it walks every
+    // node at every step of a drag).
+    private interface IPick<in T>
     {
+        bool Selected(T item);
+        string Id(T item);
+    }
+
+    private readonly struct NodePick : IPick<Node>
+    {
+        public bool Selected(Node item) => item.Selected;
+        public string Id(Node item) => item.Id;
+    }
+
+    private readonly struct EdgePick : IPick<Edge>
+    {
+        public bool Selected(Edge item) => item.Selected;
+        public string Id(Edge item) => item.Id;
+    }
+
+    private static bool Store<T, TPick>(List<string> kept, IReadOnlyList<T> items) where TPick : struct, IPick<T>
+    {
+        var pick = default(TPick);
         var count = 0;
         var same = true;
         for (var i = 0; i < items.Count; i++)
         {
-            if (!selected(items[i])) continue;
-            same = count < kept.Count && kept[count] == idOf(items[i]);
+            var item = items[i];
+            if (!pick.Selected(item)) continue;
+            same = count < kept.Count && kept[count] == pick.Id(item);
             if (!same) break;
             count++;
         }
@@ -113,8 +135,8 @@ internal sealed class SelectionTracker
         if (same && count == kept.Count) return false;
         kept.Clear();
         for (var i = 0; i < items.Count; i++)
-            if (selected(items[i]))
-                kept.Add(idOf(items[i]));
+            if (pick.Selected(items[i]))
+                kept.Add(pick.Id(items[i]));
         return true;
     }
 }

@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Performance (WPF, loading and dragging large graphs)
+
+Measured on a graph of 2,000 default nodes and 1,999 edges, without virtualization (one machine, UI thread):
+
+- WPF: the brushes of the built-in themes (`Themes/Light.xaml`, `Themes/Dark.xaml`) and their fallbacks are frozen. A brush that is not frozen keeps the list of every element that uses it, copied to grow at each new user: loading 2,000 nodes allocated about 190 MB, now about 68 MB, and took about half as long. **Behaviour change**: changing such a brush in place (`((SolidColorBrush)flow.FindResource("Flow.Edge")).Color = …`) now throws; redefine the key in `FlowView.Resources` instead, as documented.
+- WPF: when `Nodes` is replaced by a list with the same ids in the same order (a drag step, a selection, measured sizes), only the nodes that are new objects are looked at, and only the edges of those nodes are redrawn, found by node instead of by walking every edge. Without a tree (`ParentId`), an origin or `OnlyRenderVisibleElements`; otherwise the whole graph is walked, as before.
+- WPF: the node canvas (`PART_Nodes`, now an internal `Canvas`) places again only the nodes that moved, instead of all of them at each step. A custom template that keeps a plain `Canvas` works as before.
+- WPF: a node or an edge only writes the properties that change (position, size, z-order, selection, brushes).
+- Together, the time spent by the library in a step that drags one node went from about 2 ms to about 0.8 ms, and a selection from about 2 ms to about 0.5 ms; dragging 50 nodes allocates 160 KB per step instead of 230 KB, a selection 39 KB instead of 63 KB.
+- Core: `Changes.Apply` with 8 changes or more that only update nodes or edges (moves, sizes, selections) indexes only the ids it changes, instead of every element of the list.
+
 ### Performance and fix (Blazor pinch on touch screens)
 
 - Blazor: a two-finger pinch no longer asks anything of .NET while the fingers move. It used to move the view at each `pointermove`, one per finger: two renders per frame (and two round trips in Blazor Server), and every other position computed from a finger that had moved and one that had not. The script now moves the layer and the background once per frame. On a graph of 1,000 nodes (WebAssembly, processor slowed four times, one machine), a pinch frame went from about 120 ms to about 60 ms.

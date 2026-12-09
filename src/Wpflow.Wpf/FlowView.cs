@@ -492,6 +492,7 @@ public partial class FlowView : ContentControl
         ForgetRetainedHosts();
         _checkedView = null;
         _nodeIndex.Clear();
+        ForgetSnapshot();
         NodesVersion++;
         _previousIndex.Clear();
         _handleMap.Clear();
@@ -584,7 +585,18 @@ public partial class FlowView : ContentControl
     private Core.Rect _showRect, _keepRect;
     private readonly HashSet<string> _changedNodes = new();
 
-    private void OnNodesChanged()
+    // The nodes of the last pass, copied (a list given to Nodes could still be changed by its owner), when that pass ran
+    // without tree, origin or virtualization (TrySyncInPlace); _syncedCount = -1 otherwise.
+    private Node[] _synced = [];
+    private int _syncedCount = -1;
+    private readonly List<int> _changedAt = new();
+    private bool _changedUnmeasured; // a node replaced by the last TrySyncInPlace has no size
+
+    /// <param name="incremental">
+    ///     The nodes were replaced (<see cref="Nodes" /> set): a pass may then look only at the nodes that are new objects.
+    ///     False when a setting changed, which concerns every node.
+    /// </param>
+    private void OnNodesChanged(bool incremental = false)
     {
         if (_nodeCanvas == null) return;
         var nodes = Nodes;
@@ -607,6 +619,19 @@ public partial class FlowView : ContentControl
         _virtualized = OnlyRenderVisibleElements;
         ComputeViewRects();
 
+        var flat = !_hasTree && !shifted && !_virtualized;
+        if (incremental && flat && TrySyncInPlace(nodes))
+        {
+            RefreshEdges(_changedNodes);
+            TryFitOnInit();
+            // Already initialized and every replaced node measured: the others did not change, nothing to look at.
+            if (!NodesInitialized || _changedUnmeasured) UpdateNodesInitialized();
+            RaiseStateChanged();
+            return;
+        }
+
+        if (flat) Snapshot(nodes);
+        else ForgetSnapshot();
         (_nodeIndex, _previousIndex) = (_previousIndex, _nodeIndex);
         _nodeIndex.Clear();
         (_rawIndex, _previousRaw) = (_previousRaw, _rawIndex);
@@ -672,9 +697,62 @@ public partial class FlowView : ContentControl
         RaiseStateChanged();
     }
 
+    /// <summary>
+    ///     When the new list holds the same ids in the same order as the last one (a drag step, a selection, measured sizes),
+    ///     syncs only the nodes that are new objects: no index rebuilt, no lookup for the others, which have not changed.
+    ///     Does nothing and returns false otherwise (a node added, removed or moved in the list, a duplicate id).
+    /// </summary>
+    private bool TrySyncInPlace(IReadOnlyList<Node> nodes)
+    {
+        var previous = _synced;
+        if (_syncedCount != nodes.Count || _useRaw) return false;
+        _changedAt.Clear();
+        _changedUnmeasured = false;
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            var node = nodes[i];
+            var before = previous[i];
+            if (ReferenceEquals(node, before)) continue;
+            // Another id at this place, or a node the index does not hold (the other one of a duplicate id): full pass.
+            if (node.Id != before.Id || !_nodeIndex.TryGetValue(node.Id, out var held) || !ReferenceEquals(held, before))
+                return false;
+            _changedAt.Add(i);
+        }
+
+        NodesVersion++; // before anything below raises an event, as in the full pass
+        _changedNodes.Clear();
+        _newNodes.Clear();
+        for (var k = 0; k < _changedAt.Count; k++)
+        {
+            var node = nodes[_changedAt[k]];
+            _synced[_changedAt[k]] = node; // the others are the same objects
+            _nodeIndex[node.Id] = node;
+            _changedNodes.Add(node.Id);
+            if (!node.Hidden && (node.Width == null || node.Height == null)) _changedUnmeasured = true;
+            SyncHost(node, node);
+        }
+
+        CreateNewHosts();
+        return true;
+    }
+
+    private void Snapshot(IReadOnlyList<Node> nodes)
+    {
+        if (_synced.Length < nodes.Count) _synced = new Node[Math.Max(nodes.Count, _synced.Length * 2)];
+        else if (_syncedCount > nodes.Count) Array.Clear(_synced, nodes.Count, _syncedCount - nodes.Count); // no stale references held
+        for (var i = 0; i < nodes.Count; i++) _synced[i] = nodes[i];
+        _syncedCount = nodes.Count;
+    }
+
+    private void ForgetSnapshot()
+    {
+        if (_syncedCount > 0) Array.Clear(_synced, 0, _syncedCount);
+        _syncedCount = -1;
+    }
+
     private void OnNodesPropertyChanged()
     {
-        OnNodesChanged();
+        OnNodesChanged(incremental: true);
         UpdateSelectedNodes();
         RaiseSelectionChangedIfNeeded();
     }
@@ -836,22 +914,31 @@ public partial class FlowView : ContentControl
 
     #region Theme
 
+    // Frozen, like the brushes of Light.xaml and Dark.xaml: a brush that is not frozen keeps a list of every element that uses
+    // it, grown by a copy at each new user (a cost quadratic in the number of nodes), and can only be used on its own thread.
     private static readonly Dictionary<string, Brush> LightFallbacks = new()
     {
         ["Flow.Background"] = Brushes.White,
-        ["Flow.Dots"] = new SolidColorBrush(Color.FromRgb(0x91, 0x91, 0x9a)),
-        ["Flow.Edge"] = new SolidColorBrush(Color.FromRgb(0xb1, 0xb1, 0xb7)),
-        ["Flow.EdgeSelected"] = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x55)),
+        ["Flow.Dots"] = Frozen(0xff, 0x91, 0x91, 0x9a),
+        ["Flow.Edge"] = Frozen(0xff, 0xb1, 0xb1, 0xb7),
+        ["Flow.EdgeSelected"] = Frozen(0xff, 0x55, 0x55, 0x55),
         ["Flow.NodeBackground"] = Brushes.White,
-        ["Flow.NodeBorder"] = new SolidColorBrush(Color.FromRgb(0x1a, 0x19, 0x2b)),
-        ["Flow.NodeBorderSelected"] = new SolidColorBrush(Color.FromRgb(0x55, 0x55, 0x55)),
-        ["Flow.NodeText"] = new SolidColorBrush(Color.FromRgb(0x22, 0x22, 0x22)),
+        ["Flow.NodeBorder"] = Frozen(0xff, 0x1a, 0x19, 0x2b),
+        ["Flow.NodeBorderSelected"] = Frozen(0xff, 0x55, 0x55, 0x55),
+        ["Flow.NodeText"] = Frozen(0xff, 0x22, 0x22, 0x22),
         ["Flow.MiniMapBackground"] = Brushes.White,
-        ["Flow.MiniMapNode"] = new SolidColorBrush(Color.FromRgb(0xe2, 0xe2, 0xe2)),
-        ["Flow.MiniMapNodeSelected"] = new SolidColorBrush(Color.FromRgb(0xb1, 0xb1, 0xb7)),
-        ["Flow.GroupBackground"] = new SolidColorBrush(Color.FromArgb(0x14, 0xf0, 0xf0, 0xf0)),
-        ["Flow.MiniMapMask"] = new SolidColorBrush(Color.FromArgb(0x99, 0xf0, 0xf0, 0xf0))
+        ["Flow.MiniMapNode"] = Frozen(0xff, 0xe2, 0xe2, 0xe2),
+        ["Flow.MiniMapNodeSelected"] = Frozen(0xff, 0xb1, 0xb1, 0xb7),
+        ["Flow.GroupBackground"] = Frozen(0x14, 0xf0, 0xf0, 0xf0),
+        ["Flow.MiniMapMask"] = Frozen(0x99, 0xf0, 0xf0, 0xf0)
     };
+
+    private static Brush Frozen(byte a, byte r, byte g, byte b)
+    {
+        var brush = new SolidColorBrush(Color.FromArgb(a, r, g, b));
+        brush.Freeze();
+        return brush;
+    }
 
     /// <summary>Brush of the current theme (key <c>Flow.*</c>), falling back to the light theme.</summary>
     public Brush ThemeBrush(string key) =>

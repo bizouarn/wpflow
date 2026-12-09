@@ -388,6 +388,7 @@ public sealed class EdgeLayer : Canvas
         HoldAtMost(flow.RetentionLimit);
         var style = StyleOf(flow);
         var resolver = _resolver.Reset(flow);
+        if (touchedNodes != null && show == null && TryRefreshTouched(flow, touchedNodes, style, resolver)) return false;
         HashSet<string>? seen = null;
         if (touchedNodes == null)
         {
@@ -462,6 +463,73 @@ public sealed class EdgeLayer : Canvas
         return deferred;
     }
 
+    // Edges by node id (positions in the edge list), for the list they were built from; built when a pass first needs them,
+    // so a change of the edges alone (a selection) does not pay for it.
+    private readonly Dictionary<string, List<int>> _edgesOfNode = new();
+    private IReadOnlyList<Edge>? _edgesOfNodeFor;
+    private int[] _drawnAt = [];
+    private int _pass;
+
+    /// <summary>
+    ///     Redraws only the edges of <paramref name="touched" />, found by node instead of by walking every edge: a drag step
+    ///     that moves one node of 2000 redraws its two edges without looking at the others. Only when that gives the same result
+    ///     as the walk: no virtualization (every element stays displayed) and every edge already has its element (none waits to
+    ///     be created: those are retried by the walk). Draws nothing and returns false otherwise.
+    /// </summary>
+    private bool TryRefreshTouched(FlowView flow, ISet<string> touched, EdgeStyle style, Resolver resolver)
+    {
+        var edges = flow.Edges;
+        if (_visuals.Count != edges.Count || edges.Count == 0) return false;
+        IndexEdgesByNode(edges);
+        if (++_pass == int.MaxValue)
+        {
+            Array.Clear(_drawnAt, 0, _drawnAt.Length);
+            _pass = 1;
+        }
+
+        if (touched is HashSet<string> set)
+            foreach (var id in set) DrawEdgesOf(flow, id, edges, style, resolver); // the struct enumerator: no allocation
+        else
+            foreach (var id in touched) DrawEdgesOf(flow, id, edges, style, resolver);
+        return true;
+    }
+
+    private void DrawEdgesOf(FlowView flow, string nodeId, IReadOnlyList<Edge> edges, EdgeStyle style, Resolver resolver)
+    {
+        if (!_edgesOfNode.TryGetValue(nodeId, out var positions)) return;
+        for (var k = 0; k < positions.Count; k++)
+        {
+            var i = positions[k];
+            if (_drawnAt[i] == _pass) continue; // both ends moved: drawn once
+            _drawnAt[i] = _pass;
+            var edge = edges[i];
+            if (_visuals.TryGetValue(edge.Id, out var visual)) Draw(flow, style, resolver, edge, visual, Visibility.Visible);
+        }
+    }
+
+    private void IndexEdgesByNode(IReadOnlyList<Edge> edges)
+    {
+        if (ReferenceEquals(_edgesOfNodeFor, edges)) return;
+        _edgesOfNodeFor = edges;
+        // The lists are kept for the next list of edges (often the same nodes); ids that are gone are dropped when too many.
+        if (_edgesOfNode.Count > 2 * edges.Count + 64) _edgesOfNode.Clear();
+        foreach (var list in _edgesOfNode.Values) list.Clear();
+        for (var i = 0; i < edges.Count; i++)
+        {
+            var edge = edges[i];
+            EdgesOf(edge.Source).Add(i);
+            if (edge.Target != edge.Source) EdgesOf(edge.Target).Add(i);
+        }
+
+        if (_drawnAt.Length < edges.Count) _drawnAt = new int[Math.Max(edges.Count, _drawnAt.Length * 2)];
+    }
+
+    private List<int> EdgesOf(string nodeId)
+    {
+        if (!_edgesOfNode.TryGetValue(nodeId, out var list)) _edgesOfNode[nodeId] = list = new List<int>(2);
+        return list;
+    }
+
     // A method and not a local function: handed over as a delegate, it would allocate a closure at each refresh.
     /// <summary>Creates (without <paramref name="visual" />) or brings up to date the element of an edge.</summary>
     private void Draw(FlowView flow, EdgeStyle style, Resolver resolver, Edge edge, FrameworkElement? visual, Visibility visibility)
@@ -497,8 +565,9 @@ public sealed class EdgeLayer : Canvas
                 resolver.Marker(edge.MarkerEndKey));
         UpdateLabel(edge, path, style, info.Label);
         var z = EdgeZOrder.Compute(edge, style.ElevateSelected);
-        Panel.SetZIndex(visual!, z);
-        if (_labels.TryGetValue(edge.Id, out var labelVisual)) Panel.SetZIndex(labelVisual, z + 1);
+        // Written only when it changes: a write boxes the value, for every edge redrawn by a drag step.
+        if (Panel.GetZIndex(visual!) != z) Panel.SetZIndex(visual!, z);
+        if (_labels.TryGetValue(edge.Id, out var labelVisual) && Panel.GetZIndex(labelVisual) != z + 1) Panel.SetZIndex(labelVisual, z + 1);
         var aria = edge.AriaLabel ?? flow.EdgeAriaLabelProvider?.Invoke(edge);
         var part = (IEdgePart)visual!;
         if (aria != part.LastAria)
