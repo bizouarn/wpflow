@@ -8,11 +8,12 @@
 //   node benchmarks/chart.mjs
 //
 // After a new measure, update the tables of the README and run this again: no value is written here.
-import { readFileSync, writeFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync, statSync, copyFileSync, rmSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { optimizeFile } from './png.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const readme = readFileSync(join(root, 'benchmarks', 'README.md'), 'utf8').replace(/\r/g, '');
@@ -86,15 +87,37 @@ function canvas(width) {
     const render = (height, file) => {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
             `<rect width="100%" height="100%" fill="${surface}"/>\n${out.join('\n')}\n</svg>\n`;
-        const source = join(mkdtempSync(join(tmpdir(), 'wpflow-chart-')), 'chart.svg');
+        const work = mkdtempSync(join(tmpdir(), 'wpflow-chart-'));
+        const source = join(work, 'chart.svg'), shot = join(work, 'chart.png');
         writeFileSync(source, svg);
-        const chrome = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
-        mkdirSync(dirname(join(root, file)), { recursive: true });
+        const chrome = process.env.CHROME ?? ['C:/Program Files/Google/Chrome/Application/chrome.exe',
+            'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
+        if (!chrome) throw new Error('no Chrome or Edge found: set CHROME to the path of a Chromium browser');
+        // Its own profile: otherwise the browser may hand the page to one already running and return before the image is written.
         execFileSync(chrome, ['--headless', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=2',
-            `--window-size=${width},${height}`, `--screenshot=${join(root, file)}`, pathToFileURL(source).href]);
-        console.log(`${file} ${width * 2}x${height * 2}`);
+            `--user-data-dir=${join(work, 'profile')}`, `--window-size=${width},${height}`, `--screenshot=${shot}`,
+            pathToFileURL(source).href]);
+        waitForFile(shot);
+        mkdirSync(dirname(join(root, file)), { recursive: true });
+        copyFileSync(shot, join(root, file));
+        rmSync(work, { recursive: true, force: true, maxRetries: 5 });
+        // Compressed here, losslessly, so that the committed image needs no optimizing bot.
+        const { before, after } = optimizeFile(join(root, file));
+        console.log(`${file} ${width * 2}x${height * 2}, ${Math.round(before / 1024)} KB -> ${Math.round(after / 1024)} KB`);
     };
     return { text, rect, bar, legend, render };
+}
+
+/** Waits until the browser has written the whole image: it exists and its size no longer changes. */
+function waitForFile(path, timeoutMs = 30000) {
+    const sleep = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+    let size = -1;
+    for (const end = Date.now() + timeoutMs; Date.now() < end; sleep(200)) {
+        const now = existsSync(path) ? statSync(path).size : -1;
+        if (now > 0 && now === size) return;
+        size = now;
+    }
+    throw new Error(`the browser wrote no image at ${path}`);
 }
 
 const notes = [

@@ -20,31 +20,31 @@ Wpflow displays boxes (the *nodes*) connected by links (the *edges*), which the 
 
 ## Performance
 
-Wpflow measured against the most downloaded free library of the same kind we found for each platform, [Nodify](https://github.com/miroiu/nodify) (WPF) and [Z.Blazor.Diagrams](https://github.com/Blazor-Diagrams/Blazor.Diagrams) (Blazor). It displays, pans and zooms large graphs faster. In WPF it also moves nodes faster in small graphs; at 2000 nodes, moving one node is on par (slower with ViewModels) and moving 50 nodes is faster (on par with ViewModels). In Blazor, a node drag takes longer to update the page, for less processor time at 2000 nodes once painting is counted. Moving nodes allocates more memory than in the other library on both platforms.
+Wpflow measured against the most downloaded free library of the same kind we found for each platform, [Nodify](https://github.com/miroiu/nodify) (WPF) and [Z.Blazor.Diagrams](https://github.com/Blazor-Diagrams/Blazor.Diagrams) (Blazor). It displays, pans and zooms large graphs faster. In WPF it also moves nodes faster (with ViewModels, on par in small graphs). In Blazor, a node drag takes longer to update the page, for less processor time from 500 nodes once painting is counted. Moving nodes allocates more memory than in the other library on both platforms.
 
 | At 2000 nodes, lower is better | wpflow | other library | wpflow compared |
 |---|---:|---:|---|
 | **WPF, against Nodify** | | | |
-| First display | **2.3 s** | 7.0 s | 3× faster |
-| Managed memory | **24 MB** | 186 MB | 7.8× less |
-| Allocated at first display | **192 MB** | 457 MB | 2.4× less |
-| Pan, per frame | **0.09 ms** | 0.80 ms | 8.7× faster |
-| Zoom, per frame | **0.09 ms** | 0.85 ms | 9× faster |
-| Move 1 node, per frame | 1.8 ms | 1.8 ms | on par (2.3 ms with ViewModels) |
-| Move 50 nodes, per frame | **2.4 ms** | 3.0 ms | 1.2× faster (on par with ViewModels) |
-| Allocated to move 1 node | 21.5 KB | **4.5 KB** | 4.8× more |
-| Allocated to move 50 nodes | 224 KB | **106 KB** | 2.1× more |
+| First display | **1.2 s** | 7.5 s | 6× faster |
+| Managed memory | **22 MB** | 186 MB | 8.4× less |
+| Allocated at first display | **69 MB** | 457 MB | 6.6× less |
+| Pan, per frame | **0.09 ms** | 0.81 ms | 9× faster |
+| Zoom, per frame | **0.09 ms** | 0.79 ms | 8.8× faster |
+| Move 1 node, per frame | **0.68 ms** | 1.8 ms | 2.6× faster (1.2 ms with ViewModels) |
+| Move 50 nodes, per frame | **1.5 ms** | 3.2 ms | 2.1× faster (2.2 ms with ViewModels) |
+| Allocated to move 1 node | 21.3 KB | **4.5 KB** | 4.7× more |
+| Allocated to move 50 nodes | 155 KB | **106 KB** | 1.5× more |
 | **Blazor WebAssembly, against Z.Blazor.Diagrams** | | | |
-| First display | **2.7 s** | 6.0 s | 2.2× faster |
-| Pan, per input | **2.3 ms** | 23 ms | 10× faster |
-| Zoom, per input | **3.9 ms** | 23 ms | 6× faster |
-| Node drag, per move | 10.5 ms | **3.6 ms** | 2.9× slower |
-| Node drag, CPU with painting | **19 ms** | 24 ms | 1.3× less CPU |
+| First display | **2.5 s** | 5.9 s | 2.4× faster |
+| Pan, per input | **1.6 ms** | 22 ms | 14× faster |
+| Zoom, per input | **3.1 ms** | 23 ms | 7.3× faster |
+| Node drag, per move | 5.5 ms | **3.6 ms** | 1.5× slower |
+| Node drag, CPU with painting | **13 ms** | 24 ms | 1.8× less CPU |
 | Managed memory | 64 MB | **61 MB** | 5% more |
-| Allocated per drag move | 42.5 KB | **12.6 KB** | 3.4× more |
+| Allocated per drag move | 30.0 KB | **12.6 KB** | 2.4× more |
 | Library download (Brotli) | 185 KB | **80 KB** | 2.3× larger |
 
-![Bar charts at 2000 nodes. WPF, wpflow against Nodify: first display 2.3 s against 7.0 s, pan 0.09 ms against 0.80 ms, zoom 0.09 ms against 0.85 ms, moving 1 node 1.8 ms (2.3 ms with MVVM) against 1.8 ms, moving 50 nodes 2.4 ms (3.0 ms with MVVM) against 3.0 ms, managed memory 24 MB against 186 MB, allocations 192 MB against 457 MB at first display, 21.5 KB against 4.5 KB to move 1 node. Blazor WebAssembly, wpflow against Z.Blazor.Diagrams: first display 2.7 s against 6.0 s, pan 2.3 ms against 23 ms, zoom 3.9 ms against 23 ms, node drag 10.5 ms against 3.6 ms per move, drag processor time with painting 19 ms against 24 ms, managed memory 64 MB against 61 MB, allocations per input 42.5 KB against 12.6 KB for a drag and 5.2 KB against 4.0 KB for a pan, download 185 KB against 80 KB.](assets/benchmark.png)
+![Bar charts at 2000 nodes. WPF, wpflow against Nodify: first display 1.2 s (0.42 s virtualized) against 7.5 s, pan 0.09 ms against 0.81 ms, zoom 0.09 ms against 0.79 ms, moving 1 node 0.68 ms (1.2 ms with MVVM) against 1.8 ms, moving 50 nodes 1.5 ms (2.2 ms with MVVM) against 3.2 ms, managed memory 22 MB against 186 MB, allocations 69 MB against 457 MB at first display, 21 KB against 4.5 KB to move 1 node. Blazor WebAssembly, wpflow against Z.Blazor.Diagrams: first display 2.5 s against 5.9 s, pan 1.6 ms against 22 ms, zoom 3.1 ms against 23 ms, node drag 5.5 ms against 3.6 ms per move, drag processor time with painting 13 ms against 24 ms, managed memory 64 MB against 61 MB, allocations per input 30 KB against 13 KB for a drag and 5.3 KB against 3.9 KB for a pan, download 185 KB against 80 KB.](assets/benchmark.png)
 
 The method, its limits, the memory diagnostics and the commands to run it again are in [`benchmarks/`](benchmarks/README.md).
 
