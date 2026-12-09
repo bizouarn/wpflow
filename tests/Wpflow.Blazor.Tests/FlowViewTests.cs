@@ -281,6 +281,8 @@ public sealed class FlowViewTests : FlowViewTestContext
         Assert.NotEmpty(h.Cut.FindAll(Css.ConnectionLine));
         Assert.Contains(Css.ClassName(Css.Valid), h.Cut.Find($"{Css.OfNode("b")} {Css.HandleTop}").ClassList);
         await Up(h, 352, 102);
+        // The handles only look at their state while a wire is drawn, and once after: the target does not stay marked.
+        Assert.DoesNotContain(Css.ClassName(Css.Valid), h.Cut.Find($"{Css.OfNode("b")} {Css.HandleTop}").ClassList);
 
         var connection = Assert.Single(h.Connections);
         Assert.Equal(new Connection("a", "b", null, null), connection);

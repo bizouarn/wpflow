@@ -24,7 +24,11 @@ public partial class FlowView
         await OnNodesChange.InvokeAsync(changes);
         if (!AutoApplyChanges) return;
         _forceLayer = true;
+        var before = Nodes;
         Nodes = Changes.Apply(changes, Nodes);
+        // Changes that select nothing leave the selection as it was: the parent that gives the list back does not have it looked
+        // for again in every node (each step of a drag).
+        if (!ChangesSelection(changes) && ReferenceEquals(_selectionNodes, before)) _selectionNodes = Nodes;
         RebuildIndex(changes);
         _nodeSource?.WriteBack(changes); // a ViewModel that adjusts or refuses a value is read back
         await NodesChanged.InvokeAsync(Nodes);
@@ -55,7 +59,9 @@ public partial class FlowView
         await OnEdgesChange.InvokeAsync(changes);
         if (!AutoApplyChanges) return;
         _forceLayer = true;
+        var before = Edges;
         Edges = Changes.Apply(changes, Edges);
+        if (!ChangesSelection(changes) && ReferenceEquals(_selectionEdges, before)) _selectionEdges = Edges;
         _edgeSource?.WriteBack(changes);
         await EdgesChanged.InvokeAsync(Edges);
         if (ChangesSelection(changes)) await AfterSelectionMaybeChanged();

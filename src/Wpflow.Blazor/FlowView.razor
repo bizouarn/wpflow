@@ -82,7 +82,54 @@
                 @* As with the nodes, by blocks: an edge is only redrawn if one of its block changed (see FlowView.NodeBlocks). *@
                 @foreach (var block in _edgeBlocks)
                 {
-                <FlowLayer @key="block.Index" Revision="block.Version">
+                    <FlowLayer @key="block.Key" Revision="block.Version" ChildContent="@(block.Content ??= EdgeBlockContent(block))" />
+                }
+            </svg>
+
+            @* By blocks: a block that has not changed is not given to Blazor again (see FlowView.NodeBlocks). *@
+            @foreach (var block in _nodeBlocks)
+            {
+                <FlowLayer @key="block.Key" Revision="block.Version" ChildContent="@(block.Content ??= NodeBlockContent(block))" />
+            }
+
+            @foreach (var block in _edgeBlocks)
+            {
+                <FlowLayer @key="block.LabelKey" Revision="block.Version" ChildContent="@(block.LabelContent ??= LabelBlockContent(block))" />
+            }
+            </FlowLayer>
+            @* The wire being drawn, above the nodes as in WPF and outside the layer: following it does not redo the layer. *@
+            @if (ConnectionPath() is { } cp)
+            {
+                <svg class="wf-edges wf-connection-layer">
+                    @if (ConnectionLineTemplate != null)
+                    {
+                        @ConnectionLineTemplate(CurrentConnection)
+                    }
+                    else
+                    {
+                        <path class="wf-connection-line @(_candidate == null ? "" : "wf-valid-line")" d="@cp" />
+                    }
+                </svg>
+            }
+        </div>
+
+        @if (_mode == Mode.Box && _moved)
+        {
+            <div class="wf-selection-box" style="@BoxStyle()"></div>
+        }
+
+        @ChildContent
+
+        <div class="wf-sr-only" role="status" aria-live="polite">@_announce</div>
+    </div>
+</CascadingValue>
+
+@code {
+    // The content of each block, made once per block and not at each render: a new delegate and its closure for each of the
+    // hundreds of blocks of a large graph, only to find that most of them have not changed, showed up at each step of a drag.
+    // They read the block and the settings when they render.
+
+    private RenderFragment EdgeBlockContent(EdgeBlock block) => @<text>
                 @foreach (var ev in block.Items)
                 {
                     var edge = ev.Edge;
@@ -114,14 +161,9 @@
                         </g>
                     </FlowLayer>
                 }
-                </FlowLayer>
-                }
-            </svg>
+    </text>;
 
-            @* By blocks: a block that has not changed is not given to Blazor again (see FlowView.NodeBlocks). *@
-            @foreach (var block in _nodeBlocks)
-            {
-                <FlowLayer @key="block.Index" Revision="block.Version">
+    private RenderFragment NodeBlockContent(NodeBlock block) => @<text>
                     @foreach (var slot in block.Items)
                     {
                         var n = slot.Node;
@@ -131,12 +173,9 @@
                                       HasEnter="OnNodeMouseEnter.HasDelegate || PaneHoverWanted" HasLeave="OnNodeMouseLeave.HasDelegate || PaneHoverWanted"
                                       HasMove="OnNodeMouseMove.HasDelegate" />
                     }
-                </FlowLayer>
-            }
+    </text>;
 
-            @foreach (var block in _edgeBlocks)
-            {
-            <FlowLayer @key="@("l" + block.Index)" Revision="block.Version">
+    private RenderFragment LabelBlockContent(EdgeBlock block) => @<text>
             @foreach (var ev in block.Items)
             {
                 var edge = ev.Edge;
@@ -157,32 +196,5 @@
                     </div>
                 </FlowLayer>
             }
-            </FlowLayer>
-            }
-            </FlowLayer>
-            @* The wire being drawn, above the nodes as in WPF and outside the layer: following it does not redo the layer. *@
-            @if (ConnectionPath() is { } cp)
-            {
-                <svg class="wf-edges wf-connection-layer">
-                    @if (ConnectionLineTemplate != null)
-                    {
-                        @ConnectionLineTemplate(CurrentConnection)
-                    }
-                    else
-                    {
-                        <path class="wf-connection-line @(_candidate == null ? "" : "wf-valid-line")" d="@cp" />
-                    }
-                </svg>
-            }
-        </div>
-
-        @if (_mode == Mode.Box && _moved)
-        {
-            <div class="wf-selection-box" style="@BoxStyle()"></div>
-        }
-
-        @ChildContent
-
-        <div class="wf-sr-only" role="status" aria-live="polite">@_announce</div>
-    </div>
-</CascadingValue>
+    </text>;
+}

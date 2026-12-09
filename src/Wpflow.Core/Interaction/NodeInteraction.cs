@@ -90,25 +90,46 @@ public static class DragSelection
         bool selectNodesOnDrag, string? pressedId, bool additive)
     {
         if (!nodesDraggable) return new Dictionary<string, XYPosition>();
-        var byId = nodes.ToDictionary(n => n.Id);
-        var pending = pressedId != null && byId.GetValueOrDefault(pressedId) is { Selected: false };
+        // Runs at every press on a node: the whole graph is walked, but only indexed by id if a selected node has a parent to look up.
+        Node? pressed = null;
+        var selected = new HashSet<string>();
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            var n = nodes[i];
+            if (pressed == null && pressedId != null && n.Id == pressedId) pressed = n;
+            if (n.Selected) selected.Add(n.Id);
+        }
+
+        var pending = pressed is { Selected: false };
         if (pressedId != null && (!elementsSelectable || (pending && (!selectNodesOnDrag || !additive))))
-            return byId.GetValueOrDefault(pressedId) is { Draggable: true } one
+            return pressed is { Draggable: true } one
                 ? new Dictionary<string, XYPosition> { [one.Id] = one.Position }
                 : new Dictionary<string, XYPosition>();
-        var selected = nodes.Where(n => n.Selected).Select(n => n.Id).ToHashSet();
         if (pending) selected.Add(pressedId!);
         var result = new Dictionary<string, XYPosition>();
+        Dictionary<string, Node>? byId = null;
         foreach (var n in nodes)
         {
-            if (!selected.Contains(n.Id) || !n.Draggable) continue;
+            if (!n.Draggable || !selected.Contains(n.Id)) continue;
             var covered = false;
-            for (var p = n.ParentId; p != null && byId.TryGetValue(p, out var parent); p = parent.ParentId)
-                if (selected.Contains(p)) { covered = true; break; }
+            if (n.ParentId != null)
+            {
+                byId ??= Index(nodes);
+                for (var p = n.ParentId; p != null && byId.TryGetValue(p, out var parent); p = parent.ParentId)
+                    if (selected.Contains(p)) { covered = true; break; }
+            }
+
             if (!covered) result[n.Id] = n.Position;
         }
 
         return result;
+
+        static Dictionary<string, Node> Index(IReadOnlyList<Node> all)
+        {
+            var map = new Dictionary<string, Node>(all.Count);
+            foreach (var n in all) map[n.Id] = n;
+            return map;
+        }
     }
 }
 

@@ -27,6 +27,7 @@ public partial class FlowView
         if (changes == null)
         {
             _culledStale = true;
+            _movedOnly = false;
             return;
         }
 
@@ -44,7 +45,11 @@ public partial class FlowView
                 NodeAddChange c => c.Item.Id,
                 _ => null // a kind of change this class does not know
             };
-            if (id == null) _culledStale = true;
+            if (id == null)
+            {
+                _culledStale = true;
+                _movedOnly = false;
+            }
             else _movedNodes.Add(id);
         }
     }
@@ -53,6 +58,7 @@ public partial class FlowView
     private void NoteEdgesChanged()
     {
         _culledStale = true;
+        _movedOnly = false; // see DrawnEdgeViews
         _edgesOfFor = null;
         _markerDefsFor = null; // an edge modified in place may use another marker
         _stackedFor = null; // or another place in the stacking order
@@ -105,9 +111,20 @@ public partial class FlowView
         else Array.Clear(_culled);
     }
 
+    /// <summary>
+    ///     Empties <see cref="_movedNodes" />. After a change of every node (their first measurement) it would keep room for all of
+    ///     them, and emptying it clears that room again at every step of a drag.
+    /// </summary>
+    private void ClearMovedNodes()
+    {
+        var large = _movedNodes.Count > 64;
+        _movedNodes.Clear();
+        if (large) _movedNodes.TrimExcess();
+    }
+
     private void EndCullingPass(Rect view, bool reuse, bool tracked)
     {
-        _movedNodes.Clear();
+        ClearMovedNodes();
         _culledFor = tracked ? Edges : null;
         if (!tracked) return;
         if (!reuse) _culledView = (view, Viewport.Zoom);

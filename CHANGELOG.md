@@ -13,6 +13,16 @@ Measured on a graph of 2,000 default nodes and 1,999 edges, without virtualizati
 - Together, the time spent by the library in a step that drags one node went from about 2 ms to about 0.8 ms, and a selection from about 2 ms to about 0.5 ms; dragging 50 nodes allocates 160 KB per step instead of 230 KB, a selection 39 KB instead of 63 KB.
 - Core: `Changes.Apply` with 8 changes or more that only update nodes or edges (moves, sizes, selections) indexes only the ids it changes, instead of every element of the list.
 
+### Performance (Blazor, dragging and selecting in large graphs)
+
+Measured on the same graph, without virtualization, outside the browser (the .NET work of the view and of the Blazor renderer, no DOM):
+
+- Blazor: the handles no longer follow every render of the view. Each `FlowHandle` subscribed to it, so a graph of 2,000 nodes called 4,000 handles after each render (and their subscription copied the list of the previous ones each time). They now look at their state only while a wire is drawn, and once after.
+- Blazor: without `OnlyRenderVisibleElements`, a drag step only looks again at the edges of the nodes that moved, instead of looking up both nodes and both handles of every edge. Without a tree (`ParentId`) or an origin; otherwise every edge is looked at, as before.
+- Blazor: the blocks of nodes, edges and labels keep their content and their keys from one render to the next, instead of new delegates, closures, boxed keys and strings for each block at each render; the settings of the edges are compared without being boxed; changes that select nothing (a drag step) no longer have the selection looked for again in every node.
+- Core: `DragSelection.CollectStart`, called at each press on a node, only indexes the nodes by id when a selected node has a parent; it no longer throws on duplicate ids (which are not supported).
+- Together, a step that drags one node went from about 2.9 ms to about 1.25 ms and 60 KB to 45 KB allocated, and a click that selects a node from about 4.2 ms to about 2.3 ms and 157 KB to 61 KB.
+
 ### Performance and fix (Blazor pinch on touch screens)
 
 - Blazor: a two-finger pinch no longer asks anything of .NET while the fingers move. It used to move the view at each `pointermove`, one per finger: two renders per frame (and two round trips in Blazor Server), and every other position computed from a finger that had moved and one that had not. The script now moves the layer and the background once per frame. On a graph of 1,000 nodes (WebAssembly, processor slowed four times, one machine), a pinch frame went from about 120 ms to about 60 ms.

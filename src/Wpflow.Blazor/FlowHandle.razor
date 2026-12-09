@@ -19,9 +19,9 @@
 
     private IDisposable? _following;
 
-    protected override void OnInitialized() => _following = Flow?.Follow(CheckState);
+    protected override void OnInitialized() => _following = Flow?.FollowConnection(this);
 
-    private void CheckState()
+    internal void CheckState()
     {
         if (CurrentState() != _lastState) _ = InvokeAsync(StateHasChanged);
     }

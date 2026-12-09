@@ -91,11 +91,17 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                 OnNodeMouseLeave.HasDelegate, HashCode.Combine(OnEdgeMouseEnter.HasDelegate, OnEdgeMouseLeave.HasDelegate),
                 HashCode.Combine(OnEdgeContextMenu.HasDelegate, OnNodeMouseMove.HasDelegate, OnEdgeMouseMove.HasDelegate, EdgeHitWidth,
                     PaneHoverWanted)));
-        if (settings != _settingsSignature) _culledStale = true; // the origin, the edge elevation… may change which edges are off the view
+        if (settings != _settingsSignature)
+        {
+            _culledStale = true; // the origin, the edge elevation… may change which edges are off the view
+            _movedOnly = false; // and how every edge is drawn
+        }
+        // The lists by reference and not by hash: a list never hashed before (a new one at every step of a drag) is given a hash code
+        // by the runtime, which showed up in profiles.
+        if (settings != _settingsSignature || !ReferenceEquals(Nodes, _layerNodes) || !ReferenceEquals(Edges, _layerEdges))
+            _forceLayer = true;
         _settingsSignature = settings;
-        var signature = HashCode.Combine(Nodes, Edges, settings);
-        if (signature != _layerSignature) _forceLayer = true;
-        _layerSignature = signature;
+        (_layerNodes, _layerEdges) = (Nodes, Edges);
         await ApplyBoundSelection();
 
         // The selection may come from the parameters: in controlled mode, it is the application that applies the changes.
@@ -106,7 +112,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         }
     }
 
-    private int _layerSignature, _settingsSignature;
+    private int _settingsSignature;
+    private IReadOnlyList<Node>? _layerNodes;
+    private IReadOnlyList<Edge>? _layerEdges;
     private IReadOnlyList<Node>? _selectionNodes;
     private IReadOnlyList<Edge>? _selectionEdges;
 
@@ -246,6 +254,41 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         public void Dispose() => flow.Rendered -= rendered;
     }
 
+    // The handles, whose look only changes while a wire is drawn. A set rather than the event: thousands of handles added one by one
+    // to a delegate (each += copies its list), then all called after every render, cost milliseconds at each step of a drag.
+    private readonly HashSet<FlowHandle> _handleFollowers = new();
+    private readonly List<FlowHandle> _handlesToCheck = [];
+    private bool _checkedConnection; // a wire was drawn at the last render: the handles must also see it go
+
+    /// <summary>Has <paramref name="handle" /> look at its state after each render while a wire is drawn, and once after.</summary>
+    internal IDisposable FollowConnection(FlowHandle handle)
+    {
+        _handleFollowers.Add(handle);
+        return new HandleFollowing(this, handle);
+    }
+
+    private sealed class HandleFollowing(FlowView flow, FlowHandle handle) : IDisposable
+    {
+        public void Dispose() => flow._handleFollowers.Remove(handle);
+    }
+
+    private void CheckHandles()
+    {
+        var showing = ShowsConnection;
+        if (!showing && !_checkedConnection) return;
+        _checkedConnection = showing;
+        // A copy: a handle that redraws could have others created or disposed meanwhile.
+        _handlesToCheck.AddRange(_handleFollowers);
+        try
+        {
+            foreach (var h in _handlesToCheck) h.CheckState();
+        }
+        finally
+        {
+            _handlesToCheck.Clear();
+        }
+    }
+
     // The address of the JS bridge changes with each build of the library: a browser that kept the file of an earlier version
     // (static hosting with a long cache) would otherwise give it to the new code, which calls functions it does not have.
     private static readonly string ModuleUrl =
@@ -254,6 +297,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         Rendered?.Invoke();
+        CheckHandles();
         if (_batchPending && !_creating) _ = CreateRemainingBatches();
         await RaiseStateChangeIfNeeded();
 
@@ -296,7 +340,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         foreach (var id in removed)
         {
             _observed.Remove(id);
-            if (!_nodeIndex.ContainsKey(id)) _handles.Remove(id);
+            if (!_nodeIndex.ContainsKey(id) && _handles.Remove(id)) _handlesVersion++;
         }
 
         var unmeasured = _toMeasure.Count > 0 ? _toMeasure.ToArray() : [];
@@ -390,6 +434,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
             }
 
             if (_partialHandles.Remove(m.Id, out var first)) m.Handles.InsertRange(0, first);
+            _handlesVersion++;
             _handles[m.Id] = m.Handles.Select(h =>
             {
                 var type = h.Type == "target" ? HandleType.Target : HandleType.Source;
@@ -690,12 +735,18 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private readonly Dictionary<string, (EdgeKey Key, EdgeView View)> _edgeCache = new();
 
     // The settings read by the markup of an edge or its label: when one changes, all of them are redrawn.
-    private object EdgeSettings() => (
+    // A struct and not a boxed tuple: it is compared at every step of a drag.
+    private EdgeMarkupSettings EdgeSettings() => new(
         (EdgesFocusable, DisableKeyboardA11y, EdgeAriaLabelProvider, EdgeLabelTemplate, EdgeHitWidth),
         (OnEdgeContextMenu.HasDelegate, OnEdgeMouseEnter.HasDelegate, OnEdgeMouseLeave.HasDelegate, OnEdgeMouseMove.HasDelegate, PaneHoverWanted),
         (EdgesReconnectable, ReconnectRadius, IsLocked));
 
-    private object? _edgeSettings;
+    private readonly record struct EdgeMarkupSettings(
+        (bool, bool, Func<Edge, string?>?, RenderFragment<EdgeRenderContext>?, double) Markup,
+        (bool, bool, bool, bool, bool) Events,
+        (bool, double, bool) Reconnect);
+
+    private EdgeMarkupSettings? _edgeSettings;
     private int _edgeStamp;
 
     /// <param name="Stamp">New each time the edge must be redrawn (see <c>FlowLayer</c>).</param>
@@ -720,6 +771,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         _rawLookup ??= id => _nodeIndex.GetValueOrDefault(id);
         _absoluteLookup ??= id => _absNodes.GetValueOrDefault(id);
         _handleLookup ??= id => _handles.GetValueOrDefault(id);
+        _movedOnly = false; // also when called for an export: what is drawn is only known again at the end of a pass of DrawnEdgeViews
         if (WaitsForViewSize) yield break;
         var visible = VisibleRect();
         (Rect, Rect)? zones = Virtualizes ? Virtualization.Zones(visible, Viewport.Zoom) : null;
@@ -728,7 +780,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         _edgeContexts.Clear();
         var pace = paced && _pacingEdges;
         var settings = EdgeSettings();
-        if (!settings.Equals(_edgeSettings)) _edgeCache.Clear();
+        if (_edgeSettings != settings) _edgeCache.Clear();
         _edgeSettings = settings;
         // An edge off the view is not looked at again while nothing it depends on has changed (see FlowView.EdgeCulling). A mask
         // that was kept means that no edge needed sorting: the list is the same and so are its settings.
@@ -756,59 +808,66 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
             if (pace && _nearest.Leaves(i)) continue; // a new edge for a next batch
 
-            // The same edge between the same two nodes with the same handles has the same ends: nothing to resolve (on a large graph
-            // this is most of the edges that are drawn, at each step).
-            if (_edgeCache.TryGetValue(e.Id, out var same) && ReferenceEquals(same.Key.Edge, e)
-                && _absNodes.TryGetValue(e.Source, out var sourceNode) && ReferenceEquals(same.Key.SourceNode, sourceNode)
-                && _absNodes.TryGetValue(e.Target, out var targetNode) && ReferenceEquals(same.Key.TargetNode, targetNode)
-                && ReferenceEquals(same.Key.SourceHandles, _handles.GetValueOrDefault(e.Source))
-                && ReferenceEquals(same.Key.TargetHandles, _handles.GetValueOrDefault(e.Target))
-                && ReferenceEquals(same.Key.Types, EdgeTypes) && ReferenceEquals(same.Key.Templates, EdgeTemplates)
-                && same.Key.MarkerColor == DefaultMarkerColor)
-            {
-                _edgeContexts[e.Id] = same.View.Context;
-                yield return new DrawnEdge(i, same.View);
-                continue;
-            }
-
-            // Resolution shared with the WPF view: measured handles, announced handles, otherwise middle of the side.
-            if (EdgeEndpoints.Resolve(e, _absoluteLookup, _handleLookup, Position.Bottom, Position.Top) is not { } ends)
-            {
-                if (EdgeEndpoints.MissingNode(e, _rawLookup) is { } missing)
-                    ReportError("error008", $"Edge {e.Id}: node {missing} not found.");
-                _unresolvedEdges.Add(e.Id);
-                continue;
-            }
-
-            // An edge whose key has not changed keeps its path and is not redrawn (moving a node only redoes the
-            // edges of that node).
-            var key = new EdgeKey(e, ends, _absNodes[e.Source], _absNodes[e.Target], _handles.GetValueOrDefault(e.Source),
-                _handles.GetValueOrDefault(e.Target), EdgeTypes, EdgeTemplates, DefaultMarkerColor);
-            if (_edgeCache.TryGetValue(e.Id, out var cached) && cached.Key.Equals(key))
-            {
-                _edgeContexts[e.Id] = cached.View.Context;
-                yield return new DrawnEdge(i, cached.View);
-                continue;
-            }
-
-            var geometry = new EdgeGeometry(ends.Source, ends.SourcePosition, ends.Target, ends.TargetPosition, e);
-            var provider = EdgeTypes != null && EdgeTypes.TryGetValue(e.Type, out var custom) ? custom : EdgePathProviders.ForType(e.Type);
-            var ctx = new EdgeRenderContext(e, provider.GetPath(geometry), geometry, e.Selected);
-            _edgeContexts[e.Id] = ctx;
-            var view = new EdgeView(e, ctx, MarkerRef(e.MarkerStart, e.MarkerStartKey, e.MarkerStartOptions, e),
-                MarkerRef(e.MarkerEnd, e.MarkerEndKey, e.MarkerEndOptions, e),
-                EdgeTemplates != null && EdgeTemplates.TryGetValue(e.Type, out var tpl) ? tpl : null,
-                EdgeStyle(e),
-                // Only an edge that shows a label (see the markup) needs the style of its label.
-                !string.IsNullOrEmpty(e.Label) || EdgeLabelTemplate != null ? EdgeLabelStyle(e, ctx.Path) : "", ++_edgeStamp);
-            // The same edge between the same nodes: its default accessible name is already formatted.
-            if (cached.View is { } before && before.Edge.Source == e.Source && before.Edge.Target == e.Target)
-                view.SeedDefaultLabel(before.DefaultLabel);
-            _edgeCache[e.Id] = (key, view);
-            yield return new DrawnEdge(i, view);
+            if (ViewOf(e) is { } view) yield return new DrawnEdge(i, view);
         }
 
         EndCullingPass(visible, reuse, tracked);
+    }
+
+    /// <summary>
+    ///     The drawing of an edge, the one already made if nothing it depends on has changed; null if its ends cannot be resolved.
+    ///     Keeps its context in <see cref="_edgeContexts" />.
+    /// </summary>
+    private EdgeView? ViewOf(Edge e)
+    {
+        // The same edge between the same two nodes with the same handles has the same ends: nothing to resolve (on a large graph
+        // this is most of the edges that are drawn, at each step).
+        if (_edgeCache.TryGetValue(e.Id, out var same) && ReferenceEquals(same.Key.Edge, e)
+            && _absNodes.TryGetValue(e.Source, out var sourceNode) && ReferenceEquals(same.Key.SourceNode, sourceNode)
+            && _absNodes.TryGetValue(e.Target, out var targetNode) && ReferenceEquals(same.Key.TargetNode, targetNode)
+            && ReferenceEquals(same.Key.SourceHandles, _handles.GetValueOrDefault(e.Source))
+            && ReferenceEquals(same.Key.TargetHandles, _handles.GetValueOrDefault(e.Target))
+            && ReferenceEquals(same.Key.Types, EdgeTypes) && ReferenceEquals(same.Key.Templates, EdgeTemplates)
+            && same.Key.MarkerColor == DefaultMarkerColor)
+        {
+            _edgeContexts[e.Id] = same.View.Context;
+            return same.View;
+        }
+
+        // Resolution shared with the WPF view: measured handles, announced handles, otherwise middle of the side.
+        if (EdgeEndpoints.Resolve(e, _absoluteLookup!, _handleLookup!, Position.Bottom, Position.Top) is not { } ends)
+        {
+            if (EdgeEndpoints.MissingNode(e, _rawLookup!) is { } missing)
+                ReportError("error008", $"Edge {e.Id}: node {missing} not found.");
+            _unresolvedEdges.Add(e.Id);
+            return null;
+        }
+
+        // An edge whose key has not changed keeps its path and is not redrawn (moving a node only redoes the
+        // edges of that node).
+        var key = new EdgeKey(e, ends, _absNodes[e.Source], _absNodes[e.Target], _handles.GetValueOrDefault(e.Source),
+            _handles.GetValueOrDefault(e.Target), EdgeTypes, EdgeTemplates, DefaultMarkerColor);
+        if (_edgeCache.TryGetValue(e.Id, out var cached) && cached.Key.Equals(key))
+        {
+            _edgeContexts[e.Id] = cached.View.Context;
+            return cached.View;
+        }
+
+        var geometry = new EdgeGeometry(ends.Source, ends.SourcePosition, ends.Target, ends.TargetPosition, e);
+        var provider = EdgeTypes != null && EdgeTypes.TryGetValue(e.Type, out var custom) ? custom : EdgePathProviders.ForType(e.Type);
+        var ctx = new EdgeRenderContext(e, provider.GetPath(geometry), geometry, e.Selected);
+        _edgeContexts[e.Id] = ctx;
+        var view = new EdgeView(e, ctx, MarkerRef(e.MarkerStart, e.MarkerStartKey, e.MarkerStartOptions, e),
+            MarkerRef(e.MarkerEnd, e.MarkerEndKey, e.MarkerEndOptions, e),
+            EdgeTemplates != null && EdgeTemplates.TryGetValue(e.Type, out var tpl) ? tpl : null,
+            EdgeStyle(e),
+            // Only an edge that shows a label (see the markup) needs the style of its label.
+            !string.IsNullOrEmpty(e.Label) || EdgeLabelTemplate != null ? EdgeLabelStyle(e, ctx.Path) : "", ++_edgeStamp);
+        // The same edge between the same nodes: its default accessible name is already formatted.
+        if (cached.View is { } before && before.Edge.Source == e.Source && before.Edge.Target == e.Target)
+            view.SeedDefaultLabel(before.DefaultLabel);
+        _edgeCache[e.Id] = (key, view);
+        return view;
     }
 
     /// <summary>An edge to draw and its position in the list it comes from, which decides its block.</summary>
@@ -819,9 +878,71 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     private List<DrawnEdge> DrawnEdgeViews()
     {
+        if (RedrawEdgesOfChangedNodes()) return _edgeViews;
         _edgeViews.Clear();
         _edgeViews.AddRange(EdgeViews(paced: true));
+        // Without virtualization every edge that can be drawn is: until something else changes, only the nodes that change can
+        // make an edge look different.
+        _movedOnly = !OnlyRenderVisibleElements && !_retaining && !_useAbs && _unresolvedEdges.Count == 0;
+        _movedOnlyFor = Edges;
+        _movedOnlyHandles = _handlesVersion;
+        _drawnOfNode = null;
         return _edgeViews;
+    }
+
+    // Since the last complete pass (see DrawnEdgeViews), only the nodes of _movedNodes changed: nodes, edges, handles and settings
+    // are otherwise as they were.
+    private bool _movedOnly;
+    private IReadOnlyList<Edge>? _movedOnlyFor;
+    private int _movedOnlyHandles;
+    private int _handlesVersion; // changes with _handles
+    private Dictionary<string, List<int>>? _drawnOfNode; // node id -> positions in _edgeViews
+
+    /// <summary>
+    ///     A drag step on a graph that is not virtualized: only the edges of the nodes that moved are looked at again, instead of
+    ///     looking up both nodes and both handles of every edge of the graph. False: a complete pass is needed.
+    /// </summary>
+    private bool RedrawEdgesOfChangedNodes()
+    {
+        if (!_movedOnly || OnlyRenderVisibleElements || _retaining || _useAbs || !ReferenceEquals(_movedOnlyFor, Edges)
+            || _movedOnlyHandles != _handlesVersion || _edgeSettings != EdgeSettings())
+            return false;
+        if (_drawnOfNode == null)
+        {
+            _drawnOfNode = new Dictionary<string, List<int>>();
+            for (var p = 0; p < _edgeViews.Count; p++)
+            {
+                var edge = _edgeViews[p].View.Edge;
+                AddDrawnOf(edge.Source, p);
+                if (edge.Target != edge.Source) AddDrawnOf(edge.Target, p);
+            }
+        }
+
+        foreach (var id in _movedNodes)
+        {
+            if (!_drawnOfNode.TryGetValue(id, out var positions)) continue;
+            foreach (var p in positions)
+            {
+                var drawn = _edgeViews[p];
+                // An edge that can no longer be drawn (its node is gone or hidden) changes the list: a complete pass makes it again.
+                if (ViewOf(drawn.View.Edge) is not { } view)
+                {
+                    _movedOnly = false;
+                    return false;
+                }
+
+                if (!ReferenceEquals(view, drawn.View)) _edgeViews[p] = drawn with { View = view };
+            }
+        }
+
+        ClearMovedNodes();
+        return true;
+
+        void AddDrawnOf(string node, int position)
+        {
+            if (!_drawnOfNode!.TryGetValue(node, out var list)) _drawnOfNode[node] = list = [];
+            list.Add(position);
+        }
     }
 
     // The edges sorted by stacking order, kept while the list and the setting are the same: a drag of nodes changes neither.
@@ -1062,8 +1183,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         if (_handleExtras.TryGetValue(slot, out var known) && known.Equals(extras)) return; // already applied to the measured handles
         _handleExtras[slot] = extras;
         // The settings of the component complete the measurement already made (the handle can change without changing size).
-        if (_handles.TryGetValue(key.NodeId, out var list))
-            _handles[key.NodeId] = list.Select(h => h.Type == key.Type && (h.Id ?? "") == (key.HandleId ?? "") ? WithExtras(h, extras) : h).ToList();
+        if (!_handles.TryGetValue(key.NodeId, out var list)) return;
+        _handlesVersion++;
+        _handles[key.NodeId] = list.Select(h => h.Type == key.Type && (h.Id ?? "") == (key.HandleId ?? "") ? WithExtras(h, extras) : h).ToList();
     }
 
     private static HandleInfo WithExtras(HandleInfo h, HandleExtras? e) => e == null

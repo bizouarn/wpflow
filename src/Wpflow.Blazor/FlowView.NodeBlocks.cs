@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Microsoft.AspNetCore.Components;
 using Microsoft.JSInterop;
 
@@ -26,6 +27,13 @@ public partial class FlowView
     private sealed class NodeBlock(int index)
     {
         public int Index { get; } = index;
+
+        /// <summary>The <c>@key</c> of the block, boxed once instead of at every render.</summary>
+        public object Key { get; } = index;
+
+        /// <summary>What the block draws (see FlowView.razor), made once.</summary>
+        public RenderFragment? Content { get; set; }
+
         public int Version { get; set; }
         public List<NodeSlot> Items { get; } = [];
     }
@@ -71,23 +79,27 @@ public partial class FlowView
                 var held = holds != null && holds[position]; // not asked to the pool: a drag step would hash every id
                 var n = nodes[position++];
                 var template = TemplateFor(n);
-                var drawn = slot < block.Items.Count ? block.Items[slot] : (NodeSlot?)null; // what the slot showed
-                if (composed && drawn is { Node: var kept, Template: var keptTemplate, Held: var wasHeld } && ReferenceEquals(kept, n)
-                    && Equals(keptTemplate, template) && wasHeld == held)
+                var shown = slot < block.Items.Count;
+                if (shown)
                 {
-                    slot++;
-                    continue;
+                    // Read in place: copying each slot (a struct with five references) at every step of a drag showed up in profiles.
+                    ref readonly var drawn = ref CollectionsMarshal.AsSpan(block.Items)[slot]; // what the slot showed
+                    if (composed && ReferenceEquals(drawn.Node, n) && Equals(drawn.Template, template) && drawn.Held == held)
+                    {
+                        slot++;
+                        continue;
+                    }
                 }
 
                 var next = held
                     ? new NodeSlot(n, NodeClasses(n) + " wf-held", NodeStyle(n) + "display:none;", NodeLabel(n), template, true)
                     : new NodeSlot(n, NodeClasses(n), NodeStyle(n), NodeLabel(n), template);
-                if (drawn is not { } previous)
+                if (!shown)
                 {
                     block.Items.Add(next);
                     changed = true;
                 }
-                else if (!previous.Equals(next))
+                else if (!CollectionsMarshal.AsSpan(block.Items)[slot].Equals(next))
                 {
                     block.Items[slot] = next;
                     changed = true;
@@ -109,6 +121,17 @@ public partial class FlowView
     private sealed class EdgeBlock(int index)
     {
         public int Index { get; } = index;
+
+        /// <summary>The <c>@key</c>s of the block and of its labels, made once instead of at every render.</summary>
+        public object Key { get; } = index;
+
+        public string LabelKey { get; } = "l" + index;
+
+        /// <summary>What the block draws: its edges, then their labels (see FlowView.razor), made once.</summary>
+        public RenderFragment? Content { get; set; }
+
+        public RenderFragment? LabelContent { get; set; }
+
         public int Version { get; set; }
         public List<EdgeView> Items { get; } = [];
     }

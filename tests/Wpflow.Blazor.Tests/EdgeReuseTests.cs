@@ -95,6 +95,27 @@ public sealed class EdgeReuseTests : FlowViewTestContext
     }
 
     [Fact]
+    public async Task After_a_drag_an_edge_whose_node_goes_is_no_longer_drawn()
+    {
+        var host = await Open();
+        await host.Find(Css.OfNode("a")).TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 20, ClientY = 20 });
+        for (var i = 1; i <= 3; i++) await Move(host, 30 + i * 6, 20);
+        await Release(host, 48, 20);
+
+        // Only the edges of the changed nodes are looked at after a drag: one that can no longer be drawn changes the list.
+        await host.InvokeAsync(() => host.Instance.View.ApplyNodeChanges([new NodeRemoveChange("c")]));
+
+        Assert.Single(host.FindAll("[data-edge]"));
+        Assert.NotNull(host.Find("[data-edge='e-ab']"));
+
+        // Then the drag of another node still redraws its edge.
+        var path = host.Find("[data-edge='e-ab']").GetAttribute("d");
+        await host.Find(Css.OfNode("b")).TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 320, ClientY = 120 });
+        for (var i = 1; i <= 3; i++) await Move(host, 330 + i * 6, 120);
+        Assert.NotEqual(path, host.Find("[data-edge='e-ab']").GetAttribute("d"));
+    }
+
+    [Fact]
     public async Task Hovering_the_pane_redraws_no_edge()
     {
         var host = await Open();
