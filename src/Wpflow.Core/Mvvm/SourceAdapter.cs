@@ -176,8 +176,11 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         Dictionary<string, int>? index = null;
         if (models.Length > 1)
         {
-            index = new Dictionary<string, int>(current.Count);
-            for (var i = 0; i < current.Count; i++) index.TryAdd(IdOfRecord(current[i]), i);
+            index = new Dictionary<string, int>(models.Length);
+            foreach (var model in models)
+                if (_idByModel.TryGetValue(model, out var id))
+                    index[id] = -1;
+            Locate(current, index);
         }
 
         List<T>? list = null;
@@ -205,6 +208,23 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         if (unchanged != null)
             foreach (var item in unchanged)
                 Notified?.Invoke(item);
+    }
+
+    /// <summary>
+    ///     Sets the position in <paramref name="items" /> of each id of <paramref name="ids" /> (values -1 on entry; the first
+    ///     element wins on a duplicate), in one pass that stops once they are all found. A burst re-reads a few ViewModels: an
+    ///     index of every element of a large graph at each step of a drag was most of what it allocated.
+    /// </summary>
+    private void Locate(IReadOnlyList<T> items, Dictionary<string, int> ids)
+    {
+        var missing = ids.Count;
+        for (var i = 0; i < items.Count && missing > 0; i++)
+        {
+            var id = IdOfRecord(items[i]);
+            if (!ids.TryGetValue(id, out var at) || at >= 0) continue;
+            ids[id] = i;
+            missing--;
+        }
     }
 
     private int IndexOf(IReadOnlyList<T> items, string id)
@@ -341,12 +361,15 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
 
         if (notified.Count == 0) return;
         var current = _current();
-        var index = new Dictionary<string, int>(current.Count);
-        for (var i = 0; i < current.Count; i++) index.TryAdd(IdOfRecord(current[i]), i);
+        var index = new Dictionary<string, int>(notified.Count);
+        foreach (var model in notified)
+            if (_idByModel.TryGetValue(model, out var id))
+                index[id] = -1;
+        Locate(current, index);
         List<T>? list = null;
         foreach (var model in notified)
         {
-            if (!_idByModel.TryGetValue(model, out var id) || !index.TryGetValue(id, out var at)) continue;
+            if (!_idByModel.TryGetValue(model, out var id) || !index.TryGetValue(id, out var at) || at < 0) continue;
             var read = Project(model, current[at]);
             if (read.Equals(current[at])) continue;
             list ??= current.ToList();
@@ -456,7 +479,8 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
     private protected override string IdOfRecord(Node item) => item.Id;
     private protected override Node NewRecord(string id) => new(id, XYPosition.Zero);
     private protected override object? DataOf(Node item) => item.Data;
-    private protected override Node WithData(Node item, object? data) => item with { Data = data };
+    // The same record when the data did not change: the projection of a moved node makes no record for it.
+    private protected override Node WithData(Node item, object? data) => Equals(item.Data, data) ? item : item with { Data = data };
     private protected override object? DefaultData(object model, Node previous) => model;
 
     /// <summary>Writes back to the ViewModels what the view has just applied.</summary>
@@ -560,7 +584,7 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
     private protected override string IdOfRecord(Edge item) => item.Id;
     private protected override Edge NewRecord(string id) => new(id, "", "");
     private protected override object? DataOf(Edge item) => item.Data;
-    private protected override Edge WithData(Edge item, object? data) => item with { Data = data };
+    private protected override Edge WithData(Edge item, object? data) => Equals(item.Data, data) ? item : item with { Data = data };
     private protected override object? DefaultData(object model, Edge previous) => previous.Data;
 
     /// <summary>Writes back to the ViewModels what the view has just applied.</summary>

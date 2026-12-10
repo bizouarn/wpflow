@@ -81,7 +81,9 @@ public sealed class EdgeReuseTests : FlowViewTestContext
     [Fact]
     public async Task Dragging_a_node_redraws_only_its_edges()
     {
-        var host = await Open();
+        // The pointer stays within the auto-pan band of the top edge: when the suite runs slowly, the timer of the auto-pan moved
+        // the node between two steps and drew the edge once more. Only the steps are counted here.
+        var host = await Open(s => s[nameof(FlowView.AutoPanOnNodeDrag)] = false);
         await host.Find(Css.OfNode("a")).TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 20, ClientY = 20 });
         await Move(host, 40, 20);
         _drawn.Clear();
@@ -113,6 +115,61 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         await host.Find(Css.OfNode("b")).TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 320, ClientY = 120 });
         for (var i = 1; i <= 3; i++) await Move(host, 330 + i * 6, 120);
         Assert.NotEqual(path, host.Find("[data-edge='e-ab']").GetAttribute("d"));
+    }
+
+    // After a drag, a render only looks at the nodes that are new objects: what else changes must still be drawn.
+
+    private static async Task DragA(IRenderedComponent<Host> host)
+    {
+        await host.Find(Css.OfNode("a")).TriggerEventAsync("onpointerdown", new PointerEventArgs { Button = 0, ClientX = 20, ClientY = 20 });
+        for (var i = 1; i <= 3; i++) await Move(host, 30 + i * 6, 20);
+        await Release(host, 48, 20);
+    }
+
+    [Fact]
+    public async Task After_a_drag_a_node_that_is_hidden_disappears_with_its_edge()
+    {
+        var host = await Open();
+        await DragA(host);
+
+        await host.InvokeAsync(() => host.Instance.View.ApplyNodeChanges([new NodeReplaceChange("c", C with { Hidden = true })]));
+
+        Assert.Empty(host.FindAll(Css.OfNode("c")));
+        Assert.Empty(host.FindAll("[data-edge='e-cd']"));
+        Assert.NotEmpty(host.FindAll(Css.OfNode("d")));
+    }
+
+    [Fact]
+    public async Task After_a_drag_a_new_node_template_is_used()
+    {
+        var host = await Open();
+        await DragA(host);
+
+        RenderFragment<Node> template = n => builder =>
+        {
+            builder.OpenElement(0, "span");
+            builder.AddAttribute(1, "class", "templated");
+            builder.AddContent(2, n.Id);
+            builder.CloseElement();
+        };
+        host.Instance.Settings[nameof(FlowView.NodeTemplate)] = template;
+        host.Render();
+
+        Assert.Equal(4, host.FindAll(".templated").Count);
+    }
+
+    [Fact]
+    public async Task After_a_drag_a_node_replaced_in_place_in_the_list_is_drawn_again()
+    {
+        var host = await Open();
+        await DragA(host);
+        var nodes = (List<Node>)host.Instance.Settings[nameof(FlowView.Nodes)];
+
+        var at = nodes.FindIndex(n => n.Id == "d");
+        nodes[at] = nodes[at] with { Position = new XYPosition(640, 260) };
+        host.Render();
+
+        Assert.Contains("translate(640px,260px)", host.Find(Css.OfNode("d")).GetAttribute("style"));
     }
 
     [Fact]

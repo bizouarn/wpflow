@@ -20,8 +20,15 @@ Measured on the same graph, without virtualization, outside the browser (the .NE
 - Blazor: the handles no longer follow every render of the view. Each `FlowHandle` subscribed to it, so a graph of 2,000 nodes called 4,000 handles after each render (and their subscription copied the list of the previous ones each time). They now look at their state only while a wire is drawn, and once after.
 - Blazor: without `OnlyRenderVisibleElements`, a drag step only looks again at the edges of the nodes that moved, instead of looking up both nodes and both handles of every edge. Without a tree (`ParentId`) or an origin; otherwise every edge is looked at, as before.
 - Blazor: the blocks of nodes, edges and labels keep their content and their keys from one render to the next, instead of new delegates, closures, boxed keys and strings for each block at each render; the settings of the edges are compared without being boxed; changes that select nothing (a drag step) no longer have the selection looked for again in every node.
+- Blazor: without `OnlyRenderVisibleElements`, a render whose nodes have the same ids in the same order as at the previous one, none hidden (a drag step, a selection, a measurement), only composes again the nodes that are new objects, and writes the edges it redrew into their blocks, instead of walking every node and every edge to gather, compare and place them. Without a tree (`ParentId`), an origin or `NodeAriaLabelProvider`; otherwise every node is looked at, as before.
+- Blazor: the settings of a handle are compared without reflection: the equality of the record boxed its `EventCallback` and read its fields by reflection, for each handle of the dragged node at each step.
 - Core: `DragSelection.CollectStart`, called at each press on a node, only indexes the nodes by id when a selected node has a parent; it no longer throws on duplicate ids (which are not supported).
-- Together, a step that drags one node went from about 2.9 ms to about 1.25 ms and 60 KB to 45 KB allocated, and a click that selects a node from about 4.2 ms to about 2.3 ms and 157 KB to 61 KB.
+- Together, a step that drags one node went from about 2.9 ms to about 0.95 ms and 60 KB to 45 KB allocated, and a click that selects a node from about 4.2 ms to about 1.85 ms and 157 KB to 61 KB.
+
+### Performance (ViewModels bound with `NodesSource` and `EdgesSource`, WPF and Blazor)
+
+- Core: re-reading a ViewModel that notified only makes a new record for a property whose value changed; it used to make one for each mapped property, and one for the data. A burst of notifications, and the re-reading of the ViewModels after a gesture writes to them, find their elements in one pass that stops once they are all found, instead of indexing every element of the list.
+- On 2,000 nodes bound to ViewModels (WPF), moving 50 of them from the ViewModels allocates about 200 KB per frame instead of 305 KB.
 
 ### Performance and fix (Blazor pinch on touch screens)
 

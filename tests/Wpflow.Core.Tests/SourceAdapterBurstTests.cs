@@ -124,6 +124,37 @@ public class SourceAdapterBurstTests
     }
 
     [Fact]
+    public void A_burst_finds_the_nodes_it_moves_and_leaves_the_others_as_they_were()
+    {
+        var view = new View();
+        var before = view.Nodes;
+
+        view.Source[45].X = 3; // applied at once
+        view.Source[45].Y = 4;
+        view.Source[2].Y = 8;
+        view.Run();
+
+        Assert.Equal(new XYPosition(3, 4), view.Nodes[45].Position);
+        Assert.Equal(new XYPosition(0, 8), view.Nodes[2].Position);
+        for (var i = 0; i < before.Count; i++)
+            if (i != 2 && i != 45)
+                Assert.Same(before[i], view.Nodes[i]);
+        Assert.Same(view.Source[45], view.Nodes[45].Data); // the data (the ViewModel itself) is kept
+    }
+
+    [Fact]
+    public void A_notification_that_changes_nothing_keeps_the_record()
+    {
+        var view = new View(defers: false);
+        var before = view.Nodes[7];
+
+        view.Source[7].Raise(nameof(Model.X));
+
+        Assert.Same(before, view.Nodes[7]);
+        Assert.Equal(0, view.Pushes);
+    }
+
+    [Fact]
     public void A_notification_from_another_thread_is_not_queued()
     {
         var view = new View();

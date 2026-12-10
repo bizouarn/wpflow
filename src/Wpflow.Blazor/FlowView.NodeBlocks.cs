@@ -118,6 +118,71 @@ public partial class FlowView
         }
     }
 
+    // The nodes of the last complete pass that drew every node of a flat graph without virtualization, in their slots: block
+    // i / NodeBlockSize, slot i % NodeBlockSize (see RedrawChangedNodesOnly).
+    private Node[] _prepared = [];
+    private bool _preparedFlat;
+    private RenderFragment<Node>? _preparedTemplate;
+    private KeyValuePair<string, RenderFragment<Node>>[]? _preparedTemplates;
+    private readonly List<int> _changedSlots = [];
+
+    /// <summary>After a complete pass: can the next render only look at the nodes that are new objects?</summary>
+    private void RememberFlatPass(bool notVirtualized)
+    {
+        _preparedFlat = notVirtualized && !_retaining && _held.Count == 0 && _renderNodes.Count == Nodes.Count;
+        if (!_preparedFlat) return;
+        Remember(Nodes, ref _prepared);
+        if (SameTemplates()) return;
+        _preparedTemplate = NodeTemplate;
+        _preparedTemplates = NodeTemplates?.ToArray();
+    }
+
+    private bool SameTemplates()
+    {
+        if (!Equals(NodeTemplate, _preparedTemplate)) return false;
+        if (NodeTemplates == null || _preparedTemplates == null) return NodeTemplates == null && _preparedTemplates == null;
+        if (NodeTemplates.Count != _preparedTemplates.Length) return false;
+        foreach (var (type, template) in _preparedTemplates)
+            if (!NodeTemplates.TryGetValue(type, out var now) || !Equals(now, template))
+                return false;
+        return true;
+    }
+
+    /// <summary>
+    ///     A render of a flat graph without virtualization whose nodes have the same ids in the same order as at the last complete
+    ///     pass, none hidden (a drag step, a selection, a measurement): only the slots of the nodes that are new objects are composed
+    ///     again, instead of walking every node to gather, compare and place them. Under the conditions where
+    ///     <see cref="UpdateNodeBlocks" /> already keeps the slot of an unchanged node as it is. False: a complete pass is needed.
+    /// </summary>
+    private bool RedrawChangedNodesOnly()
+    {
+        if (!_preparedFlat || WaitsForViewSize || Virtualizes || _retaining || _held.Count > 0 || _useAbs
+            || NodeAriaLabelProvider != null || Nodes.Count != _prepared.Length || NodeFlags() != _slotFlags || !SameTemplates())
+            return false;
+        _changedSlots.Clear();
+        for (var i = 0; i < _prepared.Length; i++)
+        {
+            var n = Nodes[i];
+            if (ReferenceEquals(n, _prepared[i])) continue;
+            if (n.Hidden || n.Id != _prepared[i].Id) return false;
+            _changedSlots.Add(i);
+        }
+
+        foreach (var i in _changedSlots)
+        {
+            var n = Nodes[i];
+            _prepared[i] = n;
+            _renderNodes[i] = n;
+            var block = _nodeBlocks[i / NodeBlockSize];
+            var next = new NodeSlot(n, NodeClasses(n), NodeStyle(n), NodeLabel(n), TemplateFor(n));
+            if (CollectionsMarshal.AsSpan(block.Items)[i % NodeBlockSize].Equals(next)) continue;
+            block.Items[i % NodeBlockSize] = next;
+            block.Version = ++_nodeBlockVersion;
+        }
+
+        return true;
+    }
+
     private sealed class EdgeBlock(int index)
     {
         public int Index { get; } = index;
@@ -138,6 +203,7 @@ public partial class FlowView
 
     private readonly List<EdgeBlock> _edgeBlocks = [];
     private int _edgeBlockVersion;
+    private int[] _edgeBlockStarts = []; // position in the drawn edges of the first edge of each block, at the last complete update
 
     /// <summary>
     ///     The same for the edges, by position in the list they come from (<see cref="Edges" />, or its stacking order), not among
@@ -146,7 +212,25 @@ public partial class FlowView
     /// </summary>
     private void UpdateEdgeBlocks(List<DrawnEdge> drawn)
     {
+        if (_edgeViewsPatched && ReferenceEquals(drawn, _edgeViews))
+        {
+            // Only some views of the last complete pass were replaced (see RedrawEdgesOfChangedNodes): the blocks hold the same edges.
+            foreach (var p in _changedEdges)
+            {
+                var (index, view) = drawn[p];
+                var b = index / NodeBlockSize;
+                var block = _edgeBlocks[b];
+                var slot = p - _edgeBlockStarts[b];
+                if (ReferenceEquals(block.Items[slot], view)) continue;
+                block.Items[slot] = view;
+                block.Version = ++_edgeBlockVersion;
+            }
+
+            return;
+        }
+
         var blockCount = (Edges.Count + NodeBlockSize - 1) / NodeBlockSize;
+        if (_edgeBlockStarts.Length != blockCount) _edgeBlockStarts = new int[blockCount];
         while (_edgeBlocks.Count < blockCount) _edgeBlocks.Add(new EdgeBlock(_edgeBlocks.Count));
         if (_edgeBlocks.Count > blockCount) _edgeBlocks.RemoveRange(blockCount, _edgeBlocks.Count - blockCount);
         var position = 0;
@@ -155,6 +239,7 @@ public partial class FlowView
             var block = _edgeBlocks[b];
             var changed = false;
             var slot = 0;
+            _edgeBlockStarts[b] = position;
             for (; position < drawn.Count && drawn[position].Index / NodeBlockSize == b; position++, slot++)
             {
                 var view = drawn[position].View;

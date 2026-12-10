@@ -31,42 +31,55 @@ internal static class ModelBindings
 
     private static int? Integer(object? raw) => Number(raw) is { } d ? (int)d : null;
 
+    /// <summary>
+    ///     A binding from the getter of the property in the record, the conversion of the raw value of the ViewModel and the copy of
+    ///     the record with a new value. Reading a value equal to the one in the record gives back the same record: re-reading a
+    ///     ViewModel whose X changed no longer makes a record for each of its other properties (a burst of a drag re-reads every
+    ///     mapped property of each node it moves).
+    /// </summary>
+    private static ModelBinding<T> Binding<T, TValue>(string path, Func<T, TValue> get, Func<T, object?, TValue> convert,
+        Func<T, TValue, T> set, bool always) =>
+        new(path, item => get(item), (to, from) => set(to, get(from)), (item, raw) =>
+        {
+            var value = convert(item, raw);
+            return EqualityComparer<TValue>.Default.Equals(get(item), value) ? item : set(item, value);
+        }, always);
+
     public static List<ModelBinding<Node>> For(NodeMappingBase m)
     {
         var list = new List<ModelBinding<Node>>();
 
-        Add(m.XPath, n => n.Position.X, (t, f) => t with { Position = new XYPosition(f.Position.X, t.Position.Y) },
-            (n, raw) => n with { Position = n.Position with { X = Number(raw) ?? n.Position.X } }, true);
-        Add(m.YPath, n => n.Position.Y, (t, f) => t with { Position = new XYPosition(t.Position.X, f.Position.Y) },
-            (n, raw) => n with { Position = n.Position with { Y = Number(raw) ?? n.Position.Y } }, true);
-        Add(m.TypePath, n => n.Type, (t, f) => t with { Type = f.Type }, (n, raw) => n with { Type = raw?.ToString() ?? "default" }, true);
-        Add(m.ParentIdPath, n => n.ParentId, (t, f) => t with { ParentId = f.ParentId }, (n, raw) => n with { ParentId = raw?.ToString() }, true);
-        Add(m.WidthPath, n => n.FixedWidth, (t, f) => t with { FixedWidth = f.FixedWidth }, (n, raw) => n with { FixedWidth = Number(raw) }, true);
-        Add(m.HeightPath, n => n.FixedHeight, (t, f) => t with { FixedHeight = f.FixedHeight }, (n, raw) => n with { FixedHeight = Number(raw) }, true);
-        Add(m.SelectedPath, n => n.Selected, (t, f) => t with { Selected = f.Selected }, (n, raw) => n with { Selected = Flag(raw, n.Selected) }, true);
-        Add(m.DraggablePath, n => n.Draggable, (t, f) => t with { Draggable = f.Draggable }, (n, raw) => n with { Draggable = Flag(raw, n.Draggable) });
-        Add(m.SelectablePath, n => n.Selectable, (t, f) => t with { Selectable = f.Selectable }, (n, raw) => n with { Selectable = Flag(raw, n.Selectable) });
-        Add(m.HiddenPath, n => n.Hidden, (t, f) => t with { Hidden = f.Hidden }, (n, raw) => n with { Hidden = Flag(raw, n.Hidden) });
-        Add(m.ConnectablePath, n => n.Connectable, (t, f) => t with { Connectable = f.Connectable }, (n, raw) => n with { Connectable = Flag(raw, n.Connectable) });
-        Add(m.DeletablePath, n => n.Deletable, (t, f) => t with { Deletable = f.Deletable }, (n, raw) => n with { Deletable = Flag(raw, n.Deletable) });
-        Add(m.ExtentParentPath, n => n.ExtentParent, (t, f) => t with { ExtentParent = f.ExtentParent }, (n, raw) => n with { ExtentParent = Flag(raw, n.ExtentParent) });
-        Add(m.ExtentPath, n => n.Extent, (t, f) => t with { Extent = f.Extent }, (n, raw) => n with { Extent = Struct<Rect>(raw) });
-        Add(m.ExpandParentPath, n => n.ExpandParent, (t, f) => t with { ExpandParent = f.ExpandParent }, (n, raw) => n with { ExpandParent = Flag(raw, n.ExpandParent) });
-        Add(m.SourcePositionPath, n => n.SourcePosition, (t, f) => t with { SourcePosition = f.SourcePosition }, (n, raw) => n with { SourcePosition = Struct<Position>(raw) });
-        Add(m.TargetPositionPath, n => n.TargetPosition, (t, f) => t with { TargetPosition = f.TargetPosition }, (n, raw) => n with { TargetPosition = Struct<Position>(raw) });
-        Add(m.DragHandlePath, n => n.DragHandle, (t, f) => t with { DragHandle = f.DragHandle }, (n, raw) => n with { DragHandle = raw?.ToString() });
-        Add(m.ZIndexPath, n => n.ZIndex, (t, f) => t with { ZIndex = f.ZIndex }, (n, raw) => n with { ZIndex = Integer(raw) });
-        Add(m.AriaLabelPath, n => n.AriaLabel, (t, f) => t with { AriaLabel = f.AriaLabel }, (n, raw) => n with { AriaLabel = raw?.ToString() });
-        Add(m.OriginPath, n => n.Origin, (t, f) => t with { Origin = f.Origin }, (n, raw) => n with { Origin = Struct<XYPosition>(raw) });
-        Add(m.RotationPath, n => n.Rotation, (t, f) => t with { Rotation = f.Rotation }, (n, raw) => n with { Rotation = Number(raw) ?? 0 });
-        Add(m.InitialWidthPath, n => n.InitialWidth, (t, f) => t with { InitialWidth = f.InitialWidth }, (n, raw) => n with { InitialWidth = Number(raw) });
-        Add(m.InitialHeightPath, n => n.InitialHeight, (t, f) => t with { InitialHeight = f.InitialHeight }, (n, raw) => n with { InitialHeight = Number(raw) });
-        Add(m.HandlesPath, n => n.Handles, (t, f) => t with { Handles = f.Handles }, (n, raw) => n with { Handles = raw as IReadOnlyList<HandleInfo> });
+        Add(m.XPath, n => n.Position.X, (n, raw) => Number(raw) ?? n.Position.X, static (n, v) => n with { Position = n.Position with { X = v } }, true);
+        Add(m.YPath, n => n.Position.Y, (n, raw) => Number(raw) ?? n.Position.Y, static (n, v) => n with { Position = n.Position with { Y = v } }, true);
+        Add(m.TypePath, n => n.Type, (n, raw) => raw?.ToString() ?? "default", static (n, v) => n with { Type = v }, true);
+        Add(m.ParentIdPath, n => n.ParentId, (n, raw) => raw?.ToString(), static (n, v) => n with { ParentId = v }, true);
+        Add(m.WidthPath, n => n.FixedWidth, (n, raw) => Number(raw), static (n, v) => n with { FixedWidth = v }, true);
+        Add(m.HeightPath, n => n.FixedHeight, (n, raw) => Number(raw), static (n, v) => n with { FixedHeight = v }, true);
+        Add(m.SelectedPath, n => n.Selected, (n, raw) => Flag(raw, n.Selected), static (n, v) => n with { Selected = v }, true);
+        Add(m.DraggablePath, n => n.Draggable, (n, raw) => Flag(raw, n.Draggable), static (n, v) => n with { Draggable = v });
+        Add(m.SelectablePath, n => n.Selectable, (n, raw) => Flag(raw, n.Selectable), static (n, v) => n with { Selectable = v });
+        Add(m.HiddenPath, n => n.Hidden, (n, raw) => Flag(raw, n.Hidden), static (n, v) => n with { Hidden = v });
+        Add(m.ConnectablePath, n => n.Connectable, (n, raw) => Flag(raw, n.Connectable), static (n, v) => n with { Connectable = v });
+        Add(m.DeletablePath, n => n.Deletable, (n, raw) => Flag(raw, n.Deletable), static (n, v) => n with { Deletable = v });
+        Add(m.ExtentParentPath, n => n.ExtentParent, (n, raw) => Flag(raw, n.ExtentParent), static (n, v) => n with { ExtentParent = v });
+        Add(m.ExtentPath, n => n.Extent, (n, raw) => Struct<Rect>(raw), static (n, v) => n with { Extent = v });
+        Add(m.ExpandParentPath, n => n.ExpandParent, (n, raw) => Flag(raw, n.ExpandParent), static (n, v) => n with { ExpandParent = v });
+        Add(m.SourcePositionPath, n => n.SourcePosition, (n, raw) => Struct<Position>(raw), static (n, v) => n with { SourcePosition = v });
+        Add(m.TargetPositionPath, n => n.TargetPosition, (n, raw) => Struct<Position>(raw), static (n, v) => n with { TargetPosition = v });
+        Add(m.DragHandlePath, n => n.DragHandle, (n, raw) => raw?.ToString(), static (n, v) => n with { DragHandle = v });
+        Add(m.ZIndexPath, n => n.ZIndex, (n, raw) => Integer(raw), static (n, v) => n with { ZIndex = v });
+        Add(m.AriaLabelPath, n => n.AriaLabel, (n, raw) => raw?.ToString(), static (n, v) => n with { AriaLabel = v });
+        Add(m.OriginPath, n => n.Origin, (n, raw) => Struct<XYPosition>(raw), static (n, v) => n with { Origin = v });
+        Add(m.RotationPath, n => n.Rotation, (n, raw) => Number(raw) ?? 0, static (n, v) => n with { Rotation = v });
+        Add(m.InitialWidthPath, n => n.InitialWidth, (n, raw) => Number(raw), static (n, v) => n with { InitialWidth = v });
+        Add(m.InitialHeightPath, n => n.InitialHeight, (n, raw) => Number(raw), static (n, v) => n with { InitialHeight = v });
+        Add(m.HandlesPath, n => n.Handles, (n, raw) => raw as IReadOnlyList<HandleInfo>, static (n, v) => n with { Handles = v });
         return list;
 
-        void Add(string? path, Func<Node, object?> value, Func<Node, Node, Node> copy, Func<Node, object?, Node> read, bool always = false)
+        void Add<TValue>(string? path, Func<Node, TValue> get, Func<Node, object?, TValue> convert, Func<Node, TValue, Node> set,
+            bool always = false)
         {
-            if (path != null) list.Add(new ModelBinding<Node>(path, value, copy, read, always));
+            if (path != null) list.Add(Binding(path, get, convert, set, always));
         }
     }
 
@@ -74,35 +87,36 @@ internal static class ModelBindings
     {
         var list = new List<ModelBinding<Edge>>();
 
-        Add(m.SourcePath, e => e.Source, (t, f) => t with { Source = f.Source }, (e, raw) => e with { Source = raw?.ToString() ?? "" }, true);
-        Add(m.TargetPath, e => e.Target, (t, f) => t with { Target = f.Target }, (e, raw) => e with { Target = raw?.ToString() ?? "" }, true);
-        Add(m.SourceHandlePath, e => e.SourceHandle, (t, f) => t with { SourceHandle = f.SourceHandle }, (e, raw) => e with { SourceHandle = raw?.ToString() }, true);
-        Add(m.TargetHandlePath, e => e.TargetHandle, (t, f) => t with { TargetHandle = f.TargetHandle }, (e, raw) => e with { TargetHandle = raw?.ToString() }, true);
-        Add(m.TypePath, e => e.Type, (t, f) => t with { Type = f.Type }, (e, raw) => e with { Type = raw?.ToString() ?? "default" }, true);
-        Add(m.LabelPath, e => e.Label, (t, f) => t with { Label = f.Label }, (e, raw) => e with { Label = raw?.ToString() }, true);
-        Add(m.AnimatedPath, e => e.Animated, (t, f) => t with { Animated = f.Animated }, (e, raw) => e with { Animated = Flag(raw, e.Animated) }, true);
-        Add(m.SelectedPath, e => e.Selected, (t, f) => t with { Selected = f.Selected }, (e, raw) => e with { Selected = Flag(raw, e.Selected) }, true);
-        Add(m.MarkerStartPath, e => e.MarkerStart, (t, f) => t with { MarkerStart = f.MarkerStart }, (e, raw) => e with { MarkerStart = Struct<EdgeMarker>(raw) ?? e.MarkerStart }, true);
-        Add(m.MarkerEndPath, e => e.MarkerEnd, (t, f) => t with { MarkerEnd = f.MarkerEnd }, (e, raw) => e with { MarkerEnd = Struct<EdgeMarker>(raw) ?? e.MarkerEnd }, true);
-        Add(m.HiddenPath, e => e.Hidden, (t, f) => t with { Hidden = f.Hidden }, (e, raw) => e with { Hidden = Flag(raw, e.Hidden) });
-        Add(m.SelectablePath, e => e.Selectable, (t, f) => t with { Selectable = f.Selectable }, (e, raw) => e with { Selectable = Flag(raw, e.Selectable) });
-        Add(m.DeletablePath, e => e.Deletable, (t, f) => t with { Deletable = f.Deletable }, (e, raw) => e with { Deletable = Flag(raw, e.Deletable) });
-        Add(m.ReconnectablePath, e => e.Reconnectable, (t, f) => t with { Reconnectable = f.Reconnectable }, (e, raw) => e with { Reconnectable = Flag(raw, e.Reconnectable) });
-        Add(m.MarkerStartKeyPath, e => e.MarkerStartKey, (t, f) => t with { MarkerStartKey = f.MarkerStartKey }, (e, raw) => e with { MarkerStartKey = raw?.ToString() });
-        Add(m.MarkerEndKeyPath, e => e.MarkerEndKey, (t, f) => t with { MarkerEndKey = f.MarkerEndKey }, (e, raw) => e with { MarkerEndKey = raw?.ToString() });
-        Add(m.InteractionWidthPath, e => e.InteractionWidth, (t, f) => t with { InteractionWidth = f.InteractionWidth }, (e, raw) => e with { InteractionWidth = Number(raw) });
-        Add(m.ZIndexPath, e => e.ZIndex, (t, f) => t with { ZIndex = f.ZIndex }, (e, raw) => e with { ZIndex = Integer(raw) });
-        Add(m.AriaLabelPath, e => e.AriaLabel, (t, f) => t with { AriaLabel = f.AriaLabel }, (e, raw) => e with { AriaLabel = raw?.ToString() });
-        Add(m.StylePath, e => e.Style, (t, f) => t with { Style = f.Style }, (e, raw) => e with { Style = raw as EdgeStyleOptions });
-        Add(m.LabelStylePath, e => e.LabelStyle, (t, f) => t with { LabelStyle = f.LabelStyle }, (e, raw) => e with { LabelStyle = raw as EdgeLabelOptions });
-        Add(m.PathOptionsPath, e => e.PathOptions, (t, f) => t with { PathOptions = f.PathOptions }, (e, raw) => e with { PathOptions = raw as EdgePathOptions });
-        Add(m.MarkerStartOptionsPath, e => e.MarkerStartOptions, (t, f) => t with { MarkerStartOptions = f.MarkerStartOptions }, (e, raw) => e with { MarkerStartOptions = raw as EdgeMarkerOptions });
-        Add(m.MarkerEndOptionsPath, e => e.MarkerEndOptions, (t, f) => t with { MarkerEndOptions = f.MarkerEndOptions }, (e, raw) => e with { MarkerEndOptions = raw as EdgeMarkerOptions });
+        Add(m.SourcePath, e => e.Source, (e, raw) => raw?.ToString() ?? "", static (e, v) => e with { Source = v }, true);
+        Add(m.TargetPath, e => e.Target, (e, raw) => raw?.ToString() ?? "", static (e, v) => e with { Target = v }, true);
+        Add(m.SourceHandlePath, e => e.SourceHandle, (e, raw) => raw?.ToString(), static (e, v) => e with { SourceHandle = v }, true);
+        Add(m.TargetHandlePath, e => e.TargetHandle, (e, raw) => raw?.ToString(), static (e, v) => e with { TargetHandle = v }, true);
+        Add(m.TypePath, e => e.Type, (e, raw) => raw?.ToString() ?? "default", static (e, v) => e with { Type = v }, true);
+        Add(m.LabelPath, e => e.Label, (e, raw) => raw?.ToString(), static (e, v) => e with { Label = v }, true);
+        Add(m.AnimatedPath, e => e.Animated, (e, raw) => Flag(raw, e.Animated), static (e, v) => e with { Animated = v }, true);
+        Add(m.SelectedPath, e => e.Selected, (e, raw) => Flag(raw, e.Selected), static (e, v) => e with { Selected = v }, true);
+        Add(m.MarkerStartPath, e => e.MarkerStart, (e, raw) => Struct<EdgeMarker>(raw) ?? e.MarkerStart, static (e, v) => e with { MarkerStart = v }, true);
+        Add(m.MarkerEndPath, e => e.MarkerEnd, (e, raw) => Struct<EdgeMarker>(raw) ?? e.MarkerEnd, static (e, v) => e with { MarkerEnd = v }, true);
+        Add(m.HiddenPath, e => e.Hidden, (e, raw) => Flag(raw, e.Hidden), static (e, v) => e with { Hidden = v });
+        Add(m.SelectablePath, e => e.Selectable, (e, raw) => Flag(raw, e.Selectable), static (e, v) => e with { Selectable = v });
+        Add(m.DeletablePath, e => e.Deletable, (e, raw) => Flag(raw, e.Deletable), static (e, v) => e with { Deletable = v });
+        Add(m.ReconnectablePath, e => e.Reconnectable, (e, raw) => Flag(raw, e.Reconnectable), static (e, v) => e with { Reconnectable = v });
+        Add(m.MarkerStartKeyPath, e => e.MarkerStartKey, (e, raw) => raw?.ToString(), static (e, v) => e with { MarkerStartKey = v });
+        Add(m.MarkerEndKeyPath, e => e.MarkerEndKey, (e, raw) => raw?.ToString(), static (e, v) => e with { MarkerEndKey = v });
+        Add(m.InteractionWidthPath, e => e.InteractionWidth, (e, raw) => Number(raw), static (e, v) => e with { InteractionWidth = v });
+        Add(m.ZIndexPath, e => e.ZIndex, (e, raw) => Integer(raw), static (e, v) => e with { ZIndex = v });
+        Add(m.AriaLabelPath, e => e.AriaLabel, (e, raw) => raw?.ToString(), static (e, v) => e with { AriaLabel = v });
+        Add(m.StylePath, e => e.Style, (e, raw) => raw as EdgeStyleOptions, static (e, v) => e with { Style = v });
+        Add(m.LabelStylePath, e => e.LabelStyle, (e, raw) => raw as EdgeLabelOptions, static (e, v) => e with { LabelStyle = v });
+        Add(m.PathOptionsPath, e => e.PathOptions, (e, raw) => raw as EdgePathOptions, static (e, v) => e with { PathOptions = v });
+        Add(m.MarkerStartOptionsPath, e => e.MarkerStartOptions, (e, raw) => raw as EdgeMarkerOptions, static (e, v) => e with { MarkerStartOptions = v });
+        Add(m.MarkerEndOptionsPath, e => e.MarkerEndOptions, (e, raw) => raw as EdgeMarkerOptions, static (e, v) => e with { MarkerEndOptions = v });
         return list;
 
-        void Add(string? path, Func<Edge, object?> value, Func<Edge, Edge, Edge> copy, Func<Edge, object?, Edge> read, bool always = false)
+        void Add<TValue>(string? path, Func<Edge, TValue> get, Func<Edge, object?, TValue> convert, Func<Edge, TValue, Edge> set,
+            bool always = false)
         {
-            if (path != null) list.Add(new ModelBinding<Edge>(path, value, copy, read, always));
+            if (path != null) list.Add(Binding(path, get, convert, set, always));
         }
     }
 }

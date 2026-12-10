@@ -605,6 +605,16 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     /// <summary>Computes the nodes to render (virtualization); called once per render.</summary>
     private List<Node> PrepareRender()
     {
+        if (RedrawChangedNodesOnly())
+        {
+            // As the complete pass below would leave them for a flat graph without virtualization.
+            _batchPending = _pacingEdges = false;
+            _checkedView = null;
+            _drawnVirtualized = false;
+            return _renderNodes;
+        }
+
+        _preparedFlat = false;
         _renderNodes.Clear();
         _renderIndex.Clear();
         var wasPending = _batchPending;
@@ -638,6 +648,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         NoteRenderedNodes();
         _pacingEdges = zones != null && (wasPending || drawnVersion != _renderedVersion);
         UpdateNodeBlocks();
+        RememberFlatPass(zones == null);
         return _renderNodes;
     }
 
@@ -878,7 +889,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     private List<DrawnEdge> DrawnEdgeViews()
     {
-        if (RedrawEdgesOfChangedNodes()) return _edgeViews;
+        _changedEdges.Clear();
+        _edgeViewsPatched = RedrawEdgesOfChangedNodes();
+        if (_edgeViewsPatched) return _edgeViews;
         _edgeViews.Clear();
         _edgeViews.AddRange(EdgeViews(paced: true));
         // Without virtualization every edge that can be drawn is: until something else changes, only the nodes that change can
@@ -897,6 +910,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private int _movedOnlyHandles;
     private int _handlesVersion; // changes with _handles
     private Dictionary<string, List<int>>? _drawnOfNode; // node id -> positions in _edgeViews
+    private bool _edgeViewsPatched; // the last DrawnEdgeViews only replaced the views at _changedEdges
+    private readonly List<int> _changedEdges = [];
 
     /// <summary>
     ///     A drag step on a graph that is not virtualized: only the edges of the nodes that moved are looked at again, instead of
@@ -931,7 +946,9 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
                     return false;
                 }
 
-                if (!ReferenceEquals(view, drawn.View)) _edgeViews[p] = drawn with { View = view };
+                if (ReferenceEquals(view, drawn.View)) continue;
+                _edgeViews[p] = drawn with { View = view };
+                _changedEdges.Add(p);
             }
         }
 
@@ -1180,12 +1197,31 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     internal void RegisterHandle((string NodeId, string? HandleId, HandleType Type) key, HandleExtras extras)
     {
         var slot = (key.NodeId, key.HandleId ?? "", key.Type);
-        if (_handleExtras.TryGetValue(slot, out var known) && known.Equals(extras)) return; // already applied to the measured handles
+        if (_handleExtras.TryGetValue(slot, out var known) && SameExtras(known, extras)) return; // already applied to the measured handles
         _handleExtras[slot] = extras;
         // The settings of the component complete the measurement already made (the handle can change without changing size).
         if (!_handles.TryGetValue(key.NodeId, out var list)) return;
         _handlesVersion++;
         _handles[key.NodeId] = list.Select(h => h.Type == key.Type && (h.Id ?? "") == (key.HandleId ?? "") ? WithExtras(h, extras) : h).ToList();
+    }
+
+    /// <summary>
+    ///     <see cref="HandleExtras" /> equality without its cost: a record compares its <see cref="EventCallback{TValue}" /> through
+    ///     <see cref="ValueType.Equals(object)" />, which boxes both and reads their fields by reflection, for each handle of the
+    ///     dragged node at each step. Its two fields (receiver and delegate) are compared here as that would, with <see cref="object.Equals(object, object)" />.
+    /// </summary>
+    private static bool SameExtras(HandleExtras a, HandleExtras b)
+    {
+        if (a.ConnectableStart != b.ConnectableStart || a.ConnectableEnd != b.ConnectableEnd || a.Connectable != b.Connectable
+            || !Equals(a.IsValidConnection, b.IsValidConnection))
+            return false;
+        if (System.Runtime.CompilerServices.Unsafe.SizeOf<EventCallback<Connection>>()
+            != System.Runtime.CompilerServices.Unsafe.SizeOf<(object?, object?)>()) return a.Equals(b); // another layout
+        var (ca, cb) = (a.Connected, b.Connected);
+        // Read in the same way on both sides: the order of the two fields does not matter.
+        var (x1, x2) = System.Runtime.CompilerServices.Unsafe.As<EventCallback<Connection>, (object?, object?)>(ref ca);
+        var (y1, y2) = System.Runtime.CompilerServices.Unsafe.As<EventCallback<Connection>, (object?, object?)>(ref cb);
+        return Equals(x1, y1) && Equals(x2, y2);
     }
 
     private static HandleInfo WithExtras(HandleInfo h, HandleExtras? e) => e == null
