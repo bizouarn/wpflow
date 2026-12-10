@@ -49,6 +49,14 @@ internal ref struct PathWriter
 #endif
     }
 
+    /// <summary>A point as <c>x,y</c>.</summary>
+    public void AppendPoint(double x, double y)
+    {
+        AppendNumber(x);
+        Append(',');
+        AppendNumber(y);
+    }
+
     private void Grow(int extra)
     {
         var next = ArrayPool<char>.Shared.Rent(Math.Max(_buffer.Length * 2, _length + extra));

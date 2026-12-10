@@ -237,5 +237,12 @@ public static class PageExtensions
         Assert.Fail("Timeout exceeded: " + because);
     }
 
+    /// <summary>The text of the element with this id.</summary>
+    public static Task<string> TextAsync(this IPage page, string id) => page.Locator("#" + id).InnerTextAsync();
+
+    /// <summary>Waits until the element with this id shows the expected text.</summary>
+    public static Task ExpectTextAsync(this IPage page, string id, string expected) =>
+        page.UntilAsync(async () => (await page.TextAsync(id)).Trim() == expected, $"#{id} shows \"{expected}\"");
+
     public static async Task<int> CountAsync(this IPage page, string selector) => await page.Locator(selector).CountAsync();
 }

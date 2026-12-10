@@ -352,7 +352,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
     {
         var page = await App.OpenAsync();
 
-        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Sombre" }).ClickAsync();
+        await page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "Dark" }).ClickAsync();
         await page.UntilAsync(async () => (await page.Locator(Css.Flow).GetAttributeAsync("class"))!.Contains(Css.ClassName(Css.Dark)), "dark theme");
 
         var start = (await page.ViewportAsync()).Zoom;

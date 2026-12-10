@@ -31,7 +31,7 @@ public class P2Tests
             flow.AddNodes([N("d", 50, 200)]);
             Assert.NotNull(flow.GetNode("d"));
 
-            flow.AddEdges([new Edge("x", "a", "b"), new Edge("e2", "b", "c")]); // « x » doublonne a→b
+            flow.AddEdges([new Edge("x", "a", "b"), new Edge("e2", "b", "c")]); // "x" duplicates a→b
             Assert.Equal(["e1", "e2"], flow.Edges.Select(e => e.Id));
 
             flow.UpdateNodeData("a", "bonjour");

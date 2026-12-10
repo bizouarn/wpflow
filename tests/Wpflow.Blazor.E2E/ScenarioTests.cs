@@ -48,11 +48,6 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
 
     private static string Handle(string table, string column, string type) => $"{Column(table, column)} {Css.Handle}[data-type='{type}']";
 
-    private static Task<string> TextAsync(IPage page, string id) => page.Locator("#" + id).InnerTextAsync();
-
-    private static Task ExpectTextAsync(IPage page, string id, string expected) =>
-        page.UntilAsync(async () => (await TextAsync(page, id)).Trim() == expected, $"#{id} vaut « {expected} »");
-
     /// <summary>The two ends of each edge path, in screen coordinates.</summary>
     private static async Task<double[][]> EndsAsync(IPage page) => await page.EvaluateAsync<double[][]>("""
         () => [...document.querySelectorAll('.wf-edge-path')].map(path => {
@@ -100,7 +95,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
     {
         var (page, errors) = await OpenAsync();
 
-        await ExpectTextAsync(page, "count", "4 tables, 2 relations");
+        await page.ExpectTextAsync("count", "4 tables, 2 relations");
         await AssertAttachedAsync(page, "customers", "id", "orders", "customer_id");
         await AssertAttachedAsync(page, "orders", "id", "lines", "order_id");
         Assert.Empty(errors);
@@ -112,15 +107,15 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         var (page, errors) = await OpenAsync();
 
         await ClickAsync(page, Column("orders", "note") + " span");
-        await ExpectTextAsync(page, "log", "click orders.note");
+        await page.ExpectTextAsync("log", "click orders.note");
         await ClickAsync(page, Column("orders", "customer_id") + " span", MouseButton.Right);
-        await ExpectTextAsync(page, "menu", "column orders.customer_id");
+        await page.ExpectTextAsync("menu", "column orders.customer_id");
         await ClickAsync(page, $"{Css.OfNode("orders")} .title", MouseButton.Right);
-        await ExpectTextAsync(page, "menu", "table orders");
+        await page.ExpectTextAsync("menu", "table orders");
         var zoom = (await page.ViewportAsync()).Zoom;
         var p = await page.CenterAsync(Column("customers", "email") + " em");
         await page.Mouse.DblClickAsync((float)p.X, (float)p.Y);
-        await page.UntilAsync(async () => (await TextAsync(page, "events")).Contains("double-click customers.email"), "double-click received");
+        await page.UntilAsync(async () => (await page.TextAsync("events")).Contains("double-click customers.email"), "double-click received");
         await page.WaitForTimeoutAsync(400);
         Assert.Equal(zoom, (await page.ViewportAsync()).Zoom);
         Assert.Empty(errors);
@@ -214,7 +209,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         Assert.Equal("abd", await input.InputValueAsync());
         await page.Keyboard.PressAsync("Control+z"); // undo of the field, not of the graph
         await page.WaitForTimeoutAsync(300);
-        await ExpectTextAsync(page, "count", "4 tables, 2 relations");
+        await page.ExpectTextAsync("count", "4 tables, 2 relations");
         Assert.Equal(position, await page.NodePosAsync("customers"));
         Assert.Equal(viewport, await page.ViewportAsync());
 
@@ -231,7 +226,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         var (page, errors) = await OpenAsync();
 
         await ClickAsync(page, ".relation-label[data-relation='r-orders']");
-        await ExpectTextAsync(page, "log", "label r-orders");
+        await page.ExpectTextAsync("log", "label r-orders");
 
         var point = await page.EvaluateAsync<double[]>("""
             () => {
@@ -241,11 +236,11 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
             }
             """);
         await page.Mouse.ClickAsync((float)point[0], (float)point[1], new() { Button = MouseButton.Right });
-        await page.UntilAsync(async () => (await TextAsync(page, "menu")).StartsWith("relation "), "menu of a relation");
+        await page.UntilAsync(async () => (await page.TextAsync("menu")).StartsWith("relation "), "menu of a relation");
 
         var graph = await page.Locator(".graph").BoundingBoxAsync();
         await page.Mouse.ClickAsync(graph!.X + graph.Width - 40, graph.Y + 20, new() { Button = MouseButton.Right });
-        await ExpectTextAsync(page, "menu", "background");
+        await page.ExpectTextAsync("menu", "background");
 
         await ClickAsync(page, $"{Css.OfNode("orders")} .title");
         await page.Keyboard.DownAsync("Control");
@@ -253,7 +248,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.Keyboard.UpAsync("Control");
         await page.WaitForTimeoutAsync(300);
         await ClickAsync(page, $"{Css.OfNode("lines")} .title", MouseButton.Right);
-        await ExpectTextAsync(page, "selection-menu", "selection of 2");
+        await page.ExpectTextAsync("selection-menu", "selection of 2");
         Assert.Empty(errors);
     }
 
@@ -262,21 +257,21 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
     {
         var (page, errors) = await OpenAsync();
         await ClickAsync(page, $"{Css.OfNode("orders")} .title");
-        await ExpectTextAsync(page, "log", "click orders");
+        await page.ExpectTextAsync("log", "click orders");
 
         await ClickAsync(page, $"{Css.OfNode("orders")} .title", MouseButton.Right);
-        await ExpectTextAsync(page, "menu", "table orders");
+        await page.ExpectTextAsync("menu", "table orders");
         await page.WaitForTimeoutAsync(500);
         Assert.Equal(1, await page.CountAsync($"{Css.OfNode("orders")}[aria-selected='true']"));
-        await ExpectTextAsync(page, "log", "click orders");
+        await page.ExpectTextAsync("log", "click orders");
 
         // Not on the background either: the menu opens, without click or deselection.
         var graph = await page.Locator(".graph").BoundingBoxAsync();
         await page.Mouse.ClickAsync(graph!.X + graph.Width - 40, graph.Y + 20, new() { Button = MouseButton.Right });
-        await ExpectTextAsync(page, "menu", "background");
+        await page.ExpectTextAsync("menu", "background");
         await page.WaitForTimeoutAsync(500);
         Assert.Equal(1, await page.CountAsync($"{Css.OfNode("orders")}[aria-selected='true']"));
-        await ExpectTextAsync(page, "log", "click orders");
+        await page.ExpectTextAsync("log", "click orders");
         Assert.Empty(errors);
     }
 
@@ -290,13 +285,13 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         var p = await page.CenterAsync(Column("customers", "email") + " em");
         await page.Mouse.DblClickAsync((float)p.X, (float)p.Y);
         await page.WaitForTimeoutAsync(900);
-        await ExpectTextAsync(page, "events", "click customers.email > double-click customers.email > click customers.email");
+        await page.ExpectTextAsync("events", "click customers.email > double-click customers.email > click customers.email");
 
         // A simple click afterwards is neither delayed nor doubled.
         await page.ClickAsync("#clear-events");
         await ClickAsync(page, Column("orders", "note") + " span");
         await page.WaitForTimeoutAsync(900);
-        await ExpectTextAsync(page, "events", "click orders.note");
+        await page.ExpectTextAsync("events", "click orders.note");
         Assert.Empty(errors);
     }
 
@@ -313,7 +308,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
 
         await ClickAsync(page, $"{Css.OfNode("lines")} .title", MouseButton.Right);
 
-        await ExpectTextAsync(page, "events", "selection of 2 > table lines");
+        await page.ExpectTextAsync("events", "selection of 2 > table lines");
         Assert.Empty(errors);
     }
 
@@ -345,10 +340,10 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         // text to int: refused; int to int: accepted.
         await page.DragAsync(await page.CenterAsync(Handle("customers", "name", "source")), await page.CenterAsync(Handle("lines", "id", "target")));
         await page.WaitForTimeoutAsync(500);
-        await ExpectTextAsync(page, "count", "4 tables, 2 relations");
+        await page.ExpectTextAsync("count", "4 tables, 2 relations");
 
         await page.DragAsync(await page.CenterAsync(Handle("customers", "id", "source")), await page.CenterAsync(Handle("lines", "id", "target")));
-        await ExpectTextAsync(page, "count", "4 tables, 3 relations");
+        await page.ExpectTextAsync("count", "4 tables, 3 relations");
         await AssertAttachedAsync(page, "customers", "id", "lines", "id");
         Assert.Empty(errors);
     }
@@ -364,12 +359,12 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.DragAsync(from, (from.X + 90, from.Y + 40));
         await page.WaitForTimeoutAsync(400);
         Assert.Equal(locked, await page.NodePosAsync("audit"));
-        await page.UntilAsync(async () => (await TextAsync(page, "refused")).Contains("move of audit"), "refusal noted");
+        await page.UntilAsync(async () => (await page.TextAsync("refused")).Contains("move of audit"), "refusal noted");
 
         await ClickAsync(page, $"{Css.OfNode("audit")} .title");
         await page.Keyboard.PressAsync("Delete");
         await page.WaitForTimeoutAsync(400);
-        await ExpectTextAsync(page, "count", "4 tables, 2 relations");
+        await page.ExpectTextAsync("count", "4 tables, 2 relations");
 
         from = await page.CenterAsync($"{Css.OfNode("orders")} .title");
         await page.DragAsync(from, (from.X + 60, from.Y + 30));
@@ -386,7 +381,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.WaitForTimeoutAsync(400);
 
         await page.ClickAsync("#load-library");
-        await ExpectTextAsync(page, "count", "2 tables, 1 relations");
+        await page.ExpectTextAsync("count", "2 tables, 1 relations");
         await page.ClickAsync("#fit");
         await AssertAttachedAsync(page, "books", "id", "authors", "book_id");
         var box = await page.Locator(Css.OfNode("authors")).BoundingBoxAsync();
@@ -396,7 +391,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         // Undo must not bring back the old schema.
         await page.ClickAsync("#undo");
         await page.WaitForTimeoutAsync(500);
-        await ExpectTextAsync(page, "count", "2 tables, 1 relations");
+        await page.ExpectTextAsync("count", "2 tables, 1 relations");
         Assert.Equal(2, await page.CountAsync(Css.Node));
         Assert.Empty(errors);
     }
@@ -408,15 +403,15 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         await page.ClickAsync("#save");
         await page.WaitForTimeoutAsync(300);
         await page.ClickAsync("#load-library");
-        await ExpectTextAsync(page, "count", "2 tables, 1 relations");
+        await page.ExpectTextAsync("count", "2 tables, 1 relations");
 
         await page.ClickAsync("#restore");
 
-        await ExpectTextAsync(page, "count", "4 tables, 2 relations");
+        await page.ExpectTextAsync("count", "4 tables, 2 relations");
         await page.ClickAsync("#fit");
         await AssertAttachedAsync(page, "customers", "id", "orders", "customer_id");
         await ClickAsync(page, Column("orders", "note") + " span");
-        await ExpectTextAsync(page, "log", "click orders.note");
+        await page.ExpectTextAsync("log", "click orders.note");
         Assert.Empty(errors);
     }
 
@@ -437,7 +432,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
 
         await page.DragAsync(await page.CenterAsync(Handle("customers", "id", "source")),
             await page.CenterAsync(Handle("lines", "id", "target")), steps: 40, pauseMs: 300);
-        await ExpectTextAsync(page, "count", "4 tables, 3 relations");
+        await page.ExpectTextAsync("count", "4 tables, 3 relations");
         Assert.NotEqual("0", await page.Locator($"{Css.OfNode("orders")} .rows").InnerTextAsync());
         await page.ClickAsync("#ticks");
         Assert.Empty(errors);
@@ -451,7 +446,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
 
         await page.ClickAsync("#load-wide");
 
-        await ExpectTextAsync(page, "count", "2 tables, 1 relations");
+        await page.ExpectTextAsync("count", "2 tables, 1 relations");
         await page.ClickAsync("#fit");
         await AssertAttachedAsync(page, "wide", "column_149", "other", "id");
         Assert.Empty(errors);

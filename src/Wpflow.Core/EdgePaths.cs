@@ -15,14 +15,10 @@ public static class EdgePaths
         var (cx, cy, ox, oy) = EdgeCenter(source, target);
         var writer = new PathWriter(stackalloc char[PathWriter.StackSize]);
         writer.Append("M ");
-        writer.AppendNumber(source.X);
-        writer.Append(',');
-        writer.AppendNumber(source.Y);
+        writer.AppendPoint(source.X, source.Y);
         writer.Append('L');
         writer.Append(' ');
-        writer.AppendNumber(target.X);
-        writer.Append(',');
-        writer.AppendNumber(target.Y);
+        writer.AppendPoint(target.X, target.Y);
         return new EdgePath(writer.Finish(), cx, cy, ox, oy);
     }
 
@@ -53,21 +49,13 @@ public static class EdgePaths
     {
         var writer = new PathWriter(stackalloc char[PathWriter.StackSize]);
         writer.Append('M');
-        writer.AppendNumber(source.X);
-        writer.Append(',');
-        writer.AppendNumber(source.Y);
+        writer.AppendPoint(source.X, source.Y);
         writer.Append(" C");
-        writer.AppendNumber(sourceControl.X);
-        writer.Append(',');
-        writer.AppendNumber(sourceControl.Y);
+        writer.AppendPoint(sourceControl.X, sourceControl.Y);
         writer.Append(' ');
-        writer.AppendNumber(targetControl.X);
-        writer.Append(',');
-        writer.AppendNumber(targetControl.Y);
+        writer.AppendPoint(targetControl.X, targetControl.Y);
         writer.Append(' ');
-        writer.AppendNumber(target.X);
-        writer.Append(',');
-        writer.AppendNumber(target.Y);
+        writer.AppendPoint(target.X, target.Y);
         return writer.Finish();
     }
 
@@ -76,13 +64,15 @@ public static class EdgePaths
     {
         var sc = Control(sourcePosition, source, target, curvature);
         var tc = Control(targetPosition, target, source, curvature);
+        return BezierEdge(source, sc, tc, target);
+    }
 
-        // Midpoint of a cubic bezier (t = 0.5).
+    // The path of a cubic bezier with its midpoint (t = 0.5) as the label position.
+    private static EdgePath BezierEdge(XYPosition source, XYPosition sc, XYPosition tc, XYPosition target)
+    {
         var cx = source.X * 0.125 + sc.X * 0.375 + tc.X * 0.375 + target.X * 0.125;
         var cy = source.Y * 0.125 + sc.Y * 0.375 + tc.Y * 0.375 + target.Y * 0.125;
-
-        var path = BezierPath(source, sc, tc, target);
-        return new EdgePath(path, cx, cy, Math.Abs(cx - source.X), Math.Abs(cy - source.Y));
+        return new EdgePath(BezierPath(source, sc, tc, target), cx, cy, Math.Abs(cx - source.X), Math.Abs(cy - source.Y));
     }
 
     /// <summary>"Simple" bezier (<c>getSimpleBezierPath</c>): control points at half distance on the handle's axis.</summary>
@@ -90,10 +80,7 @@ public static class EdgePaths
     {
         var sc = Ctrl(sourcePosition, source, target);
         var tc = Ctrl(targetPosition, target, source);
-        var cx = source.X * 0.125 + sc.X * 0.375 + tc.X * 0.375 + target.X * 0.125;
-        var cy = source.Y * 0.125 + sc.Y * 0.375 + tc.Y * 0.375 + target.Y * 0.125;
-        var path = BezierPath(source, sc, tc, target);
-        return new EdgePath(path, cx, cy, Math.Abs(cx - source.X), Math.Abs(cy - source.Y));
+        return BezierEdge(source, sc, tc, target);
 
         static XYPosition Ctrl(Position pos, XYPosition a, XYPosition b) =>
             pos is Position.Left or Position.Right ? a with { X = 0.5 * (a.X + b.X) } : a with { Y = 0.5 * (a.Y + b.Y) };
@@ -267,34 +254,22 @@ public static class EdgePaths
             var xDir = a.X < c.X ? -1 : 1;
             var yDir = a.Y < c.Y ? 1 : -1;
             sb.Append("L ");
-            sb.AppendNumber(x + bendSize * xDir);
-            sb.Append(',');
-            sb.AppendNumber(y);
+            sb.AppendPoint(x + bendSize * xDir, y);
             sb.Append("Q ");
-            sb.AppendNumber(x);
-            sb.Append(',');
-            sb.AppendNumber(y);
+            sb.AppendPoint(x, y);
             sb.Append(' ');
-            sb.AppendNumber(x);
-            sb.Append(',');
-            sb.AppendNumber(y + bendSize * yDir);
+            sb.AppendPoint(x, y + bendSize * yDir);
             return;
         }
 
         var xd = a.X < c.X ? 1 : -1;
         var yd = a.Y < c.Y ? -1 : 1;
         sb.Append("L ");
-        sb.AppendNumber(x);
-        sb.Append(',');
-        sb.AppendNumber(y + bendSize * yd);
+        sb.AppendPoint(x, y + bendSize * yd);
         sb.Append("Q ");
-        sb.AppendNumber(x);
-        sb.Append(',');
-        sb.AppendNumber(y);
+        sb.AppendPoint(x, y);
         sb.Append(' ');
-        sb.AppendNumber(x + bendSize * xd);
-        sb.Append(',');
-        sb.AppendNumber(y);
+        sb.AppendPoint(x + bendSize * xd, y);
     }
 
     /// <summary>Right-angled path; <paramref name="borderRadius" /> = 0 gives the "step" edge type.</summary>

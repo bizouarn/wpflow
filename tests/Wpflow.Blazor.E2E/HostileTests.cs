@@ -39,11 +39,6 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
 
     private static string Handle(string id, string type, string view = Left) => $"{Node(id, view)} {Css.Handle}[data-type='{type}']";
 
-    private static Task<string> TextAsync(IPage page, string id) => page.Locator("#" + id).InnerTextAsync();
-
-    private static Task ExpectTextAsync(IPage page, string id, string expected) =>
-        page.UntilAsync(async () => (await TextAsync(page, id)).Trim() == expected, $"#{id} vaut « {expected} »");
-
     /// <summary>The view as it is on screen: viewport, corner of the container and scale imposed by a parent.</summary>
     private sealed record Frame(double X, double Y, double Zoom, double Left, double Top, double Scale, double Width, double Height)
     {
@@ -146,22 +141,22 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
         {
             TargetPosition = new TargetPosition { X = (float)(frame.Width * 0.12 * frame.Scale), Y = (float)(frame.Height * 0.15 * frame.Scale) }
         });
-        await page.UntilAsync(async () => (await TextAsync(page, "drops")).Contains(';'), "drop received");
+        await page.UntilAsync(async () => (await page.TextAsync("drops")).Contains(';'), "drop received");
         frame = await FrameAsync(page, view);
         drop = await PanePointAsync(page, view);
-        var parts = (await TextAsync(page, "drops")).Split(';').Select(p => double.Parse(p, CultureInfo.InvariantCulture)).ToArray();
+        var parts = (await page.TextAsync("drops")).Split(';').Select(p => double.Parse(p, CultureInfo.InvariantCulture)).ToArray();
         Near(frame.ToFlow(drop.X, drop.Y), (parts[0], parts[1]), 3, "drop position");
 
         var b = await page.CenterAsync(Node("b", view));
         await page.Mouse.ClickAsync((float)b.X, (float)b.Y);
-        await ExpectTextAsync(page, "log", side + " click b");
+        await page.ExpectTextAsync("log", side + " click b");
         await page.WaitForTimeoutAsync(600); // the next click must not make a double-click
 
         frame = await FrameAsync(page, view);
         var before = await PosAsync(page, "b", view);
         b = await page.CenterAsync(Node("b", view));
         await page.DragAsync(b, (b.X + 80, b.Y + 40));
-        await ExpectTextAsync(page, "log", side + " dragged b");
+        await page.ExpectTextAsync("log", side + " dragged b");
         await page.WaitForTimeoutAsync(300);
         var per = frame.Zoom * frame.Scale;
         Near((before.X + 80 / per, before.Y + 40 / per), await PosAsync(page, "b", view), 2, "dragging a node");
@@ -474,8 +469,8 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
 
         // The removed views are released; Blazor may keep the very last one (previous render tree).
         await page.ClickAsync("#count-alive");
-        await page.UntilAsync(async () => (await TextAsync(page, "alive")).Contains('/'), "comptage", 15000);
-        var counts = (await TextAsync(page, "alive")).Split('/').Select(int.Parse).ToArray();
+        await page.UntilAsync(async () => (await page.TextAsync("alive")).Contains('/'), "comptage", 15000);
+        var counts = (await page.TextAsync("alive")).Split('/').Select(int.Parse).ToArray();
         Assert.True(counts[1] >= 27, "mounted views: " + counts[1]);
         Assert.InRange(counts[0], 0, 1);
         Assert.Empty(errors);
@@ -499,7 +494,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     {
         var (page, errors) = await OpenAsync("throw");
         await page.ClickAsync("#arm");
-        await ExpectTextAsync(page, "arm", "exceptions armed");
+        await page.ExpectTextAsync("arm", "exceptions armed");
 
         var b = await page.CenterAsync(Node("b"));
         switch (gesture)
@@ -515,11 +510,11 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
                 break;
         }
 
-        await page.UntilAsync(async () => (await TextAsync(page, "thrown") + string.Join(" ", errors)).Contains(where) || errors.Count > 0,
+        await page.UntilAsync(async () => (await page.TextAsync("thrown") + string.Join(" ", errors)).Contains(where) || errors.Count > 0,
             "the exception is raised");
         await page.WaitForTimeoutAsync(700);
         await page.ClickAsync("#arm");
-        await ExpectTextAsync(page, "arm", "arm the exceptions");
+        await page.ExpectTextAsync("arm", "arm the exceptions");
 
         // The gesture is over: a movement without a button no longer moves anything and no wire follows the mouse.
         var position = await PosAsync(page, "b");
@@ -556,7 +551,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
             case "node":
                 var b = await page.CenterAsync(Node("b"));
                 await page.DragAsync(b, (b.X + 80, b.Y + 40));
-                await page.UntilAsync(async () => (await TextAsync(page, "log")).Contains("dragged b"), "end of the drag");
+                await page.UntilAsync(async () => (await page.TextAsync("log")).Contains("dragged b"), "end of the drag");
                 Near((position.X + 80 / frame.Zoom, position.Y + 40 / frame.Zoom), await PosAsync(page, "b"), 2, "the node ends under the mouse");
                 break;
             case "connexion":

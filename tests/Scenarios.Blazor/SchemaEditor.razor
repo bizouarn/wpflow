@@ -7,9 +7,9 @@
     <button id="load-wide" @onclick="() => Open(Schemas.Wide())">table large</button>
     <label><input id="virtualize" type="checkbox" @bind="_virtualize" /> virtualisation</label>
     <button id="add-column" @onclick='() => Store.AddColumn("customers", new Column("added", "int"), 1)'>add a column</button>
-    <button id="remove-column" @onclick='() => Store.RemoveColumn("customers", "name")'>retirer « name »</button>
-    <button id="move-column" @onclick='() => Store.MoveColumn("customers", "id", 2)'>descendre « id »</button>
-    <button id="collapse" @onclick='() => Store.ToggleCollapsed("customers")'>replier « customers »</button>
+    <button id="remove-column" @onclick='() => Store.RemoveColumn("customers", "name")'>remove the name column</button>
+    <button id="move-column" @onclick='() => Store.MoveColumn("customers", "id", 2)'>move the id column down</button>
+    <button id="collapse" @onclick='() => Store.ToggleCollapsed("customers")'>collapse customers</button>
     <button id="fit" @onclick="async () => await _flow!.FitView()">cadrer</button>
     <button id="undo" @onclick="async () => await _flow!.Undo()">annuler</button>
     <button id="save" @onclick="Save">enregistrer</button>

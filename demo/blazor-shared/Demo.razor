@@ -7,7 +7,7 @@
               OnNodeDoubleClick="OnDbl">
         <ChildContent>
             <FlowPanel PanelPosition="PanelPosition.TopLeft" Class="demo-toolbar">
-                <button @onclick="() => _dark = !_dark">@(_dark ? "Clair" : "Sombre")</button>
+                <button @onclick="() => _dark = !_dark">@(_dark ? "Light" : "Dark")</button>
                 <button @onclick="() => _snap = !_snap" aria-pressed="@_snap">Grille @(_snap ? "on" : "off")</button>
                 <button @onclick="() => _flow!.Undo()" disabled="@(_flow?.CanUndo != true)">Annuler</button>
                 <button @onclick="() => _flow!.Redo()" disabled="@(_flow?.CanRedo != true)">Redo</button>
