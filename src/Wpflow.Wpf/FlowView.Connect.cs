@@ -293,11 +293,14 @@ public partial class FlowView
         return connection;
     }
 
-    private HandleRef? FindHandle(string nodeId, string? handleId, HandleType type) =>
-        _handleMap.TryGetValue(nodeId, out var list)
-            ? list.Where(h => h.Type == type && (handleId == null || h.Id == handleId))
-                .Select(h => new HandleRef(nodeId, h)).FirstOrDefault()
-            : null;
+    private HandleRef? FindHandle(string nodeId, string? handleId, HandleType type)
+    {
+        if (!_handleMap.TryGetValue(nodeId, out var list)) return null;
+        foreach (var h in list)
+            if (h.Type == type && (handleId == null || h.Id == handleId))
+                return new HandleRef(nodeId, h);
+        return null;
+    }
 
     /// <summary>If the press falls near an end of the edge, prepares the reconnection of that end.</summary>
     private void PrepareReconnect(string edgeId, XYPosition mouseFlow)

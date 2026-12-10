@@ -33,6 +33,21 @@ public sealed class GraphListsTests
     }
 
     [Fact]
+    public void ManySelected_needs_two_selected_nodes()
+    {
+        Assert.True(Nodes.ManySelected());
+        Assert.False(new[] { Nodes[0], Nodes[1] }.ManySelected());
+        Assert.False(Array.Empty<Node>().ManySelected());
+    }
+
+    [Fact]
+    public void DraggingChanges_marks_every_node()
+    {
+        var changes = ViewLogic.DraggingChanges(["a", "b"], dragging: true);
+        Assert.Equal([new NodeInteractionChange("a", Dragging: true), new NodeInteractionChange("b", Dragging: true)], changes);
+    }
+
+    [Fact]
     public void ElementsOf_skips_the_unknown_ids()
     {
         var elements = GraphLists.ElementsOf(["a", "missing", "c"], id => Nodes.FindById(id));

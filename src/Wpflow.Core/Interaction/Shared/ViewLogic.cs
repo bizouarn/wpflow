@@ -25,6 +25,15 @@ internal static class ViewLogic
         return keys;
     }
 
+    /// <summary>Marks the nodes <paramref name="ids" /> as dragged (start of a drag) or no longer dragged (its end).</summary>
+    public static NodeChange[] DraggingChanges(IReadOnlyCollection<string> ids, bool dragging)
+    {
+        var changes = new NodeChange[ids.Count];
+        var i = 0;
+        foreach (var id in ids) changes[i++] = new NodeInteractionChange(id, Dragging: dragging);
+        return changes;
+    }
+
     /// <summary>
     ///     The nodes of <paramref name="start" /> (id → position at the start) moved by (<paramref name="dx" />,
     ///     <paramref name="dy" />), each kept within its bounds by <paramref name="constrain" /> (a move with the arrow keys).

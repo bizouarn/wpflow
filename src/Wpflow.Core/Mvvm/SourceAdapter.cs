@@ -267,8 +267,14 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         return byId;
     }
 
-    private T? RecordOf(object model) =>
-        _idByModel.TryGetValue(model, out var id) ? _current().FirstOrDefault(r => IdOfRecord(r) == id) : null;
+    private T? RecordOf(object model)
+    {
+        if (!_idByModel.TryGetValue(model, out var id)) return null;
+        var current = _current();
+        for (var i = 0; i < current.Count; i++)
+            if (IdOfRecord(current[i]) == id) return current[i];
+        return null;
+    }
 
     /// <summary>
     ///     Reports on <paramref name="target" /> the mapped properties that differ between <paramref name="before" /> and
@@ -323,8 +329,16 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
             list.Add(before != null && projected.Equals(before) ? before : projected);
         }
 
-        if (list.Count == current.Count && list.Zip(current).All(p => ReferenceEquals(p.First, p.Second))) return;
-        _push(list);
+        if (!SameRecords(list, current)) _push(list);
+    }
+
+    /// <summary>True when both lists hold the same records, by reference and in the same order.</summary>
+    private static bool SameRecords(List<T> list, IReadOnlyList<T> current)
+    {
+        if (list.Count != current.Count) return false;
+        for (var i = 0; i < list.Count; i++)
+            if (!ReferenceEquals(list[i], current[i])) return false;
+        return true;
     }
 
     /// <summary>Runs <paramref name="write" /> (writes to the ViewModels) without their notifications coming back here.</summary>

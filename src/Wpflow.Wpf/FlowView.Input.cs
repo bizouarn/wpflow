@@ -333,10 +333,7 @@ public partial class FlowView
             PushHistory();
             _pendingSelect = null; // SelectNodesOnDrag false: a dragged node stays unselected
 
-            var starting = new NodeChange[_dragStart.Count];
-            var s = 0;
-            foreach (var id in _dragStart.Keys) starting[s++] = new NodeInteractionChange(id, Dragging: true);
-            ApplyNodeChanges(starting);
+            ApplyNodeChanges(ViewLogic.DraggingChanges(_dragStart.Keys, dragging: true));
             RaiseDrag(NodeDragStarted, SelectionDragStarted, pos);
             if (_mode != Mode.DragNodes) return; // a handler interrupted the gesture
         }
@@ -482,7 +479,7 @@ public partial class FlowView
 
     private void FinishDrag(NodeDragEventArgs dragged)
     {
-        ApplyNodeChanges(dragged.NodeIds.Select(NodeChange (id) => new NodeInteractionChange(id, Dragging: false)).ToArray());
+        ApplyNodeChanges(ViewLogic.DraggingChanges(dragged.NodeIds, dragging: false));
         NodeDragStopped?.Invoke(this, dragged);
         if (dragged.NodeIds.Count > 1) SelectionDragStopped?.Invoke(this, dragged);
         Run(NodeDragStopCommand, dragged.Elements);
@@ -691,7 +688,7 @@ public partial class FlowView
     }
 
     // Right click: context menu of the node, the edge, the selection or the background (see FlowView.Interaction.cs).
-    private bool IsSelectionMenu(string nodeId) => Nodes.Count(n => n.Selected) > 1 && Nodes.Any(n => n.Id == nodeId && n.Selected);
+    private bool IsSelectionMenu(string nodeId) => Nodes.FindById(nodeId) is { Selected: true } && Nodes.ManySelected();
 
     // Called by OnMouseRightButtonUp.
     private void RaiseSelectionContextMenu(XYPosition position, DependencyObject? source)

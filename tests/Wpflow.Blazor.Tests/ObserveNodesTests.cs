@@ -87,6 +87,6 @@ public sealed class ObserveNodesTests : FlowViewTestContext
         await cut.InvokeAsync(() => { });
 
         Assert.Empty(log.Errors);
-        Assert.Contains(JSInterop.Invocations, i => i.Identifier == "observeNodes" && ((string[])i.Arguments[1]!).Contains("c"));
+        Assert.Contains(JSInterop.Invocations, i => i.Identifier == "observeNodes" && ((IEnumerable<string>)i.Arguments[1]!).Contains("c"));
     }
 }

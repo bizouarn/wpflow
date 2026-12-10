@@ -545,7 +545,7 @@ public partial class FlowView
     private async Task FinishDrag(FlowPointer pointer)
     {
         var nodes = DraggedNodes();
-        await ApplyNodeChanges(_dragStart.Keys.Select(NodeChange (id) => new NodeInteractionChange(id, false)).ToArray());
+        await ApplyNodeChanges(ViewLogic.DraggingChanges(_dragStart.Keys, dragging: false));
         var final = DraggedNodes();
         var args = new NodeDragEventArgs(_nodeIndex[_pressedNode ?? nodes[0].Id], final, pointer);
         await OnNodeDragStop.InvokeAsync(args);
@@ -763,7 +763,7 @@ public partial class FlowView
             var list = GraphQueries.ReconnectEdge(current, connection, Edges, shouldReplaceId: false);
             if (!ReferenceEquals(list, Edges))
             {
-                var updated = list.First(e => e.Id == r.Edge.Id);
+                var updated = list.FindById(r.Edge.Id)!;
                 PushHistory();
                 await ApplyEdgeChanges([new EdgeReplaceChange(r.Edge.Id, updated)]);
                 await OnReconnect.InvokeAsync(new ReconnectEventArgs(r.Edge, connection));

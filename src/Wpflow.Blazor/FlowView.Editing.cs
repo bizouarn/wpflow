@@ -415,7 +415,7 @@ public partial class FlowView
         var pointer = MakePointer(Rel(e.ClientX, e.ClientY), e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey);
         // As in WPF: the selection's menu, then the one of the targeted node.
         var args = NodeArgs(n, pointer);
-        if (n.Selected && Nodes.Count(x => x.Selected) > 1) await OnSelectionContextMenu.InvokeAsync(new PaneEventArgs(pointer));
+        if (n.Selected && Nodes.ManySelected()) await OnSelectionContextMenu.InvokeAsync(new PaneEventArgs(pointer));
         await OnNodeContextMenu.InvokeAsync(args);
     }
 

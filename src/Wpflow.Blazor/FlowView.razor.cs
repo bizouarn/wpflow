@@ -348,21 +348,27 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         // Everything is compared before the first await, during which a render may change _renderedIds. One call for all the
         // nodes: one per node, each looking for its element in the whole graph, cost tens of milliseconds per batch.
         _observedVersion = _renderedVersion;
-        var added = _renderedIds.Where(_observed.Add).ToArray();
+        List<string>? added = null;
+        foreach (var id in _renderedIds)
+            if (_observed.Add(id))
+                (added ??= []).Add(id);
         // A held node stays observed: observing it again on return would measure it again, and redo the layer.
-        var removed = _observed.Count > _renderedIds.Count
-            ? _observed.Where(id => !_renderedIds.Contains(id) && !(_held.Contains(id) && _nodeIndex.ContainsKey(id))).ToArray()
-            : [];
-        foreach (var id in removed)
-        {
-            _observed.Remove(id);
-            if (!_nodeIndex.ContainsKey(id) && _handles.Remove(id)) _handlesVersion++;
-        }
+        List<string>? removed = null;
+        if (_observed.Count > _renderedIds.Count)
+            foreach (var id in _observed)
+                if (!_renderedIds.Contains(id) && !(_held.Contains(id) && _nodeIndex.ContainsKey(id)))
+                    (removed ??= []).Add(id);
+        if (removed != null)
+            foreach (var id in removed)
+            {
+                _observed.Remove(id);
+                if (!_nodeIndex.ContainsKey(id) && _handles.Remove(id)) _handlesVersion++;
+            }
 
         var unmeasured = _toMeasure.Count > 0 ? _toMeasure.ToArray() : [];
         _toMeasure.Clear();
-        if (added.Length > 0) await _module.InvokeVoidAsync("observeNodes", _root, added);
-        if (removed.Length > 0) await _module.InvokeVoidAsync("unobserveNodes", _root, removed);
+        if (added != null) await _module.InvokeVoidAsync("observeNodes", _root, added);
+        if (removed != null) await _module.InvokeVoidAsync("unobserveNodes", _root, removed);
         foreach (var id in unmeasured) await _module.InvokeVoidAsync("remeasure", _root, id);
     }
 

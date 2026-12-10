@@ -36,6 +36,20 @@ internal static class GraphLists
         return false;
     }
 
+    /// <summary>True when at least two nodes are selected; stops at the second one.</summary>
+    public static bool ManySelected(this IReadOnlyList<Node> nodes)
+    {
+        var found = false;
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            if (!nodes[i].Selected) continue;
+            if (found) return true;
+            found = true;
+        }
+
+        return false;
+    }
+
     public static bool AnySelected(this IReadOnlyList<Edge> edges)
     {
         for (var i = 0; i < edges.Count; i++)
