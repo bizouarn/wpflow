@@ -99,7 +99,7 @@ public sealed class SelectionToolbar : ContentControl
         if (_flow == null) return;
         var ids = NodeIds?.ToHashSet();
         var nodes = (ids == null ? _flow.AbsoluteNodes.Where(n => n.Selected) : _flow.AbsoluteNodes.Where(n => ids.Contains(n.Id))).ToList();
-        var show = IsToolbarVisible ?? (ids == null ? nodes.Count >= MinSelected : nodes.Any(n => n.Selected));
+        var show = IsToolbarVisible ?? (ids == null ? nodes.Count >= MinSelected : nodes.AnySelected());
         if (!show || GraphUtils.GetNodesBounds(nodes) is not { } bounds)
         {
             Visibility = Visibility.Collapsed;

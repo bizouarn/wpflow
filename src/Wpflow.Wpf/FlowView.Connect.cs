@@ -302,7 +302,7 @@ public partial class FlowView
     /// <summary>If the press falls near an end of the edge, prepares the reconnection of that end.</summary>
     private void PrepareReconnect(string edgeId, XYPosition mouseFlow)
     {
-        var edge = Edges.FirstOrDefault(e => e.Id == edgeId);
+        var edge = Edges.FindById(edgeId);
         if (edge == null || GetEdgeEnds(edge) is not { } ends) return;
         if (ViewLogic.ReconnectedEnd(mouseFlow, ends.Source, ends.Target, ReconnectRadius / Viewport.Zoom) is not { } moving) return;
         var fixedEnd = moving == HandleType.Target

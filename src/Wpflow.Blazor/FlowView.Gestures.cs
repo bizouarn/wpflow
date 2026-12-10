@@ -150,7 +150,7 @@ public partial class FlowView
         {
             _mode = Mode.Box;
             _boxEnd = _startPointer;
-            _boxBase = _pressedMulti ? Nodes.Where(x => x.Selected).Select(x => x.Id).ToHashSet() : new HashSet<string>();
+            _boxBase = _pressedMulti ? new HashSet<string>(Nodes.SelectedIds()) : new HashSet<string>();
             if (AutoPanOnSelection) StartAutoPan();
         }
         else if (!flags.NoPan && (PanOnDrag && PanOnDragButtons.Contains(button) || panKey && button == 0))
@@ -468,7 +468,7 @@ public partial class FlowView
         }
         else if (_pressedEdge != null)
         {
-            var edge = Edges.FirstOrDefault(x => x.Id == _pressedEdge);
+            var edge = Edges.FindById(_pressedEdge);
             if (edge != null) await RaiseClick(() => OnEdgeClick.InvokeAsync(new EdgeEventArgs(edge, pointer)), OnEdgeDoubleClick.HasDelegate);
         }
         else if (mode is Mode.Pan or Mode.None or Mode.Box)
@@ -759,7 +759,7 @@ public partial class FlowView
         {
             connection = built;
             // The edge as it is now: the press selected it since the gesture retained it.
-            var current = Edges.FirstOrDefault(x => x.Id == r.Edge.Id) ?? r.Edge;
+            var current = Edges.FindById(r.Edge.Id) ?? r.Edge;
             var list = GraphQueries.ReconnectEdge(current, connection, Edges, shouldReplaceId: false);
             if (!ReferenceEquals(list, Edges))
             {

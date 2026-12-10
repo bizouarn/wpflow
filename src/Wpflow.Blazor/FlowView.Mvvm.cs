@@ -125,7 +125,7 @@ public partial class FlowView
     /// <summary>The ViewModel of a node of <see cref="NodesSource" /> (without a source: the <see cref="Node" />), or <c>null</c>.</summary>
     public object? NodeModel(string id) => _nodeSource != null ? _nodeSource.ModelOf(id) : _nodeIndex.GetValueOrDefault(id);
 
-    public object? EdgeModel(string id) => _edgeSource != null ? _edgeSource.ModelOf(id) : Edges.FirstOrDefault(e => e.Id == id);
+    public object? EdgeModel(string id) => _edgeSource != null ? _edgeSource.ModelOf(id) : Edges.FindById(id);
 
     private string? NodeIdOf(object model) => model is Node n ? n.Id : _nodeSource?.IdOfKnown(model);
 
@@ -183,7 +183,7 @@ public partial class FlowView
 
         if (nodes == null && edges == null) return;
         var (nodeChanges, edgeChanges) = SelectionOps.Select(Nodes, Edges,
-            nodes ?? Nodes.Where(n => n.Selected).Select(n => n.Id), edges ?? Edges.Where(e => e.Selected).Select(e => e.Id),
+            nodes ?? Nodes.SelectedIds(), edges ?? Edges.SelectedIds(),
             false, ElementsSelectable);
         await ApplyNodeChanges(nodeChanges);
         await ApplyEdgeChanges(edgeChanges);

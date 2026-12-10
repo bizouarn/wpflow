@@ -101,11 +101,9 @@ public partial class FlowView
         return true;
     }
 
-    private IReadOnlyList<object> ElementsOfNodes(IEnumerable<string> ids) =>
-        ids.Select(NodeElement).Where(e => e != null).ToList();
+    private IReadOnlyList<object> ElementsOfNodes(IEnumerable<string> ids) => GraphLists.ElementsOf(ids, NodeElement);
 
-    private IReadOnlyList<object> ElementsOfEdges(IEnumerable<string> ids) =>
-        ids.Select(EdgeElement).Where(e => e != null).ToList();
+    private IReadOnlyList<object> ElementsOfEdges(IEnumerable<string> ids) => GraphLists.ElementsOf(ids, EdgeElement);
 
     #endregion
 
@@ -268,11 +266,11 @@ public partial class FlowView
         Bind(FlowCommands.Undo, Undo, () => CanUndo);
         Bind(FlowCommands.Redo, Redo, () => CanRedo);
         Bind(FlowCommands.SelectAll, SelectAll, () => Nodes.Count + Edges.Count > 0);
-        Bind(FlowCommands.ClearSelection, ClearSelection, () => Nodes.Any(n => n.Selected) || Edges.Any(e => e.Selected));
-        Bind(FlowCommands.DeleteSelection, DeleteSelection, () => !IsLocked && (Nodes.Any(n => n.Selected) || Edges.Any(e => e.Selected)));
+        Bind(FlowCommands.ClearSelection, ClearSelection, () => Nodes.AnySelected() || Edges.AnySelected());
+        Bind(FlowCommands.DeleteSelection, DeleteSelection, () => !IsLocked && (Nodes.AnySelected() || Edges.AnySelected()));
         Bind(FlowCommands.ToggleLock, () => IsLocked = !IsLocked);
-        Bind(FlowCommands.Copy, () => Copy(), () => Nodes.Any(n => n.Selected));
-        Bind(FlowCommands.Cut, () => Cut(), () => !IsLocked && Nodes.Any(n => n.Selected));
+        Bind(FlowCommands.Copy, () => Copy(), () => Nodes.AnySelected());
+        Bind(FlowCommands.Cut, () => Cut(), () => !IsLocked && Nodes.AnySelected());
         Bind(FlowCommands.Paste, () => Paste(), () => CanPaste);
         return;
 

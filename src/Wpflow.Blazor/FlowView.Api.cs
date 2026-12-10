@@ -96,7 +96,7 @@ public partial class FlowView
 
     public Node? GetNode(string id) => _nodeIndex.TryGetValue(id, out var n) ? n : null;
 
-    public Edge? GetEdge(string id) => Edges.FirstOrDefault(e => e.Id == id);
+    public Edge? GetEdge(string id) => Edges.FindById(id);
 
     /// <summary>The node with its absolute position (top-left corner, flow coordinates) in place of the relative position.</summary>
     public Node? GetInternalNode(string id) =>

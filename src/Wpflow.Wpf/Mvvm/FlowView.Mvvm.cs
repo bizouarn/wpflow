@@ -123,9 +123,9 @@ public partial class FlowView
 
     /// <summary>The ViewModel (or, without a source, the <see cref="Node" />) of a node id.</summary>
     private object? NodeElement(string id) =>
-        _nodeSource?.ModelOf(id) ?? RawNode(id) ?? Nodes.FirstOrDefault(n => n.Id == id); // the index only exists after the template
+        _nodeSource?.ModelOf(id) ?? RawNode(id) ?? Nodes.FindById(id); // the index only exists after the template
 
-    private object? EdgeElement(string id) => _edgeSource?.ModelOf(id) ?? Edges.FirstOrDefault(e => e.Id == id);
+    private object? EdgeElement(string id) => _edgeSource?.ModelOf(id) ?? Edges.FindById(id);
 
     #endregion
 
@@ -187,14 +187,10 @@ public partial class FlowView
     private bool _syncingSelectedNode;
 
     private SelectionMirror NodeSelection => _nodeSelection ??= new SelectionMirror(this, SelectedNodesProperty,
-        NodeElement, item => item is Node n ? n.Id : _nodeSource?.IdOfKnown(item), ids => Select(ids, SelectedEdgeIds(), false));
+        NodeElement, item => item is Node n ? n.Id : _nodeSource?.IdOfKnown(item), ids => Select(ids, Edges.SelectedIds(), false));
 
     private SelectionMirror EdgeSelection => _edgeSelection ??= new SelectionMirror(this, SelectedEdgesProperty,
-        EdgeElement, item => item is Edge e ? e.Id : _edgeSource?.IdOfKnown(item), ids => Select(SelectedNodeIds(), ids, false));
-
-    private List<string> SelectedNodeIds() => Nodes.Where(n => n.Selected).Select(n => n.Id).ToList();
-
-    private List<string> SelectedEdgeIds() => Edges.Where(e => e.Selected).Select(e => e.Id).ToList();
+        EdgeElement, item => item is Edge e ? e.Id : _edgeSource?.IdOfKnown(item), ids => Select(Nodes.SelectedIds(), ids, false));
 
     /// <summary>To call when <see cref="Nodes" /> changes: updates the exposed selection, allocating nothing if it did not change.</summary>
     private void UpdateSelectedNodes()
@@ -233,7 +229,7 @@ public partial class FlowView
     {
         if (_syncingSelectedNode) return;
         var id = item switch { null => null, Node n => n.Id, _ => _nodeSource?.IdOfKnown(item) };
-        Select(id == null ? [] : [id], SelectedEdgeIds(), false);
+        Select(id == null ? [] : [id], Edges.SelectedIds(), false);
     }
 
     #endregion
@@ -299,7 +295,7 @@ internal sealed class SelectionMirror
         if (_ids.SequenceEqual(ids)) return;
         _ids = ids.ToList();
         CommandManager.InvalidateRequerySuggested(); // Delete / Clear selection depend on the selection
-        var elements = _ids.Select(_elementOf).Where(e => e != null).ToList();
+        var elements = GraphLists.ElementsOf(_ids, _elementOf);
         _syncing = true;
         try
         {

@@ -160,7 +160,7 @@ public partial class FlowView
     {
         FlushSources();
         // The index only exists once the template is applied: before the first display, the list is read.
-        if ((RawNode(id) ?? Nodes.FirstOrDefault(n => n.Id == id)) is { } node) ApplyNodeChanges([new NodeReplaceChange(id, update(node))]);
+        if ((RawNode(id) ?? Nodes.FindById(id)) is { } node) ApplyNodeChanges([new NodeReplaceChange(id, update(node))]);
     }
 
     /// <summary>
@@ -203,7 +203,7 @@ public partial class FlowView
     ///     not, unlike the Delete key). The task is already complete without <see cref="BeforeDeleteAsync" />.
     /// </summary>
     public Task<bool> DeleteSelected() =>
-        DeleteElementsAsync(Nodes.Where(n => n.Selected).Select(n => n.Id).ToList(), Edges.Where(e => e.Selected).Select(e => e.Id).ToList());
+        DeleteElementsAsync(Nodes.SelectedIds(), Edges.SelectedIds());
 
     /// <summary>Locks or unlocks the view; a binding on <see cref="IsLocked" /> is kept.</summary>
     public void SetLocked(bool locked) => SetCurrentValue(IsLockedProperty, locked);

@@ -69,9 +69,9 @@ public partial class FlowView
 
     // ---------- Selection ----------
 
-    public IReadOnlyList<Node> SelectedNodes => Nodes.Where(n => n.Selected).ToList();
+    public IReadOnlyList<Node> SelectedNodes => Nodes.SelectedItems();
 
-    public IReadOnlyList<Edge> SelectedEdges => Edges.Where(e => e.Selected).ToList();
+    public IReadOnlyList<Edge> SelectedEdges => Edges.SelectedItems();
 
     private async Task AfterSelectionMaybeChanged()
     {
@@ -108,7 +108,7 @@ public partial class FlowView
 
     /// <summary>Deletes the selected nodes and edges (and the edges connected to the deleted nodes).</summary>
     public Task<bool> DeleteSelected() =>
-        DeleteElements(Nodes.Where(n => n.Selected).Select(n => n.Id), Edges.Where(e => e.Selected).Select(e => e.Id));
+        DeleteElements(Nodes.SelectedIds(), Edges.SelectedIds());
 
     /// <summary>
     ///     Deletes elements (<c>deleteElements</c>): non-deletable nodes are ignored, the descendants and the
@@ -149,7 +149,7 @@ public partial class FlowView
 
     public async Task UpdateEdge(string id, Func<Edge, Edge> update)
     {
-        var e = Edges.FirstOrDefault(x => x.Id == id);
+        var e = Edges.FindById(id);
         if (e != null) await ApplyEdgeChanges([new EdgeReplaceChange(id, update(e))]);
     }
 

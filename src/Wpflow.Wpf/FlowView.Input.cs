@@ -151,7 +151,7 @@ public partial class FlowView
         }
         else if (edgeId != null && !IsLocked)
         {
-            var edge = Edges.FirstOrDefault(x => x.Id == edgeId);
+            var edge = Edges.FindById(edgeId);
             if (edge is { Selectable: true }) Select([], [edgeId], additive);
             if (edge is { Reconnectable: true } && EdgesReconnectable) PrepareReconnect(edgeId, ScreenToFlow(pos));
         }
@@ -687,6 +687,6 @@ public partial class FlowView
     {
         var args = PressArgs(FlowElementKind.Node, null, position, source);
         SelectionContextMenuRequested?.Invoke(this, args);
-        RunElementCommand(SelectionContextMenuCommand, args, ElementsOfNodes(SelectedNodeIds()));
+        RunElementCommand(SelectionContextMenuCommand, args, ElementsOfNodes(Nodes.SelectedIds()));
     }
 }

@@ -101,7 +101,7 @@ public partial class FlowView
     {
         if (!_selectionTracker.Update(Nodes, Edges)) return;
         SelectionChanged?.Invoke(this,
-            new FlowSelectionEventArgs(Nodes.Where(n => n.Selected).ToList(), Edges.Where(e => e.Selected).ToList()));
+            new FlowSelectionEventArgs(Nodes.SelectedItems(), Edges.SelectedItems()));
     }
 
     private void RaiseNodesReadyOnce()

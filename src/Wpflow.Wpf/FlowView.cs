@@ -1118,8 +1118,8 @@ public partial class FlowView : ContentControl
     internal void DeleteSelection()
     {
         if (IsLocked) return;
-        var nodeIds = Nodes.Where(n => n.Selected).Select(n => n.Id).ToList();
-        var edgeIds = Edges.Where(e => e.Selected).Select(e => e.Id).ToList();
+        var nodeIds = Nodes.SelectedIds();
+        var edgeIds = Edges.SelectedIds();
         if (BeforeDeleteAsync != null) _ = DeleteElementsAsync(nodeIds, edgeIds); // the deletion follows the response of the asynchronous control
         else DeleteElements(nodeIds, edgeIds);
     }
