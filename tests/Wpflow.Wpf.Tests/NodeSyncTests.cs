@@ -13,15 +13,7 @@ public class NodeSyncTests
     private static Node Box(string id, double x, double y = 0) =>
         new(id, new XYPosition(x, y), Width: 100, Height: 40, FixedWidth: 100, FixedHeight: 40);
 
-    private static IEnumerable<T> All<T>(DependencyObject root) where T : DependencyObject
-    {
-        if (root is T found) yield return found;
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        foreach (var child in All<T>(VisualTreeHelper.GetChild(root, i)))
-            yield return child;
-    }
-
-    private static NodeHost Host(FlowView flow, string id) => All<NodeHost>(flow).Single(h => h.Node?.Id == id);
+    private static NodeHost Host(FlowView flow, string id) => Sta.All<NodeHost>(flow).Single(h => h.Node?.Id == id);
 
     private static Point Placed(FlowView flow, string id)
     {
@@ -38,7 +30,7 @@ public class NodeSyncTests
         Sta.Run(() =>
         {
             var flow = Realize(Box("a", 0), Box("b", 300), Box("c", 600));
-            var path = All<EdgeVisual>(flow).Single().PathData;
+            var path = Sta.All<EdgeVisual>(flow).Single().PathData;
             var untouched = Host(flow, "c");
 
             flow.Nodes = Changes.Apply([new NodePositionChange("a", new XYPosition(50, 70))], flow.Nodes);
@@ -47,7 +39,7 @@ public class NodeSyncTests
             Assert.Equal(new Point(50, 70), Placed(flow, "a"));
             Assert.Equal(new Point(300, 0), Placed(flow, "b"));
             Assert.Same(untouched, Host(flow, "c"));
-            Assert.NotEqual(path, All<EdgeVisual>(flow).Single().PathData);
+            Assert.NotEqual(path, Sta.All<EdgeVisual>(flow).Single().PathData);
             Assert.Equal(new XYPosition(50, 70), Host(flow, "a").Node!.Position);
         });
     }
@@ -60,11 +52,11 @@ public class NodeSyncTests
             var flow = Realize(Box("a", 0), Box("b", 300));
             for (var i = 1; i <= 5; i++)
             {
-                var path = All<EdgeVisual>(flow).Single().PathData;
+                var path = Sta.All<EdgeVisual>(flow).Single().PathData;
                 flow.Nodes = Changes.Apply([new NodePositionChange("b", new XYPosition(300 + i * 10, i * 5))], flow.Nodes);
                 flow.UpdateLayout();
                 Assert.Equal(new Point(300 + i * 10, i * 5), Placed(flow, "b"));
-                Assert.NotEqual(path, All<EdgeVisual>(flow).Single().PathData); // the edge follows its target
+                Assert.NotEqual(path, Sta.All<EdgeVisual>(flow).Single().PathData); // the edge follows its target
             }
 
             Assert.Equal(new Point(0, 0), Placed(flow, "a"));
@@ -110,7 +102,7 @@ public class NodeSyncTests
 
             flow.Nodes = flow.Nodes.Where(n => n.Id != "a").ToList();
             flow.UpdateLayout();
-            Assert.DoesNotContain(All<NodeHost>(flow), h => h.Node?.Id == "a");
+            Assert.DoesNotContain(Sta.All<NodeHost>(flow), h => h.Node?.Id == "a");
 
             flow.Nodes = Changes.Apply([new NodePositionChange("c", new XYPosition(10, 10))], flow.Nodes);
             flow.UpdateLayout();

@@ -207,30 +207,23 @@ public partial class FlowView
         (_history ??= new GraphHistory(HistoryLimit)).Push(Nodes, Edges);
     }
 
-    public async Task<bool> Undo()
+    public Task<bool> Undo() => StepHistory(undo: true);
+
+    public Task<bool> Redo() => StepHistory(undo: false);
+
+    private async Task<bool> StepHistory(bool undo)
     {
         if (History is { } own)
         {
-            if (!own.CanUndo) return false;
-            own.Undo();
+            if (!(undo ? own.CanUndo : own.CanRedo)) return false;
+            if (undo) own.Undo();
+            else own.Redo();
             return true;
         }
 
-        if (!AutoApplyChanges || _history == null || !_history.TryUndo(Nodes, Edges, out var snapshot)) return false;
-        await Restore(snapshot);
-        return true;
-    }
-
-    public async Task<bool> Redo()
-    {
-        if (History is { } own)
-        {
-            if (!own.CanRedo) return false;
-            own.Redo();
-            return true;
-        }
-
-        if (!AutoApplyChanges || _history == null || !_history.TryRedo(Nodes, Edges, out var snapshot)) return false;
+        if (!AutoApplyChanges || _history == null) return false; // in controlled mode, the history belongs to the application
+        GraphHistory.Snapshot snapshot;
+        if (!(undo ? _history.TryUndo(Nodes, Edges, out snapshot) : _history.TryRedo(Nodes, Edges, out snapshot))) return false;
         await Restore(snapshot);
         return true;
     }

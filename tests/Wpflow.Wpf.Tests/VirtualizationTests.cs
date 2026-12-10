@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Media;
 using Wpflow.Core;
 
 namespace Wpflow.Wpf.Tests;
@@ -26,15 +25,7 @@ public class VirtualizationTests
         flow.UpdateLayout();
     }
 
-    private static IEnumerable<T> All<T>(DependencyObject root) where T : DependencyObject
-    {
-        if (root is T found) yield return found;
-        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
-        foreach (var child in All<T>(VisualTreeHelper.GetChild(root, i)))
-            yield return child;
-    }
-
-    private static NodeHost Host(FlowView flow, string id) => All<NodeHost>(flow).Single(h => h.Node?.Id == id);
+    private static NodeHost Host(FlowView flow, string id) => Sta.All<NodeHost>(flow).Single(h => h.Node?.Id == id);
 
     [Fact]
     public void A_node_in_the_keep_zone_that_was_never_displayed_has_no_element()
@@ -43,7 +34,7 @@ public class VirtualizationTests
         {
             var flow = Realize(Box("near", 100), Box("kept", 1400));
 
-            Assert.Equal(["near"], All<NodeHost>(flow).Select(h => h.Node!.Id));
+            Assert.Equal(["near"], Sta.All<NodeHost>(flow).Select(h => h.Node!.Id));
         });
     }
 
@@ -54,7 +45,7 @@ public class VirtualizationTests
         {
             var flow = Realize(Box("a", 100), Box("b", 400));
             var host = Host(flow, "a");
-            var edge = All<EdgeVisual>(flow).Single();
+            var edge = Sta.All<EdgeVisual>(flow).Single();
 
             Look(flow, Away);
 
@@ -64,7 +55,7 @@ public class VirtualizationTests
             Look(flow, Viewport.Identity);
 
             Assert.Same(host, Host(flow, "a"));
-            Assert.Same(edge, All<EdgeVisual>(flow).Single());
+            Assert.Same(edge, Sta.All<EdgeVisual>(flow).Single());
             Assert.Equal(Visibility.Visible, host.Visibility);
             Assert.Equal(Visibility.Visible, edge.Visibility);
         });
@@ -81,13 +72,13 @@ public class VirtualizationTests
 
             Look(flow, Away);
 
-            Assert.Empty(All<NodeHost>(flow));
-            Assert.Empty(All<EdgeVisual>(flow));
+            Assert.Empty(Sta.All<NodeHost>(flow));
+            Assert.Empty(Sta.All<EdgeVisual>(flow));
 
             Look(flow, Viewport.Identity);
 
             Assert.NotSame(host, Host(flow, "a"));
-            Assert.Single(All<EdgeVisual>(flow));
+            Assert.Single(Sta.All<EdgeVisual>(flow));
         });
     }
 
@@ -103,8 +94,8 @@ public class VirtualizationTests
 
             flow.RetentionLimit = limit;
 
-            Assert.Equal(limit, All<NodeHost>(flow).Count());
-            Assert.Equal(limit, All<EdgeVisual>(flow).Count());
+            Assert.Equal(limit, Sta.All<NodeHost>(flow).Count());
+            Assert.Equal(limit, Sta.All<EdgeVisual>(flow).Count());
         });
     }
 
@@ -114,7 +105,7 @@ public class VirtualizationTests
         Sta.Run(() =>
         {
             var flow = Realize(Box("a", 100), Box("b", 400));
-            var path = All<EdgeVisual>(flow).Single().PathData;
+            var path = Sta.All<EdgeVisual>(flow).Single().PathData;
             Look(flow, Away);
 
             flow.Nodes = [Box("a", 120, "renamed"), flow.Nodes[1]];
@@ -122,8 +113,8 @@ public class VirtualizationTests
 
             var host = Host(flow, "a");
             Assert.Equal(120, Canvas.GetLeft(host));
-            Assert.Contains(All<TextBlock>(host), t => t.Text == "renamed");
-            Assert.NotEqual(path, All<EdgeVisual>(flow).Single().PathData);
+            Assert.Contains(Sta.All<TextBlock>(host), t => t.Text == "renamed");
+            Assert.NotEqual(path, Sta.All<EdgeVisual>(flow).Single().PathData);
         });
     }
 
@@ -138,8 +129,8 @@ public class VirtualizationTests
             flow.Edges = [];
             flow.Nodes = [flow.Nodes[1]];
 
-            Assert.Equal(["b"], All<NodeHost>(flow).Select(h => h.Node!.Id));
-            Assert.Empty(All<EdgeVisual>(flow));
+            Assert.Equal(["b"], Sta.All<NodeHost>(flow).Select(h => h.Node!.Id));
+            Assert.Empty(Sta.All<EdgeVisual>(flow));
         });
     }
 
@@ -157,7 +148,7 @@ public class VirtualizationTests
 
             Assert.Same(host, Host(flow, "a"));
             Assert.Equal(Visibility.Visible, host.Visibility);
-            Assert.Equal(2, All<NodeHost>(flow).Count());
+            Assert.Equal(2, Sta.All<NodeHost>(flow).Count());
         });
     }
 
@@ -167,7 +158,7 @@ public class VirtualizationTests
         Sta.Run(() =>
         {
             var flow = Realize(Box("a", 100), Box("b", 400));
-            var edge = All<EdgeVisual>(flow).Single();
+            var edge = Sta.All<EdgeVisual>(flow).Single();
             Look(flow, Away);
 
             flow.EdgeStrokeThickness = 3;

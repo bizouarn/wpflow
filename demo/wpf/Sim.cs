@@ -137,6 +137,17 @@ internal static class Sim
         }
     }
 
+    /// <summary>Writes the rendering of an element to a PNG file (screenshots of the demo and of its self-tests).</summary>
+    public static void SavePng(FrameworkElement e, string path)
+    {
+        var bmp = new RenderTargetBitmap((int)e.ActualWidth, (int)e.ActualHeight, 96, 96, PixelFormats.Pbgra32);
+        bmp.Render(e);
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(bmp));
+        using var fs = System.IO.File.Create(path);
+        encoder.Save(fs);
+    }
+
     /// <summary>Pixels of a rendered element (to compare two images).</summary>
     public static byte[] Snapshot(FrameworkElement e)
     {

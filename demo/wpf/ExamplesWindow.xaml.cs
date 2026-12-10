@@ -71,16 +71,7 @@ public partial class ExamplesWindow : Window
     internal TextBox Json => JsonBox;
     internal TextBlock Status => PerfStatus;
 
-    internal void Capture(string path)
-    {
-        var content = (FrameworkElement)Content;
-        var bmp = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
-        bmp.Render(content);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bmp));
-        using var fs = File.Create(path);
-        encoder.Save(fs);
-    }
+    internal void Capture(string path) => Sim.SavePng((FrameworkElement)Content, path);
 
     // ---------- Types d'edges ----------
 

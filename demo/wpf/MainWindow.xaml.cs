@@ -1,7 +1,4 @@
-﻿using System.IO;
-using System.Windows;
-using System.Windows.Media;
-using System.Windows.Media.Imaging;
+﻿using System.Windows;
 
 namespace demo;
 
@@ -44,14 +41,5 @@ public partial class MainWindow : Window
         }
     }
 
-    private void Capture(string path)
-    {
-        var content = (FrameworkElement)Content;
-        var bmp = new RenderTargetBitmap((int)content.ActualWidth, (int)content.ActualHeight, 96, 96, PixelFormats.Pbgra32);
-        bmp.Render(content);
-        var encoder = new PngBitmapEncoder();
-        encoder.Frames.Add(BitmapFrame.Create(bmp));
-        using var fs = File.Create(path);
-        encoder.Save(fs);
-    }
+    private void Capture(string path) => Sim.SavePng((FrameworkElement)Content, path);
 }

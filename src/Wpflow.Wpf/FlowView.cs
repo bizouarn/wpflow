@@ -524,30 +524,23 @@ public partial class FlowView : ContentControl
         UpdateHistoryState();
     }
 
-    public void Undo()
+    public void Undo() => StepHistory(undo: true);
+
+    public void Redo() => StepHistory(undo: false);
+
+    private void StepHistory(bool undo)
     {
         if (History is { } history)
         {
-            history.Undo();
+            if (undo) history.Undo();
+            else history.Redo();
             UpdateHistoryState();
             return;
         }
 
-        if (!AutoApplyChanges || !_history.TryUndo(Nodes, Edges, out var snapshot)) return; // in controlled mode, the history belongs to the caller
-        Restore(snapshot);
-        UpdateHistoryState();
-    }
-
-    public void Redo()
-    {
-        if (History is { } history)
-        {
-            history.Redo();
-            UpdateHistoryState();
-            return;
-        }
-
-        if (!AutoApplyChanges || !_history.TryRedo(Nodes, Edges, out var snapshot)) return;
+        if (!AutoApplyChanges) return; // in controlled mode, the history belongs to the caller
+        GraphHistory.Snapshot snapshot;
+        if (!(undo ? _history.TryUndo(Nodes, Edges, out snapshot) : _history.TryRedo(Nodes, Edges, out snapshot))) return;
         Restore(snapshot);
         UpdateHistoryState();
     }

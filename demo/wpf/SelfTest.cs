@@ -184,12 +184,7 @@ internal static class SelfTest
         var pyramidFrame = Snapshot(field);
         Check("shape: the rendering changes", !cubeFrame.SequenceEqual(pyramidFrame),
             $"colored pixels cube={Colored(cubeFrame)} pyramid={Colored(pyramidFrame)}");
-        var encoder = new System.Windows.Media.Imaging.PngBitmapEncoder();
-        var target = new System.Windows.Media.Imaging.RenderTargetBitmap((int)field.ActualWidth, (int)field.ActualHeight, 96, 96, PixelFormats.Pbgra32);
-        target.Render(field);
-        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(target));
-        using (var fs = System.IO.File.Create(System.IO.Path.ChangeExtension(Environment.GetEnvironmentVariable("WPFLOW_SCREENSHOT")!, ".pyramid.png")))
-            encoder.Save(fs);
+        SavePng(field, System.IO.Path.ChangeExtension(Environment.GetEnvironmentVariable("WPFLOW_SCREENSHOT")!, ".pyramid.png"));
         await Click(Center(radios[0]));
         await Task.Delay(300);
         Check("shape: the \"cube\" radio restores it", shapeState.IsCube);

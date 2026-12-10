@@ -136,23 +136,21 @@ public sealed class GraphHistory(int limit = 100)
     }
 
     /// <summary>Pops the previous state (the current state becomes redoable); false if there is none.</summary>
-    public bool TryUndo(IReadOnlyList<Node> currentNodes, IReadOnlyList<Edge> currentEdges, out Snapshot snapshot)
-    {
-        snapshot = default;
-        if (_undo.Count == 0) return false;
-        snapshot = _undo[^1];
-        _undo.RemoveAt(_undo.Count - 1);
-        _redo.Add(new Snapshot(currentNodes, currentEdges));
-        return true;
-    }
+    public bool TryUndo(IReadOnlyList<Node> currentNodes, IReadOnlyList<Edge> currentEdges, out Snapshot snapshot) =>
+        Pop(_undo, _redo, currentNodes, currentEdges, out snapshot);
 
-    public bool TryRedo(IReadOnlyList<Node> currentNodes, IReadOnlyList<Edge> currentEdges, out Snapshot snapshot)
+    public bool TryRedo(IReadOnlyList<Node> currentNodes, IReadOnlyList<Edge> currentEdges, out Snapshot snapshot) =>
+        Pop(_redo, _undo, currentNodes, currentEdges, out snapshot);
+
+    // Takes the last state of one stack, and keeps the current one on the other.
+    private static bool Pop(List<Snapshot> from, List<Snapshot> to, IReadOnlyList<Node> currentNodes,
+        IReadOnlyList<Edge> currentEdges, out Snapshot snapshot)
     {
         snapshot = default;
-        if (_redo.Count == 0) return false;
-        snapshot = _redo[^1];
-        _redo.RemoveAt(_redo.Count - 1);
-        _undo.Add(new Snapshot(currentNodes, currentEdges));
+        if (from.Count == 0) return false;
+        snapshot = from[^1];
+        from.RemoveAt(from.Count - 1);
+        to.Add(new Snapshot(currentNodes, currentEdges));
         return true;
     }
 

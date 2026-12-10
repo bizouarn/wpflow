@@ -31,6 +31,15 @@ internal static class Sta
     }
 
     public static void Run(Action action) => Dispatcher.Invoke(action);
+
+    /// <summary>The root and all its visual descendants of type <typeparamref name="T" />.</summary>
+    public static IEnumerable<T> All<T>(System.Windows.DependencyObject root) where T : System.Windows.DependencyObject
+    {
+        if (root is T found) yield return found;
+        for (var i = 0; i < System.Windows.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        foreach (var child in All<T>(System.Windows.Media.VisualTreeHelper.GetChild(root, i)))
+            yield return child;
+    }
 }
 
 public class NodeVm : INotifyPropertyChanged
