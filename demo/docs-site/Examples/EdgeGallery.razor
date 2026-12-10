@@ -8,7 +8,7 @@
     // A custom edge type: an IEdgePathProvider that returns an SVG path and the position of the label.
     private readonly Dictionary<string, IEdgePathProvider> _types = new()
     {
-        ["vague"] = new DelegateEdgePathProvider(g =>
+        ["custom"] = new DelegateEdgePathProvider(g =>
         {
             var (s, t) = (g.Source, g.Target);
             var path = FormattableString.Invariant(
@@ -17,7 +17,7 @@
         })
     };
 
-    private static readonly string[] Kinds = ["default", "straight", "step", "smoothstep", "vague"];
+    private static readonly string[] Kinds = ["default", "straight", "step", "smoothstep", "custom"];
 
     private IReadOnlyList<Node> _nodes = Kinds.SelectMany((kind, i) => new[]
     {
@@ -27,6 +27,6 @@
 
     private IReadOnlyList<Edge> _edges = Kinds.Select((kind, i) => new Edge($"e{i}", $"s{i}", $"t{i}", Type: kind,
         Label: i % 2 == 0 ? kind : null,
-        Animated: kind is "straight" or "vague",
+        Animated: kind is "straight" or "custom",
         MarkerEnd: kind == "step" ? EdgeMarker.Arrow : EdgeMarker.ArrowClosed)).ToList();
 }
