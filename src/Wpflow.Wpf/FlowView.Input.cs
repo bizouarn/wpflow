@@ -337,8 +337,7 @@ public partial class FlowView
             var s = 0;
             foreach (var id in _dragStart.Keys) starting[s++] = new NodeInteractionChange(id, Dragging: true);
             ApplyNodeChanges(starting);
-            if (NodeDragStarted != null) NodeDragStarted(this, DragArgs(pos)!);
-            if (_dragStart.Count > 1 && SelectionDragStarted != null) SelectionDragStarted(this, DragArgs(pos)!);
+            RaiseDrag(NodeDragStarted, SelectionDragStarted, pos);
             if (_mode != Mode.DragNodes) return; // a handler interrupted the gesture
         }
 
@@ -355,8 +354,17 @@ public partial class FlowView
         ApplyNodeChanges(moves);
         ExpandParents();
         if (_mode != Mode.DragNodes) return;
-        if (NodeDragging != null) NodeDragging(this, DragArgs(pos)!);
-        if (_dragStart.Count > 1 && SelectionDragging != null) SelectionDragging(this, DragArgs(pos)!);
+        RaiseDrag(NodeDragging, SelectionDragging, pos);
+    }
+
+    // The node event, then the selection event when several nodes move: one set of arguments for both, built only if listened to.
+    private void RaiseDrag(EventHandler<NodeDragEventArgs>? node, EventHandler<NodeDragEventArgs>? selection, Point pos)
+    {
+        if (_dragStart.Count < 2) selection = null;
+        if (node == null && selection == null) return;
+        var args = DragArgs(pos)!;
+        node?.Invoke(this, args);
+        selection?.Invoke(this, args);
     }
 
     /// <summary>Enlarges the parents that the moved children overflow (<see cref="ParentExpansion" />).</summary>
@@ -366,11 +374,14 @@ public partial class FlowView
         ExpandParents(ViewLogic.KeysOf(_dragStart));
     }
 
+    private Func<string, Node?>? _rawNodeLookup;
+
     internal void ExpandParents(IReadOnlyCollection<string> moved)
     {
-        foreach (var parentId in ParentExpansion.Parents(moved, RawNode))
+        var rawNode = _rawNodeLookup ??= RawNode; // one delegate for the view, not one per move of the drag
+        foreach (var parentId in ParentExpansion.Parents(moved, rawNode))
         {
-            if (ParentExpansion.Compute(parentId, moved, RawNode, Nodes, NodeOrigin) is not { } expansion) continue;
+            if (ParentExpansion.Compute(parentId, moved, rawNode, Nodes, NodeOrigin) is not { } expansion) continue;
             if (expansion.Shift != XYPosition.Zero)
                 foreach (var id in ViewLogic.KeysOf(_dragStart)) // without a gesture in progress, _dragStart is empty
                     if (RawNode(id)?.ParentId == parentId)

@@ -52,7 +52,7 @@
             </svg>
         }
 
-        <div class="wf-viewport" style="transform:translate(@(F(Viewport.X))px,@(F(Viewport.Y))px) scale(@(F(Viewport.Zoom)))">
+        <div class="wf-viewport" style="@ViewportStyle">
             <FlowLayer Revision="_layerRevision">
             @{
                 var renderNodes = PrepareRender();

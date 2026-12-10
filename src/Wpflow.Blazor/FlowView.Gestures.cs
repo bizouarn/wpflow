@@ -814,7 +814,9 @@ public partial class FlowView
         var origin = FlowToScreen(_startFlow); // the start point follows the background when the view scrolls
         var x = Math.Min(origin.X, _boxEnd.X);
         var y = Math.Min(origin.Y, _boxEnd.Y);
-        return $"left:{F(x)}px;top:{F(y)}px;width:{F(Math.Abs(_boxEnd.X - origin.X))}px;height:{F(Math.Abs(_boxEnd.Y - origin.Y))}px;";
+        // Formatted straight into the result: one string per move of the rectangle.
+        return string.Create(CultureInfo.InvariantCulture, stackalloc char[128],
+            $"left:{x:0.###}px;top:{y:0.###}px;width:{Math.Abs(_boxEnd.X - origin.X):0.###}px;height:{Math.Abs(_boxEnd.Y - origin.Y):0.###}px;");
     }
 
     private void UpdateBoxSelection()

@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
@@ -605,6 +606,22 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
     internal static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
 
+    // The transform of the content: one string per pan or zoom step, not one per number and per part.
+    private (Viewport For, string Style) _viewportStyle;
+
+    private string ViewportStyle
+    {
+        get
+        {
+            var v = Viewport;
+            if (_viewportStyle.Style != null && _viewportStyle.For == v) return _viewportStyle.Style;
+            var style = string.Create(CultureInfo.InvariantCulture, stackalloc char[96],
+                $"transform:translate({v.X:0.###}px,{v.Y:0.###}px) scale({v.Zoom:0.###})");
+            _viewportStyle = (v, style);
+            return style;
+        }
+    }
+
     private string RootClass => string.Join(' ', new[]
     {
         "wf-flow", Dark ? "wf-dark" : null, IsLocked ? "wf-locked" : null,
@@ -721,12 +738,39 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         var z = NodeZIndex(n);
         if (_styles.TryGetValue(n.Id, out var known) && ReferenceEquals(known.Node, n) && known.Position == p && known.ZIndex == z)
             return known.Style;
-        var t = $"translate({F(p.X)}px,{F(p.Y)}px)";
-        if (n.Rotation != 0) t += $" rotate({F(n.Rotation)}deg)";
-        var s = $"transform:{t};";
-        if (n.FixedWidth is { } w) s += $"width:{F(w)}px;";
-        if (n.FixedHeight is { } h) s += $"height:{F(h)}px;";
-        s += $"z-index:{z};";
+        // Written into a stack buffer: a dragged node gets one new string per move, not one per number and per part.
+        var b = new DefaultInterpolatedStringHandler(0, 0, CultureInfo.InvariantCulture, stackalloc char[160]);
+        b.AppendLiteral("transform:translate(");
+        b.AppendFormatted(p.X, "0.###");
+        b.AppendLiteral("px,");
+        b.AppendFormatted(p.Y, "0.###");
+        b.AppendLiteral("px)");
+        if (n.Rotation != 0)
+        {
+            b.AppendLiteral(" rotate(");
+            b.AppendFormatted(n.Rotation, "0.###");
+            b.AppendLiteral("deg)");
+        }
+
+        b.AppendLiteral(";");
+        if (n.FixedWidth is { } w)
+        {
+            b.AppendLiteral("width:");
+            b.AppendFormatted(w, "0.###");
+            b.AppendLiteral("px;");
+        }
+
+        if (n.FixedHeight is { } h)
+        {
+            b.AppendLiteral("height:");
+            b.AppendFormatted(h, "0.###");
+            b.AppendLiteral("px;");
+        }
+
+        b.AppendLiteral("z-index:");
+        b.AppendFormatted(z);
+        b.AppendLiteral(";");
+        var s = b.ToStringAndClear();
         _styles[n.Id] = (n, p, z, s);
         return s;
     }
@@ -1185,10 +1229,18 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     /// <summary>Measured handle matching (<paramref name="nodeId" />, <paramref name="handleId" />, <paramref name="type" />).</summary>
     internal HandleInfo? FindHandle(string nodeId, string? handleId, HandleType type)
     {
-        var list = _handles.TryGetValue(nodeId, out var h) ? h : null;
-        if (list == null && _nodeIndex.TryGetValue(nodeId, out var node) && node.Handles != null) list = node.Handles.ToList();
-        return list?.FirstOrDefault(x => x.Type == type && (string.IsNullOrEmpty(handleId) ? string.IsNullOrEmpty(x.Id) : x.Id == handleId))
-               ?? (string.IsNullOrEmpty(handleId) ? list?.FirstOrDefault(x => x.Type == type) : null);
+        IReadOnlyList<HandleInfo>? list = _handles.TryGetValue(nodeId, out var h) ? h : null;
+        if (list == null && _nodeIndex.TryGetValue(nodeId, out var node)) list = node.Handles;
+        if (list == null) return null;
+        HandleInfo? anyOfType = null; // without an id, the first handle of the type when none is anonymous
+        foreach (var x in list)
+        {
+            if (x.Type != type) continue;
+            if (string.IsNullOrEmpty(handleId) ? string.IsNullOrEmpty(x.Id) : x.Id == handleId) return x;
+            anyOfType ??= x;
+        }
+
+        return string.IsNullOrEmpty(handleId) ? anyOfType : null;
     }
 
     /// <summary>Top-left corner of an element (page pixels), measured by the browser.</summary>

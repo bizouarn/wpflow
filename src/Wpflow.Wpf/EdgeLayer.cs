@@ -81,6 +81,8 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
         var geometryChanged = _lastUpdate?.Path != path.Path;
         var hitWidth = edge.InteractionWidth ?? style.HitWidth;
         var hitChanged = _lastUpdate?.Edge.InteractionWidth != edge.InteractionWidth || _lastUpdate?.Style.HitWidth != style.HitWidth;
+        // While a node is dragged, its edges keep the same record and style: only the geometry and the markers move.
+        var strokeChanged = _lastUpdate is not { } last || !ReferenceEquals(last.Edge, edge) || !Equals(last.Style, style);
         _lastUpdate = key;
 
         if (geometryChanged)
@@ -96,19 +98,24 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
 
         // The edge's own stroke (edge.style): color, thickness, dashes; a selected edge keeps the selection color.
         var thickness = edge.Style?.StrokeWidth ?? style.Thickness;
-        var own = edge.Style?.Stroke is { } color ? EdgeColors.Parse(color) : null;
-        _stroke = edge.Selected ? style.SelectedStroke : own ?? style.Stroke;
-        _linePen = new Pen(_stroke, thickness) { LineJoin = PenLineJoin.Round };
-        var hasDash = edge.Style?.DashArray is { Count: > 0 } dashes && !edge.Animated;
-        if (hasDash)
+        var hasDash = edge.Style?.DashArray is { Count: > 0 } && !edge.Animated;
+        if (strokeChanged)
         {
-            var ds = new DashStyle(edge.Style!.DashArray!.Select(d => d / Math.Max(thickness, 0.1)).ToList(), 0);
-            if (ds.CanFreeze) ds.Freeze();
-            _linePen.DashStyle = ds;
-        }
+            var own = edge.Style?.Stroke is { } color ? EdgeColors.Parse(color) : null;
+            _stroke = edge.Selected ? style.SelectedStroke : own ?? style.Stroke;
+            _linePen = new Pen(_stroke, thickness) { LineJoin = PenLineJoin.Round };
+            if (hasDash)
+            {
+                var dashes = new List<double>(edge.Style!.DashArray!.Count);
+                foreach (var d in edge.Style.DashArray) dashes.Add(d / Math.Max(thickness, 0.1));
+                var ds = new DashStyle(dashes, 0);
+                if (ds.CanFreeze) ds.Freeze();
+                _linePen.DashStyle = ds;
+            }
 
-        SetAnimated(edge.Animated);
-        if (!edge.Animated && _linePen.CanFreeze) _linePen.Freeze();
+            SetAnimated(edge.Animated);
+            if (!edge.Animated && _linePen.CanFreeze) _linePen.Freeze();
+        }
         _markerEnd = MakeMarker(edge.MarkerEnd, endShape, edge.MarkerEndOptions, style, thickness, end, endSide, !edge.Animated && !hasDash);
         _markerStart = MakeMarker(edge.MarkerStart, startShape, edge.MarkerStartOptions, style, thickness, start, startSide, !edge.Animated && !hasDash);
         InvalidateVisual();
