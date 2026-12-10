@@ -180,13 +180,19 @@ public partial class FlowView
     {
         base.OnMouseDown(e);
         if (e.ChangedButton != MouseButton.Middle || !CanPanWith(FlowMouseButtons.Middle)) return;
+        BeginPan(e);
+        e.Handled = true;
+    }
+
+    /// <summary>Starts panning the view with another button than the left one (middle, right).</summary>
+    private void BeginPan(MouseButtonEventArgs e)
+    {
         Focus();
         StopViewportAnimation(false);
         _mouseStart = e.GetPosition(this);
         _viewportStart = Viewport;
         _mode = Mode.Pan;
         CaptureMouse();
-        e.Handled = true;
     }
 
     protected override void OnMouseUp(MouseButtonEventArgs e)
@@ -315,7 +321,7 @@ public partial class FlowView
 
     private NodeDragEventArgs? DragArgs(Point pos)
     {
-        var ids = KeysOf(_dragStart);
+        var ids = ViewLogic.KeysOf(_dragStart);
         return new NodeDragEventArgs(ids, ElementsOfNodes(ids), ScreenToFlow(pos));
     }
 
@@ -359,20 +365,11 @@ public partial class FlowView
         if (_dragStart.Count > 1 && SelectionDragging != null) SelectionDragging(this, DragArgs(pos)!);
     }
 
-    /// <summary>The keys, copied into an array of the right size (the dictionary changes while they are walked).</summary>
-    private static string[] KeysOf(Dictionary<string, XYPosition> source)
-    {
-        if (source.Count == 0) return [];
-        var keys = new string[source.Count];
-        source.Keys.CopyTo(keys, 0);
-        return keys;
-    }
-
     /// <summary>Enlarges the parents that the moved children overflow (<see cref="ParentExpansion" />).</summary>
     internal void ExpandParents()
     {
         if (!_hasTree) return;
-        ExpandParents(KeysOf(_dragStart));
+        ExpandParents(ViewLogic.KeysOf(_dragStart));
     }
 
     internal void ExpandParents(IReadOnlyCollection<string> moved)
@@ -381,7 +378,7 @@ public partial class FlowView
         {
             if (ParentExpansion.Compute(parentId, moved, RawNode, Nodes, NodeOrigin) is not { } expansion) continue;
             if (expansion.Shift != XYPosition.Zero)
-                foreach (var id in KeysOf(_dragStart)) // without a gesture in progress, _dragStart is empty
+                foreach (var id in ViewLogic.KeysOf(_dragStart)) // without a gesture in progress, _dragStart is empty
                     if (RawNode(id)?.ParentId == parentId)
                         _dragStart[id] -= expansion.Shift; // the movement in progress is measured in the new frame
 
@@ -683,11 +680,7 @@ public partial class FlowView
         var start = CollectDragStart();
         if (start.Count == 0) return;
         PushHistory();
-        var moves = new NodeChange[start.Count];
-        var i = 0;
-        foreach (var kv in start)
-            moves[i++] = new NodePositionChange(kv.Key, ConstrainPosition(kv.Key, new XYPosition(kv.Value.X + dx, kv.Value.Y + dy)));
-        ApplyNodeChanges(moves);
+        ApplyNodeChanges(ViewLogic.MovesBy(start, dx, dy, ConstrainPosition));
         if (AutoPanOnNodeFocus && start.Keys.FirstOrDefault() is { } first && _nodeIndex.TryGetValue(first, out var moved) && moved.Rect is { } r)
             EnsureVisible(r);
     }

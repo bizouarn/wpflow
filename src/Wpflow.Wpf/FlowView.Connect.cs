@@ -130,15 +130,6 @@ public partial class FlowView
     private AsyncValidation? _asyncValidation;
     private bool _finishingConnect; // a release is waiting for the asynchronous validator: no new gesture meanwhile
 
-    /// <summary>Asynchronous validation in progress (or answered) for a connection; <c>Result</c> is set as soon as the answer is known.</summary>
-    private sealed class AsyncValidation(Connection connection, CancellationTokenSource cts)
-    {
-        public Connection Connection { get; } = connection;
-        public CancellationTokenSource Cts { get; } = cts;
-        public Task<bool> Task { get; set; } = null!;
-        public bool? Result { get; set; }
-    }
-
     /// <summary>
     ///     Validity of the connection towards <paramref name="target" />: <c>null</c> without a target or while the
     ///     asynchronous validator has not answered (the target is then <see cref="HandleConnectionStatus.Pending" />).
@@ -161,15 +152,8 @@ public partial class FlowView
     }
 
     /// <summary>Starts (or keeps, if it is the same connection) the asynchronous validation of <paramref name="connection" />.</summary>
-    private AsyncValidation BeginAsyncValidation(Connection connection)
-    {
-        if (_asyncValidation is { } current && current.Connection == connection) return current;
-        CancelAsyncValidation();
-        var validation = new AsyncValidation(connection, new CancellationTokenSource());
-        _asyncValidation = validation;
-        validation.Task = RunAsyncValidator(validation);
-        return validation;
-    }
+    private AsyncValidation BeginAsyncValidation(Connection connection) =>
+        AsyncValidation.Begin(ref _asyncValidation, connection, RunAsyncValidator);
 
     private async Task<bool> RunAsyncValidator(AsyncValidation validation)
     {
@@ -183,13 +167,7 @@ public partial class FlowView
         return ok;
     }
 
-    private void CancelAsyncValidation()
-    {
-        if (_asyncValidation is not { } v) return;
-        _asyncValidation = null;
-        v.Cts.Cancel();
-        v.Cts.Dispose();
-    }
+    private void CancelAsyncValidation() => AsyncValidation.Cancel(ref _asyncValidation);
 
     /// <summary>
     ///     The validation to wait for before ending a connection released at <paramref name="mouseFlow" />, or <c>null</c> if

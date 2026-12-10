@@ -417,6 +417,24 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         if (any) Rebuild();
     }
 
+    /// <summary>
+    ///     Replaces the whole content of the source (loading a graph) with the ViewModels the factory of the view creates;
+    ///     <paramref name="missing" /> is the message of the error thrown when the view has none.
+    /// </summary>
+    private protected void Load(IReadOnlyList<T> items, Func<T, object?>? factory, string missing) =>
+        ReplaceAll(items, factory ?? throw new InvalidOperationException(missing));
+
+    /// <summary>
+    ///     After a write-back: removes the ViewModels of the elements the view removed, then adds one for each element it added
+    ///     (see <see cref="AddModel" />).
+    /// </summary>
+    private protected void RemoveAndAdd(List<string>? removed, List<T>? added, Func<Func<T, object?>?> factory)
+    {
+        if (removed != null) RemoveModels(removed);
+        if (added == null) return;
+        foreach (var item in added) AddModel(item, () => factory()?.Invoke(item));
+    }
+
     /// <summary>Replaces the whole content of the source (loading a graph) with the ViewModels created by <paramref name="create" />.</summary>
     private protected void ReplaceAll(IEnumerable<T> items, Func<T, object?> create)
     {
@@ -522,18 +540,12 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
                 }
         });
 
-        if (removed != null) RemoveModels(removed);
-        if (added == null) return;
-        foreach (var node in added) AddModel(node, () => _factory()?.Invoke(node));
+        RemoveAndAdd(removed, added, _factory);
     }
 
     /// <summary>Replaces all ViewModels with those the factory creates for these nodes.</summary>
-    public void Load(IReadOnlyList<Node> nodes)
-    {
-        if (_factory() is not { } factory)
-            throw new InvalidOperationException("Loading a graph into NodesSource requires a NodeFactory.");
-        ReplaceAll(nodes, n => factory(n));
-    }
+    public void Load(IReadOnlyList<Node> nodes) =>
+        Load(nodes, _factory(), "Loading a graph into NodesSource requires a NodeFactory.");
 
     /// <summary>The changes that turn <paramref name="from" /> into <paramref name="to" /> (restoring an Undo/Redo state).</summary>
     public static List<NodeChange> Diff(IReadOnlyList<Node> from, IReadOnlyList<Node> to) =>
@@ -612,18 +624,12 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
                 }
         });
 
-        if (removed != null) RemoveModels(removed);
-        if (added == null) return;
-        foreach (var edge in added) AddModel(edge, () => _factory()?.Invoke(edge));
+        RemoveAndAdd(removed, added, _factory);
     }
 
     /// <summary>Replaces all ViewModels with those the factory creates for these edges.</summary>
-    public void Load(IReadOnlyList<Edge> edges)
-    {
-        if (_factory() is not { } factory)
-            throw new InvalidOperationException("Loading a graph into EdgesSource requires an EdgeFactory.");
-        ReplaceAll(edges, e => factory(e));
-    }
+    public void Load(IReadOnlyList<Edge> edges) =>
+        Load(edges, _factory(), "Loading a graph into EdgesSource requires an EdgeFactory.");
 
     /// <inheritdoc cref="NodeSourceAdapter.Diff" />
     public static List<EdgeChange> Diff(IReadOnlyList<Edge> from, IReadOnlyList<Edge> to) =>

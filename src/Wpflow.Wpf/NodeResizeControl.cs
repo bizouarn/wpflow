@@ -15,24 +15,15 @@ public sealed class NodeResizeControl : Thumb
     public static readonly DependencyProperty DirectionProperty = DependencyProperty.Register(
         nameof(Direction), typeof(ResizeDirection), typeof(NodeResizeControl), new PropertyMetadata(ResizeDirection.BottomRight));
 
-    public static readonly DependencyProperty NodeMinWidthProperty = DependencyProperty.Register(
-        nameof(NodeMinWidth), typeof(double), typeof(NodeResizeControl), new PropertyMetadata(60.0));
-
-    public static readonly DependencyProperty NodeMinHeightProperty = DependencyProperty.Register(
-        nameof(NodeMinHeight), typeof(double), typeof(NodeResizeControl), new PropertyMetadata(40.0));
-
-    public static readonly DependencyProperty NodeMaxWidthProperty = DependencyProperty.Register(
-        nameof(NodeMaxWidth), typeof(double), typeof(NodeResizeControl), new PropertyMetadata(double.PositiveInfinity));
-
-    public static readonly DependencyProperty NodeMaxHeightProperty = DependencyProperty.Register(
-        nameof(NodeMaxHeight), typeof(double), typeof(NodeResizeControl), new PropertyMetadata(double.PositiveInfinity));
-
-    public static readonly DependencyProperty KeepAspectRatioProperty = DependencyProperty.Register(
-        nameof(KeepAspectRatio), typeof(bool), typeof(NodeResizeControl), new PropertyMetadata(false));
+    // The limits of the size: those of NodeResizer, with the same defaults.
+    public static readonly DependencyProperty NodeMinWidthProperty = NodeResizer.NodeMinWidthProperty.AddOwner(typeof(NodeResizeControl));
+    public static readonly DependencyProperty NodeMinHeightProperty = NodeResizer.NodeMinHeightProperty.AddOwner(typeof(NodeResizeControl));
+    public static readonly DependencyProperty NodeMaxWidthProperty = NodeResizer.NodeMaxWidthProperty.AddOwner(typeof(NodeResizeControl));
+    public static readonly DependencyProperty NodeMaxHeightProperty = NodeResizer.NodeMaxHeightProperty.AddOwner(typeof(NodeResizeControl));
+    public static readonly DependencyProperty KeepAspectRatioProperty = NodeResizer.KeepAspectRatioProperty.AddOwner(typeof(NodeResizeControl));
 
     /// <summary>Can refuse a proposed size (<c>shouldResize</c>).</summary>
-    public static readonly DependencyProperty ShouldResizeProperty = DependencyProperty.Register(
-        nameof(ShouldResize), typeof(Func<ResizeDirection, Core.Rect, bool>), typeof(NodeResizeControl), new PropertyMetadata(null));
+    public static readonly DependencyProperty ShouldResizeProperty = NodeResizer.ShouldResizeProperty.AddOwner(typeof(NodeResizeControl));
 
     public NodeResizeControl()
     {

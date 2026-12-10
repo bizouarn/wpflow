@@ -41,15 +41,6 @@ public partial class FlowView
     private bool _candidateValid;
     private bool _candidatePending; // the asynchronous validator has not answered yet for the candidate
     private AsyncValidation? _asyncValidation;
-
-    /// <summary>Asynchronous validation in progress (or answered) for a connection; <c>Result</c> is set as soon as the answer is known.</summary>
-    private sealed class AsyncValidation(Connection connection, CancellationTokenSource cts)
-    {
-        public Connection Connection { get; } = connection;
-        public CancellationTokenSource Cts { get; } = cts;
-        public Task<bool> Task { get; set; } = null!;
-        public bool? Result { get; set; }
-    }
     private bool _clickMode;
     private XYPosition _cursorFlow;
     private XYPosition _boxEnd;
@@ -498,15 +489,6 @@ public partial class FlowView
         return nodes;
     }
 
-    /// <summary>The keys, copied into an array of the right size (the dictionary changes while they are walked).</summary>
-    private static string[] KeysOf(Dictionary<string, XYPosition> source)
-    {
-        if (source.Count == 0) return [];
-        var keys = new string[source.Count];
-        source.Keys.CopyTo(keys, 0);
-        return keys;
-    }
-
     private async Task DragTo(double dx, double dy, bool first)
     {
         if (first)
@@ -543,12 +525,12 @@ public partial class FlowView
     {
         if (_depth.Count == 0) return;
         _rawLookup ??= id => _nodeIndex.GetValueOrDefault(id);
-        var moved = KeysOf(_dragStart);
+        var moved = ViewLogic.KeysOf(_dragStart);
         foreach (var parentId in ParentExpansion.Parents(moved, _rawLookup))
         {
             if (ParentExpansion.Compute(parentId, moved, _rawLookup, Nodes, NodeOrigin) is not { } expansion) continue;
             if (expansion.Shift != XYPosition.Zero)
-                foreach (var id in KeysOf(_dragStart)) // a gesture that ended in the meantime emptied _dragStart
+                foreach (var id in ViewLogic.KeysOf(_dragStart)) // a gesture that ended in the meantime emptied _dragStart
                     if (_nodeIndex.GetValueOrDefault(id)?.ParentId == parentId)
                         _dragStart[id] -= expansion.Shift; // the movement in progress is measured in the new frame
 
@@ -639,15 +621,8 @@ public partial class FlowView
     }
 
     /// <summary>Starts (or keeps, if it is the same connection) the asynchronous validation of <paramref name="connection" />.</summary>
-    private AsyncValidation BeginAsyncValidation(Connection connection)
-    {
-        if (_asyncValidation is { } current && current.Connection == connection) return current;
-        CancelAsyncValidation();
-        var validation = new AsyncValidation(connection, new CancellationTokenSource());
-        _asyncValidation = validation;
-        validation.Task = RunAsyncValidator(validation);
-        return validation;
-    }
+    private AsyncValidation BeginAsyncValidation(Connection connection) =>
+        AsyncValidation.Begin(ref _asyncValidation, connection, RunAsyncValidator);
 
     private async Task<bool> RunAsyncValidator(AsyncValidation validation)
     {
@@ -669,13 +644,7 @@ public partial class FlowView
         return ok;
     }
 
-    private void CancelAsyncValidation()
-    {
-        if (_asyncValidation is not { } v) return;
-        _asyncValidation = null;
-        v.Cts.Cancel();
-        v.Cts.Dispose();
-    }
+    private void CancelAsyncValidation() => AsyncValidation.Cancel(ref _asyncValidation);
 
     /// <summary>
     ///     Final decision on release: the connection if it is accepted, waiting for the asynchronous validator if it has not

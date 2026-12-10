@@ -20,7 +20,7 @@ public partial class FlowView
     public async Task ApplyNodeChanges(IReadOnlyList<NodeChange> changes)
     {
         if (changes.Count == 0) return;
-        if (Debug) Console.WriteLine($"[wpflow] {changes.Count} node change(s): {string.Join(", ", changes.Select(c => c.GetType().Name).Distinct())}");
+        if (Debug) Console.WriteLine(ViewLogic.DescribeChanges(changes, "node"));
         await OnNodesChange.InvokeAsync(changes);
         if (!AutoApplyChanges) return;
         _forceLayer = true;
@@ -55,7 +55,7 @@ public partial class FlowView
     public async Task ApplyEdgeChanges(IReadOnlyList<EdgeChange> changes)
     {
         if (changes.Count == 0) return;
-        if (Debug) Console.WriteLine($"[wpflow] {changes.Count} edge change(s): {string.Join(", ", changes.Select(c => c.GetType().Name).Distinct())}");
+        if (Debug) Console.WriteLine(ViewLogic.DescribeChanges(changes, "edge"));
         await OnEdgesChange.InvokeAsync(changes);
         if (!AutoApplyChanges) return;
         _forceLayer = true;
@@ -353,11 +353,7 @@ public partial class FlowView
         var start = DragSelection.CollectStart(Nodes, CanDrag, CanSelect, SelectNodesOnDrag);
         if (start.Count == 0) return;
         PushHistory();
-        var moves = new NodeChange[start.Count];
-        var i = 0;
-        foreach (var kv in start)
-            moves[i++] = new NodePositionChange(kv.Key, ConstrainPosition(_nodeIndex[kv.Key], new XYPosition(kv.Value.X + dx, kv.Value.Y + dy)));
-        await ApplyNodeChanges(moves);
+        await ApplyNodeChanges(ViewLogic.MovesBy(start, dx, dy, (id, to) => ConstrainPosition(_nodeIndex[id], to)));
         if (AutoPanOnNodeFocus) await EnsureVisible(start.Keys.First());
     }
 

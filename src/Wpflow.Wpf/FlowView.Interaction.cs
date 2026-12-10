@@ -395,13 +395,8 @@ public partial class FlowView
     {
         base.OnMouseRightButtonDown(e);
         if (!CanPanWith(FlowMouseButtons.Right) || _mode != Mode.None) return;
-        Focus();
-        StopViewportAnimation(false);
-        _mouseStart = e.GetPosition(this);
-        _viewportStart = Viewport;
-        _mode = Mode.Pan;
         _rightPan = true;
-        CaptureMouse();
+        BeginPan(e);
     }
 
     protected override void OnMouseRightButtonUp(MouseButtonEventArgs e)

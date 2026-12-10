@@ -16,6 +16,33 @@ internal static class ViewLogic
     /// </summary>
     public static bool IsClick(double travelled, double dragThreshold) => travelled < Math.Max(ClickTolerance, dragThreshold);
 
+    /// <summary>The keys, copied into an array of the right size (the dictionary changes while they are walked).</summary>
+    public static string[] KeysOf(Dictionary<string, XYPosition> source)
+    {
+        if (source.Count == 0) return [];
+        var keys = new string[source.Count];
+        source.Keys.CopyTo(keys, 0);
+        return keys;
+    }
+
+    /// <summary>
+    ///     The nodes of <paramref name="start" /> (id → position at the start) moved by (<paramref name="dx" />,
+    ///     <paramref name="dy" />), each kept within its bounds by <paramref name="constrain" /> (a move with the arrow keys).
+    /// </summary>
+    public static NodeChange[] MovesBy(Dictionary<string, XYPosition> start, double dx, double dy,
+        Func<string, XYPosition, XYPosition> constrain)
+    {
+        var moves = new NodeChange[start.Count];
+        var i = 0;
+        foreach (var kv in start)
+            moves[i++] = new NodePositionChange(kv.Key, constrain(kv.Key, new XYPosition(kv.Value.X + dx, kv.Value.Y + dy)));
+        return moves;
+    }
+
+    /// <summary>The line written by <c>Debug</c> for a batch of changes: how many, and of which kinds.</summary>
+    public static string DescribeChanges<T>(IReadOnlyList<T> changes, string elements) =>
+        $"[wpflow] {changes.Count} {elements} change(s): {string.Join(", ", changes.Select(c => c!.GetType().Name).Distinct())}";
+
     /// <summary>
     ///     The end that a press on an edge can move: the closest of the two within reach (the target at equal distance), or
     ///     <c>null</c> if neither is.

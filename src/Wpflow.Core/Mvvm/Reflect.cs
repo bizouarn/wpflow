@@ -27,7 +27,8 @@ internal static class Reflect
         _ => null
     };
 
-    private static double? ToDouble(IConvertible c)
+    /// <summary>The value as a number, or <c>null</c> if it is not one (or is NaN).</summary>
+    public static double? ToDouble(IConvertible c)
     {
         try
         {

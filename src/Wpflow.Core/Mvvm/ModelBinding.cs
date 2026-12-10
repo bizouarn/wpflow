@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Wpflow.Core;
 
 /// <summary>
@@ -15,19 +13,7 @@ internal static class ModelBindings
     private static bool Flag(object? raw, bool current) => raw is bool b ? b : current;
     private static T? Struct<T>(object? raw) where T : struct => raw is T v ? v : null;
 
-    private static double? Number(object? raw)
-    {
-        if (raw is not IConvertible c) return null;
-        try
-        {
-            var d = c.ToDouble(CultureInfo.InvariantCulture);
-            return double.IsNaN(d) ? null : d;
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
-    }
+    private static double? Number(object? raw) => raw is IConvertible c ? Reflect.ToDouble(c) : null;
 
     private static int? Integer(object? raw) => Number(raw) is { } d ? (int)d : null;
 

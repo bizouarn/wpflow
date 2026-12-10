@@ -1055,7 +1055,7 @@ public partial class FlowView : ContentControl
         var args = new NodeChangesEventArgs(changes);
         NodeChangesRequested?.Invoke(this, args);
         changes = args.Changes; // a handler may have replaced the changes (middleware)
-        if (Debug) System.Diagnostics.Trace.WriteLine($"[wpflow] {changes.Count} change(s) de nodes : {string.Join(", ", changes.Select(c => c.GetType().Name))}");
+        if (Debug) System.Diagnostics.Trace.WriteLine(ViewLogic.DescribeChanges(changes, "node"));
         if (!AutoApplyChanges || changes.Count == 0) return;
         Nodes = Changes.Apply(changes, Nodes);
         _nodeSource?.WriteBack(changes); // a ViewModel that adjusts or refuses a value is read back
@@ -1089,7 +1089,7 @@ public partial class FlowView : ContentControl
         var args = new EdgeChangesEventArgs(changes);
         EdgeChangesRequested?.Invoke(this, args);
         changes = args.Changes; // a handler may have replaced the changes (middleware)
-        if (Debug) System.Diagnostics.Trace.WriteLine($"[wpflow] {changes.Count} change(s) d'edges : {string.Join(", ", changes.Select(c => c.GetType().Name))}");
+        if (Debug) System.Diagnostics.Trace.WriteLine(ViewLogic.DescribeChanges(changes, "edge"));
         if (!AutoApplyChanges || changes.Count == 0) return;
         Edges = Changes.Apply(changes, Edges);
         _edgeSource?.WriteBack(changes);
