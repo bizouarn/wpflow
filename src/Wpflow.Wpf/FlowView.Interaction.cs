@@ -195,7 +195,7 @@ public partial class FlowView
         if (dx == 0 && dy == 0) return;
         var before = Viewport;
         Viewport = new Viewport(before.X + dx, before.Y + dy, before.Zoom);
-        if (Viewport == before) return; // limite de TranslateExtent atteinte
+        if (Viewport == before) return; // TranslateExtent reached
 
         // The cursor did not move but the content did: the gesture is recomputed for the new background position.
         switch (_mode)
@@ -344,17 +344,17 @@ public partial class FlowView
     /// <summary>The arguments of an event raised by a press on <paramref name="source" />.</summary>
     private ElementEventArgs PressArgs(FlowElementKind kind, string? id, XYPosition position, DependencyObject? source)
     {
-        var element = kind switch
-        {
-            FlowElementKind.Node when id != null => NodeElement(id),
-            FlowElementKind.Edge when id != null => EdgeElement(id),
-            _ => null
-        };
         object? data = null;
         for (var d = source; d != null && !ReferenceEquals(d, this) && data == null; d = ParentOf(d))
             data = GetTargetData(d);
-        return new ElementEventArgs(kind, id, element, position) { OriginalSource = source, TargetData = data };
+        return new ElementEventArgs(kind, id, ElementOf(kind, id), position) { OriginalSource = source, TargetData = data };
     }
+
+    /// <summary>The element (ViewModel or record) of a node or an edge; <c>null</c> for the background.</summary>
+    private object? ElementOf(FlowElementKind kind, string? id) => id == null ? null
+        : kind == FlowElementKind.Node ? NodeElement(id)
+        : kind == FlowElementKind.Edge ? EdgeElement(id)
+        : null;
 
     private void RunElementCommand(ICommand? command, ElementEventArgs args, object? parameter) =>
         Run(command, CommandsReceiveEventArgs ? args : parameter);

@@ -81,4 +81,12 @@ public abstract class FlowViewTestContext : BunitContext
     protected static Task Move(Harness h, double x, double y, bool shift = false) => h.Cut.InvokeAsync(() => h.Flow.OnPointerMove(x, y, shift, false));
 
     protected static Task Up(Harness h, double x, double y, bool shift = false) => h.Cut.InvokeAsync(() => h.Flow.OnPointerUp(x, y, shift, false));
+
+    /// <summary>Press on an element, one move and release at the same place: a plain drag.</summary>
+    protected static async Task Drag(Harness h, AngleSharp.Dom.IElement el, double fromX, double fromY, double toX, double toY)
+    {
+        await Down(el, fromX, fromY);
+        await Move(h, toX, toY);
+        await Up(h, toX, toY);
+    }
 }

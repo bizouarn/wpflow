@@ -290,13 +290,7 @@ internal static class ExamplesSelfTest
 
         // Two-click connection.
         f.ConnectOnClick = true;
-        Wpflow.Core.Node? from = null, to = null;
-        foreach (var x in f.Nodes)
-        foreach (var y in f.Nodes)
-            if (from == null && x.Id != y.Id && !f.Edges.Any(e => (e.Source == x.Id && e.Target == y.Id) || (e.Source == y.Id && e.Target == x.Id)))
-                (from, to) = (x, y);
-        var hs = Find<Handle>(Host(f, from!.Id)).First(h => h.Type == HandleType.Source);
-        var ht = Find<Handle>(Host(f, to!.Id)).First(h => h.Type == HandleType.Target);
+        var (hs, ht) = UnlinkedHandles(f, _ => true, _ => true);
         var edgesBefore = f.Edges.Count;
         ClickConnectEndEvent? ended = null;
         f.ClickConnectEnded += (_, e) => ended = new ClickConnectEndEvent(e.IsValid);
@@ -323,23 +317,14 @@ internal static class ExamplesSelfTest
         var bc = BC();
         f.AutoPanOnSelection = false; // the start corner is less than 40 px from the edge: otherwise the view would scroll
         f.SelectionMode = FlowSelectionMode.Full;
-        KeyDown(VkShift);
-        await Task.Delay(200); // laisse Keyboard.Modifiers suivre
-        await Drag(Empty(), (bc.X, bc.Y));
-        KeyRelease(VkShift);
+        await ShiftDrag((bc.X, bc.Y));
         var fullSelected = f.Nodes.First(n => n.Id == "oB").Selected;
         f.SelectionMode = FlowSelectionMode.Partial;
-        KeyDown(VkShift);
-        await Task.Delay(200); // laisse Keyboard.Modifiers suivre
-        await Drag(Empty(), (bc.X, bc.Y));
-        KeyRelease(VkShift);
+        await ShiftDrag((bc.X, bc.Y));
         var partialSelected = f.Nodes.First(n => n.Id == "oB").Selected;
-        Check("selection: Full requires the whole node, Partial touches it", !fullSelected && partialSelected, $"full={fullSelected}, partial={partialSelected}, selection={string.Join(",", f.Nodes.Where(n => n.Selected).Select(n => n.Id))}, bc={bc}, oB={b.PointToScreen(new Point(0, 0))} {b.ActualWidth}x{b.ActualHeight}, vue={Screen(f, new Point(0, 0))} {f.ActualWidth}x{f.ActualHeight}");
+        Check("selection: Full requires the whole node, Partial touches it", !fullSelected && partialSelected, $"full={fullSelected}, partial={partialSelected}, selection={string.Join(",", f.Nodes.Where(n => n.Selected).Select(n => n.Id))}, bc={bc}, oB={b.PointToScreen(new Point(0, 0))} {b.ActualWidth}x{b.ActualHeight}, view={Screen(f, new Point(0, 0))} {f.ActualWidth}x{f.ActualHeight}");
         var corner = Screen(f, new Point(f.ActualWidth - 10, f.ActualHeight - 10));
-        KeyDown(VkShift);
-        await Task.Delay(200); // laisse Keyboard.Modifiers suivre
-        await Drag(Empty(), (corner.X, corner.Y));
-        KeyRelease(VkShift);
+        await ShiftDrag((corner.X, corner.Y));
         Check("selection: the edges between selected nodes are selected too",
             f.Nodes.All(n => n.Selected) && f.Edges.Count > 0 && f.Edges.All(e => e.Selected),
             $"{f.Nodes.Count(n => n.Selected)}/{f.Nodes.Count} nodes, {f.Edges.Count(e => e.Selected)}/{f.Edges.Count} edges");
@@ -388,6 +373,15 @@ internal static class ExamplesSelfTest
         return;
 
         Point Empty() => Screen(f, new Point(10, 10)); // corner of the view: empty after a fit with a margin (the window may move)
+
+        // Selection rectangle drawn from the empty corner with Shift held.
+        async Task ShiftDrag((double X, double Y) to)
+        {
+            KeyDown(VkShift);
+            await Task.Delay(200); // lets Keyboard.Modifiers catch up
+            await Drag(Empty(), to);
+            KeyRelease(VkShift);
+        }
 
         Point BC() => Screen(b, new Point(b.ActualWidth / 2, b.ActualHeight / 2));
     }
@@ -476,13 +470,7 @@ internal static class ExamplesSelfTest
         // DefaultEdgeOptions: the edge created with the mouse takes the default type and animation.
         f.DefaultEdgeOptions = new Edge("", "", "", Type: "smoothstep", Animated: true);
         f.ConnectionMode = ConnectionMode.Strict;
-        Node? from = null, to = null;
-        foreach (var x in f.Nodes.Where(n => n.Type is "default" or "input"))
-        foreach (var y in f.Nodes.Where(n => n.Type is "default" or "output"))
-            if (from == null && x.Id != y.Id && !f.Edges.Any(e => (e.Source == x.Id && e.Target == y.Id) || (e.Source == y.Id && e.Target == x.Id)))
-                (from, to) = (x, y);
-        var hs = Find<Handle>(Host(f, from!.Id)).First(h => h.Type == HandleType.Source);
-        var ht = Find<Handle>(Host(f, to!.Id)).First(h => h.Type == HandleType.Target);
+        var (hs, ht) = UnlinkedHandles(f, n => n.Type is "default" or "input", n => n.Type is "default" or "output");
         var count = f.Edges.Count;
         await Drag(Screen(hs, new Point(hs.ActualWidth / 2, hs.ActualHeight / 2)), (Screen(ht, new Point(ht.ActualWidth / 2, ht.ActualHeight / 2)).X, Screen(ht, new Point(ht.ActualWidth / 2, ht.ActualHeight / 2)).Y));
         var created = f.Edges.LastOrDefault();
@@ -810,6 +798,17 @@ internal static class ExamplesSelfTest
     }
 
     private static NodeHost Host(FlowView f, string id) => Find<NodeHost>(f).First(h => h.Node?.Id == id);
+
+    /// <summary>Source handle of a node and target handle of another one, with no edge between them in either direction.</summary>
+    private static (Handle Source, Handle Target) UnlinkedHandles(FlowView f, Func<Node, bool> isSource, Func<Node, bool> isTarget)
+    {
+        var (from, to) = (from x in f.Nodes.Where(isSource)
+            from y in f.Nodes.Where(isTarget)
+            where x.Id != y.Id && !f.Edges.Any(e => (e.Source == x.Id && e.Target == y.Id) || (e.Source == y.Id && e.Target == x.Id))
+            select (x, y)).First();
+        return (Find<Handle>(Host(f, from.Id)).First(h => h.Type == HandleType.Source),
+            Find<Handle>(Host(f, to.Id)).First(h => h.Type == HandleType.Target));
+    }
 
     private static XYPosition Abs(FlowView f, string id) => f.AbsoluteNodes.First(n => n.Id == id).Position;
 }

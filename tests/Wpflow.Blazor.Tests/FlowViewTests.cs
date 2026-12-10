@@ -74,9 +74,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render();
         await Measure(h);
 
-        await Down(h.Cut.Find(Css.OfNode("a")), 50, 20);
-        await Move(h, 80, 50);
-        await Up(h, 80, 50);
+        await Drag(h, h.Cut.Find(Css.OfNode("a")), 50, 20, 80, 50);
 
         var a = h.Nodes.Single(n => n.Id == "a");
         Assert.Equal(new XYPosition(30, 30), a.Position);
@@ -91,9 +89,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render(configure: p => p.Add(f => f.Viewport, new Viewport(0, 0, 2)));
         await Measure(h);
 
-        await Down(h.Cut.Find(Css.OfNode("a")), 50, 20);
-        await Move(h, 90, 60);
-        await Up(h, 90, 60);
+        await Drag(h, h.Cut.Find(Css.OfNode("a")), 50, 20, 90, 60);
 
         Assert.Equal(new XYPosition(20, 20), h.Nodes.Single(n => n.Id == "a").Position);
     }
@@ -106,9 +102,7 @@ public sealed class FlowViewTests : FlowViewTestContext
             .Add(f => f.OnNodeClick, EventCallback.Factory.Create<NodeEventArgs>(this, n => clicked = n.Node)));
         await Measure(h);
 
-        await Down(h.Cut.Find(Css.OfNode("a")), 50, 20);
-        await Move(h, 51, 21);
-        await Up(h, 51, 21);
+        await Drag(h, h.Cut.Find(Css.OfNode("a")), 50, 20, 51, 21);
 
         Assert.Equal(new XYPosition(0, 0), h.Nodes.Single(n => n.Id == "a").Position);
         Assert.Equal("a", clicked?.Id);
@@ -158,9 +152,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         await Down(h.Cut.Find(Css.OfNode("b")), 350, 120, shift: true);
         await Up(h, 350, 120);
 
-        await Down(h.Cut.Find(Css.OfNode("b")), 350, 120);
-        await Move(h, 360, 130);
-        await Up(h, 360, 130);
+        await Drag(h, h.Cut.Find(Css.OfNode("b")), 350, 120, 360, 130);
 
         Assert.Equal(new XYPosition(10, 10), h.Nodes.Single(n => n.Id == "a").Position);
         Assert.Equal(new XYPosition(310, 110), h.Nodes.Single(n => n.Id == "b").Position);
@@ -172,9 +164,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render(configure: p => p.Add(f => f.SnapGrid, 20.0));
         await Measure(h);
 
-        await Down(h.Cut.Find(Css.OfNode("a")), 50, 20);
-        await Move(h, 77, 53);
-        await Up(h, 77, 53);
+        await Drag(h, h.Cut.Find(Css.OfNode("a")), 50, 20, 77, 53);
 
         Assert.Equal(new XYPosition(20, 40), h.Nodes.Single(n => n.Id == "a").Position);
     }
@@ -185,9 +175,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render(configure: p => p.Add(f => f.NodesDraggable, false));
         await Measure(h);
 
-        await Down(h.Cut.Find(Css.OfNode("a")), 50, 20);
-        await Move(h, 150, 120);
-        await Up(h, 150, 120);
+        await Drag(h, h.Cut.Find(Css.OfNode("a")), 50, 20, 150, 120);
 
         Assert.Equal(new XYPosition(0, 0), h.Nodes.Single(n => n.Id == "a").Position);
     }
@@ -198,9 +186,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render();
         await Measure(h);
 
-        await Down(h.Cut.Find(Css.Flow), 500, 400);
-        await Move(h, 540, 430);
-        await Up(h, 540, 430);
+        await Drag(h, h.Cut.Find(Css.Flow), 500, 400, 540, 430);
 
         Assert.Equal(new Viewport(40, 30, 1), h.Flow.Viewport);
         Assert.Contains("translate(40px,30px)", h.Cut.Find(Css.Viewport).GetAttribute("style"));
@@ -298,9 +284,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render(edges: []);
         await Measure(h);
 
-        await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40);
-        await Move(h, 600, 500);
-        await Up(h, 600, 500);
+        await Drag(h, h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40, 600, 500);
 
         Assert.Empty(h.Connections);
         Assert.Empty(h.Edges);
@@ -325,9 +309,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render(edges: [], configure: p => p.Add(f => f.ConnectionMode, ConnectionMode.Loose));
         await Measure(h);
 
-        await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleTop}"), 50, 0);
-        await Move(h, 350, 100);
-        await Up(h, 350, 100);
+        await Drag(h, h.Cut.Find($"{Css.OfNode("a")} {Css.HandleTop}"), 50, 0, 350, 100);
 
         Assert.Single(h.Connections);
     }
@@ -338,9 +320,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render(edges: [], configure: p => p.Add(f => f.IsValidConnection, _ => false));
         await Measure(h);
 
-        await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40);
-        await Move(h, 350, 100);
-        await Up(h, 350, 100);
+        await Drag(h, h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40, 350, 100);
 
         Assert.Empty(h.Connections);
         Assert.Empty(h.Edges);
@@ -386,9 +366,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         }));
         await Measure(h);
 
-        await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40);
-        await Move(h, 350, 100);
-        await Up(h, 350, 100);
+        await Drag(h, h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40, 350, 100);
         Assert.Empty(h.Connections);
         Assert.Empty(h.Edges);
         Assert.Equal(1, calls);
@@ -431,9 +409,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render();
         await Measure(h);
 
-        await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40);
-        await Move(h, 350, 100);
-        await Up(h, 350, 100);
+        await Drag(h, h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40, 350, 100);
 
         Assert.Empty(h.Connections);
         Assert.Single(h.Edges);
@@ -445,9 +421,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render(edges: [], configure: p => p.Add(f => f.AutoConnect, false));
         await Measure(h);
 
-        await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40);
-        await Move(h, 350, 100);
-        await Up(h, 350, 100);
+        await Drag(h, h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40, 350, 100);
 
         Assert.Single(h.Connections);
         Assert.Empty(h.Edges);
@@ -465,9 +439,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         });
         await Measure(h);
 
-        await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40);
-        await Move(h, 350, 100);
-        await Up(h, 350, 100);
+        await Drag(h, h.Cut.Find($"{Css.OfNode("a")} {Css.HandleBottom}"), 50, 40, 350, 100);
 
         Assert.Single(h.Connections);
         Assert.DoesNotContain(requested, c => c is EdgeAddChange);
@@ -535,9 +507,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         var h = Render(configure: p => p.Add(f => f.AutoApplyChanges, false));
         await Measure(h);
 
-        await Down(h.Cut.Find(Css.OfNode("a")), 50, 20);
-        await Move(h, 80, 50);
-        await Up(h, 80, 50);
+        await Drag(h, h.Cut.Find(Css.OfNode("a")), 50, 20, 80, 50);
 
         Assert.Contains(h.NodeChanges.SelectMany(c => c), c => c is NodePositionChange { Id: "a" });
         Assert.Equal(new XYPosition(0, 0), h.Flow.Nodes.Single(n => n.Id == "a").Position);

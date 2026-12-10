@@ -73,7 +73,7 @@ public partial class ExamplesWindow : Window
 
     internal void Capture(string path) => Sim.SavePng((FrameworkElement)Content, path);
 
-    // ---------- Types d'edges ----------
+    // ---------- Edge types ----------
 
     private void BuildEdgeTypes()
     {

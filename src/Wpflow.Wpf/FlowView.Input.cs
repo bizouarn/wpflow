@@ -310,13 +310,7 @@ public partial class FlowView
             _ => PaneMouseLeave
         };
         if (handler == null) return;
-        var element = kind switch
-        {
-            FlowElementKind.Node when id != null => NodeElement(id),
-            FlowElementKind.Edge when id != null => EdgeElement(id),
-            _ => null
-        };
-        handler(this, new ElementEventArgs(kind, id, element, position));
+        handler(this, new ElementEventArgs(kind, id, ElementOf(kind, id), position));
     }
 
     private NodeDragEventArgs? DragArgs(Point pos)

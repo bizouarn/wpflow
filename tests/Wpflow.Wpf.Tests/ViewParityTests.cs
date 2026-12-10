@@ -6,7 +6,7 @@ using BlazorView = Wpflow.Blazor.FlowView;
 namespace Wpflow.Wpf.Tests;
 
 /// <summary>
-///     Les deux vues offrent les mêmes évènements et les mêmes réglages. Un ajout d'un seul côté fait échouer ces tests : il
+///     Both views offer the same events and the same settings. An addition on one side only fails these tests: it
 ///     must be done on both, or be listed here with the reason why it is specific to a platform.
 /// </summary>
 public class ViewParityTests
