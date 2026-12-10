@@ -37,6 +37,14 @@ Measured on the same graph, without virtualization, outside the browser (the .NE
 - **Behaviour change**: during a pinch, `ViewportChanged` and `OnMove` are raised when the fingers pause (0.2 s) or lift, no longer at each movement; the minimap, the controls and, with `OnlyRenderVisibleElements`, the new elements follow at that moment, as does the selection toolbar.
 - Blazor: new `JSInvokable` method `FlowView.OnPinchView`, called by the script. `OnPinch` remains but the script no longer calls it.
 
+### Fixed
+
+- Blazor: a `FlowView` removed while its script was still loading (a page left at once, an example replaced right after it opened) no longer calls the script on an element that no longer exists, which raised a `JSException` ("Invalid value used as weak map key"); it now releases the script instead.
+
+### Documentation site
+
+- The code of each example can be edited and run again in the browser: it is compiled there, Razor then C#, against the same assemblies as the site. The compiler (about 13 MB, `demo/docs-site-compiler`) is only downloaded at the first run.
+
 ### Added
 
 - WPF and Blazor: `RetentionLimit` sets how many elements are held, hidden, once they are far from the view with `OnlyRenderVisibleElements` (by default 1,000 nodes and 1,000 edges in WPF, 500 nodes in Blazor). `0` holds none.

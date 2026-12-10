@@ -8,6 +8,7 @@ on:
     # Only what changes the site.
     paths:
       - 'demo/docs-site/**'
+      - 'demo/docs-site-compiler/**'
       - 'doc/**'
       - 'src/Wpflow.Core/**'
       - 'src/Wpflow.Blazor/**'

@@ -303,7 +303,22 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
         if (firstRender)
         {
-            _module = await Js.InvokeAsync<IJSObjectReference>("import", ModuleUrl);
+            var module = await Js.InvokeAsync<IJSObjectReference>("import", ModuleUrl);
+            if (_disposed)
+            {
+                // Removed while the script was loading (the page changed at once): its element is gone, nothing to attach.
+                try
+                {
+                    await module.DisposeAsync();
+                }
+                catch (JSDisconnectedException)
+                {
+                }
+
+                return;
+            }
+
+            _module = module;
             _self = DotNetObjectReference.Create(this);
             await _module.InvokeVoidAsync("attach", _root, _self);
             _attached = true;

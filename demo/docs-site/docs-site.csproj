@@ -10,6 +10,8 @@
     <IsPackable>false</IsPackable>
     <!-- Path under which the site is served, applied at publication: -p:SiteBaseHref=/wpflow/ -->
     <SiteBaseHref>/</SiteBaseHref>
+    <!-- Only the English messages of the compilers (they come with thirteen languages). -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
@@ -20,6 +22,17 @@
 
   <ItemGroup>
     <ProjectReference Include="../../src/Wpflow.Blazor/Wpflow.Blazor.csproj" />
+    <ProjectReference Include="../docs-site-compiler/DocsSite.Compiler.csproj" />
+  </ItemGroup>
+
+  <!-- The compiler of the edited examples (Razor, Roslyn and the assemblies an example compiles against): downloaded only
+       when a reader runs an edited example (Playground/ExampleRunner.cs lists the same files). -->
+  <ItemGroup>
+    <BlazorWebAssemblyLazyLoad Include="DocsSite.Compiler.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.CodeAnalysis.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.CodeAnalysis.CSharp.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.CodeAnalysis.Razor.wasm" />
+    <BlazorWebAssemblyLazyLoad Include="Microsoft.AspNetCore.Razor.Language.wasm" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,6 +42,8 @@
     <EmbeddedResource Include="../../work-doc/screenshots/demo.png" LogicalName="repo/work-doc/screenshots/demo.png" />
     <!-- The code displayed under each example is the one that runs. -->
     <EmbeddedResource Include="Examples/*.razor" LogicalName="source/%(Filename)%(Extension)" />
+    <!-- The usings an edited example is compiled with. -->
+    <EmbeddedResource Include="_Imports.razor" LogicalName="source/_Imports.razor" />
     <!-- The logo, served at the root of the site without keeping a copy in the repository. -->
     <Content Include="../../assets/logo.svg" Link="wwwroot/logo.svg" />
   </ItemGroup>

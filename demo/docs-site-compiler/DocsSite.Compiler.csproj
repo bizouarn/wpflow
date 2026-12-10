@@ -1,0 +1,62 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The compiler of the editable examples of the documentation site: Razor, then C#, in the browser.
+       The site downloads it only when a reader edits an example (lazy loading, see docs-site.csproj). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <EnablePackageValidation>false</EnablePackageValidation>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.8.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.Razor" Version="6.0.36" />
+    <PackageReference Include="Microsoft.AspNetCore.Razor.Language" Version="6.0.36" />
+    <!-- What an example compiles against (see ReferenceBundle below); the compiler itself does not use them. -->
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.*" />
+    <ProjectReference Include="../../src/Wpflow.Blazor/Wpflow.Blazor.csproj" />
+  </ItemGroup>
+
+  <!-- The assemblies an example is compiled against, embedded in the compiler as one gzipped file: those of this project
+       (the .NET 8 reference assemblies, the Blazor components, Wpflow), without those of the compilers. The code that runs in
+       the browser cannot serve: it is trimmed and stored as WebAssembly modules. -->
+  <UsingTask TaskName="WriteReferenceBundle" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
+      <Output ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.IO.Compression" />
+      <Code Type="Fragment" Language="cs"><![CDATA[
+        Directory.CreateDirectory(Path.GetDirectoryName(Output));
+        using (var file = File.Create(Output))
+        using (var zip = new GZipStream(file, CompressionLevel.Optimal))
+        using (var writer = new BinaryWriter(zip))
+        {
+            writer.Write(Files.Length);
+            foreach (var item in Files)
+            {
+                var bytes = File.ReadAllBytes(item.ItemSpec);
+                writer.Write(Path.GetFileName(item.ItemSpec));
+                writer.Write(bytes.Length);
+                writer.Write(bytes);
+            }
+        }
+      ]]></Code>
+    </Task>
+  </UsingTask>
+
+  <Target Name="ReferenceBundle" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveReferences">
+    <ItemGroup>
+      <_BundledReference Include="@(ReferencePath)" Condition="!$([System.String]::Copy('%(Filename)').StartsWith('Microsoft.CodeAnalysis')) and !$([System.String]::Copy('%(Filename)').StartsWith('Microsoft.AspNetCore.Razor'))" />
+    </ItemGroup>
+    <WriteReferenceBundle Files="@(_BundledReference)" Output="$(IntermediateOutputPath)references.gz" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)references.gz" LogicalName="references.gz" WithCulture="false" />
+    </ItemGroup>
+  </Target>
+
+</Project>

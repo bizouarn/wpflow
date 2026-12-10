@@ -30,7 +30,7 @@
             // Highlights each code block once and adds a copy button. Blazor re-creates the markup
             // it renders, so the flag is per element and new blocks are picked up on each call.
             enhanceCode() {
-                document.querySelectorAll('.markdown pre, .example-code').forEach(pre => {
+                document.querySelectorAll('.markdown pre').forEach(pre => {
                     if (pre.dataset.enhanced) return;
                     pre.dataset.enhanced = '1';
                     const code = pre.querySelector('code') ?? pre;
@@ -50,6 +50,57 @@
                     });
                     pre.appendChild(button);
                 });
+            },
+            // The code editor of an example: a text box over a highlighted copy of its text, which follows it.
+            // Called after each render: listens to the box once, highlights again only when the text changed.
+            codeEditor(area, code) {
+                if (!area || !code) return;
+                const pre = code.parentElement;
+                const highlight = () => {
+                    if (code.dataset.text === area.value) return;
+                    code.dataset.text = area.value;
+                    code.textContent = area.value + '\n'; // a last empty line keeps its height
+                    delete code.dataset.highlighted;
+                    if (window.hljs) hljs.highlightElement(code);
+                };
+                if (!area.dataset.editor) {
+                    area.dataset.editor = '1';
+                    area.addEventListener('input', highlight);
+                    area.addEventListener('scroll', () => {
+                        pre.scrollTop = area.scrollTop;
+                        pre.scrollLeft = area.scrollLeft;
+                    });
+                    area.addEventListener('keydown', e => {
+                        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                            e.preventDefault(); // runs the code (handled by the component) without a new line
+                        } else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
+                            e.preventDefault(); // indents instead of leaving the box (Escape then Tab leaves it)
+                            document.execCommand('insertText', false, '    ');
+                        } else if (e.key === 'Escape') {
+                            area.blur();
+                        }
+                    });
+                }
+                highlight();
+            },
+            // Selects a line and a column of the code editor (1-based) and scrolls to it.
+            selectInCode(area, line, column) {
+                const lines = area.value.split('\n');
+                let at = 0;
+                for (let i = 0; i < Math.min(line - 1, lines.length); i++) at += lines[i].length + 1;
+                at += Math.max(0, Math.min(column - 1, (lines[line - 1] ?? '').length));
+                area.focus();
+                area.setSelectionRange(at, at);
+                const height = parseFloat(getComputedStyle(area).lineHeight) || 20;
+                area.scrollTop = Math.max(0, (line - 4) * height);
+            },
+            async copyText(text) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch {
+                    return false;
+                }
             }
         };
     </script>

@@ -9,7 +9,7 @@ Guidance for Claude Code in this repo.
 - **Demo identity:** dark "workbench" (navy `#0B1A2B`, mint `#57DFA9`, sky `#5FBDF8`, Bahnschrift headings). Do not imitate reactflow.dev. Reference screenshot: `work-doc/screenshots/demo.png`.
 - **Package icon:** `assets/logo.svg` → `assets/icon.png` (256×256, `PackageIcon` in `Directory.Build.props`). Regenerate the PNG when the SVG changes.
 - **Docs:** `doc/` (English, Learn / API Reference / Examples). Keep in sync with the public API; every relative link in `doc/**/*.md` must resolve.
-- **Docs site:** `demo/docs-site/` (Blazor WASM), published to GitHub Pages by `.github/workflows/pages.yml`. It embeds `doc/**/*.md`; menu from folders and `doc/README.md` order. Examples are one file each in `Examples/`, registered in `Components/ExampleCatalog.cs`. Keep `<base href="/" />` in `wwwroot/index.html`. No automated test covers it: after changes, publish and check under `/wpflow/` in a browser.
+- **Docs site:** `demo/docs-site/` (Blazor WASM), published to GitHub Pages by `.github/workflows/pages.yml`. It embeds `doc/**/*.md`; menu from folders and `doc/README.md` order. Examples are one file each in `Examples/`, registered in `Components/ExampleCatalog.cs`. Readers edit and run them: `Playground/ExampleRunner.cs` lazy-loads `demo/docs-site-compiler` (Razor 6 + Roslyn, net8.0, with the reference assemblies of its own `ReferencePath` embedded); an example may only use what that project references, and the lazy-load list lives in both `docs-site.csproj` and `ExampleRunner.cs`. Keep `<base href="/" />` in `wwwroot/index.html`. No automated test covers it: after changes, publish and check under `/wpflow/` in a browser.
 
 ## Solution (`wpflow.sln`, Windows only)
 

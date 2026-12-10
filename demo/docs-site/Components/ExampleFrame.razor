@@ -1,6 +1,9 @@
+@using System.Diagnostics
+@using DocsSite.Playground
 @inject IJSRuntime Js
+@inject ExampleRunner Runner
 
-@* A running example, its code (the compiled file) and a button to start again from scratch. *@
+@* A running example and its code, which the reader can edit and run again: it is compiled in the browser. *@
 @if (_example == null)
 {
     <div class="note"><p>Unknown example: <code>@Id</code>.</p></div>
@@ -13,8 +16,14 @@ else
                 <button role="tab" aria-selected="@(_code ? "false" : "true")" @onclick="() => _code = false">Preview</button>
                 <button role="tab" aria-selected="@(_code ? "true" : "false")" @onclick="() => _code = true">Code</button>
             </div>
-            <span class="example-title">@_example.Title <em>Blazor</em></span>
-            <button class="example-reset" @onclick="() => _run++">Reset</button>
+            <span class="example-title">
+                @_example.Title <em>Blazor</em>
+                @if (_component != null)
+                {
+                    <em class="example-edited" title="The preview runs the edited code">edited</em>
+                }
+            </span>
+            <button class="example-reset" title="Start again from the original example" @onclick="Reset">Reset</button>
             @if (Compact)
             {
                 <a class="example-open" href="@($"exemples/{_example.Id}")">Open full size →</a>
@@ -22,19 +31,66 @@ else
         </div>
         @* Hidden rather than removed: looking at the code does not lose the state of the graph. *@
         <div class="example-stage @(Compact ? "compact" : "")" hidden="@_code">
-            <DynamicComponent @key="@($"{_example.Id}:{_run}")" Type="_example.Component" />
+            <ErrorBoundary @key="@($"{_example.Id}:{_run}")">
+                <ChildContent>
+                    <DynamicComponent Type="_component ?? _example.Component" />
+                </ChildContent>
+                <ErrorContent Context="error">
+                    <div class="example-crash" role="alert">
+                        <p>The example stopped with an exception:</p>
+                        <pre>@error.GetType().Name: @error.Message</pre>
+                        <button @onclick="() => _code = true">Edit the code</button>
+                        <button @onclick="Reset">Reset</button>
+                    </div>
+                </ErrorContent>
+            </ErrorBoundary>
         </div>
-        @if (_code)
-        {
-            <pre class="example-code"><code class="language-xml">@_example.Source</code></pre>
-        }
+        <div class="example-editor" hidden="@(!_code)">
+            <div class="example-editor-bar">
+                <button class="example-run" disabled="@_busy" @onclick="Run">Run</button>
+                <span class="example-keys"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+                <span class="example-status" role="status">@_status</span>
+                <button class="example-copy" @onclick="Copy">@(_copied ? "Copied" : "Copy")</button>
+            </div>
+            <div class="code-edit">
+                <pre aria-hidden="true"><code class="language-xml" @ref="_highlight"></code></pre>
+                <textarea @ref="_area" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"
+                          aria-label="@($"Code of the example {_example.Title}")"
+                          value="@_source" @oninput="e => _source = (string?)e.Value ?? string.Empty"
+                          @onkeydown="Keys"></textarea>
+            </div>
+            @if (_failure != null || _errors.Count > 0)
+            {
+                <ul class="example-errors" aria-label="Errors">
+                    @if (_failure != null)
+                    {
+                        <li>@_failure</li>
+                    }
+                    @foreach (var error in _errors)
+                    {
+                        <li>
+                            @if (error.Line > 0)
+                            {
+                                <button title="Go to this line" @onclick="() => GoTo(error)">Line @error.Line:@error.Column</button>
+                            }
+                            @error.Message
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
     </section>
 }
 
 @code {
     private Example? _example;
-    private bool _code;
+    private bool _code, _busy, _copied;
     private int _run;
+    private string _source = "";
+    private string? _status, _failure;
+    private Type? _component;
+    private IReadOnlyList<CodeError> _errors = [];
+    private ElementReference _area, _highlight;
 
     [Parameter, EditorRequired] public string Id { get; set; } = "";
 
@@ -46,8 +102,74 @@ else
         if (_example?.Id == Id) return;
         _example = ExampleCatalog.Find(Id);
         _code = false;
+        Restore();
     }
 
-    protected override async Task OnAfterRenderAsync(bool firstRender) =>
-        await Js.InvokeVoidAsync("wpsite.enhanceCode");
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_example == null) return;
+        // Highlights the code under the text box, again only when the text changed.
+        await Js.InvokeVoidAsync("wpsite.codeEditor", _area, _highlight);
+    }
+
+    private void Restore()
+    {
+        _source = _example?.Source ?? "";
+        _component = null;
+        _errors = [];
+        _failure = null;
+        _status = null;
+    }
+
+    private void Reset()
+    {
+        Restore();
+        _run++;
+    }
+
+    private async Task Run()
+    {
+        if (_busy || _example == null) return;
+        _busy = true;
+        _errors = [];
+        _failure = null;
+        var watch = Stopwatch.StartNew();
+        var outcome = await Runner.RunAsync(_source, _example.Component.Name, async status =>
+        {
+            _status = status;
+            StateHasChanged();
+            await Task.Delay(20); // lets the browser draw it before a step that holds the thread
+        });
+        _busy = false;
+        if (outcome.Component != null)
+        {
+            _component = outcome.Component;
+            _run++;
+            _code = false;
+            _status = string.Create(CultureInfo.InvariantCulture, $"Compiled in {watch.Elapsed.TotalSeconds:0.0} s.");
+        }
+        else
+        {
+            _errors = outcome.Errors;
+            _failure = outcome.Failure;
+            _status = outcome.Failure != null ? "Not compiled."
+                : $"{_errors.Count} error{(_errors.Count > 1 ? "s" : "")}: the preview still runs the previous code.";
+        }
+    }
+
+    private async Task Keys(KeyboardEventArgs e)
+    {
+        if (e.Key == "Enter" && (e.CtrlKey || e.MetaKey)) await Run();
+    }
+
+    private async Task GoTo(CodeError error) =>
+        await Js.InvokeVoidAsync("wpsite.selectInCode", _area, error.Line, error.Column);
+
+    private async Task Copy()
+    {
+        _copied = await Js.InvokeAsync<bool>("wpsite.copyText", _source);
+        StateHasChanged();
+        await Task.Delay(1500);
+        _copied = false;
+    }
 }
