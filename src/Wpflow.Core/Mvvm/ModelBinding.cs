@@ -35,8 +35,14 @@ internal static class ModelBindings
     {
         var list = new List<ModelBinding<Node>>();
 
-        Add(m.XPath, n => n.Position.X, (n, raw) => Number(raw) ?? n.Position.X, static (n, v) => n with { Position = n.Position with { X = v } }, true);
-        Add(m.YPath, n => n.Position.Y, (n, raw) => Number(raw) ?? n.Position.Y, static (n, v) => n with { Position = n.Position with { Y = v } }, true);
+        if (m.PositionPath != null)
+            Add(m.PositionPath, n => n.Position, (n, raw) => Reflect.ToPosition(raw) ?? n.Position, static (n, v) => n with { Position = v }, true);
+        else
+        {
+            Add(m.XPath, n => n.Position.X, (n, raw) => Number(raw) ?? n.Position.X, static (n, v) => n with { Position = n.Position with { X = v } }, true);
+            Add(m.YPath, n => n.Position.Y, (n, raw) => Number(raw) ?? n.Position.Y, static (n, v) => n with { Position = n.Position with { Y = v } }, true);
+        }
+
         Add(m.TypePath, n => n.Type, (n, raw) => raw?.ToString() ?? "default", static (n, v) => n with { Type = v }, true);
         Add(m.ParentIdPath, n => n.ParentId, (n, raw) => raw?.ToString(), static (n, v) => n with { ParentId = v }, true);
         Add(m.WidthPath, n => n.FixedWidth, (n, raw) => Number(raw), static (n, v) => n with { FixedWidth = v }, true);

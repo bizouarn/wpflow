@@ -1,3 +1,4 @@
+using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -253,6 +254,51 @@ public class CustomizationTests
                 nodes: [new Node("a", new XYPosition(0, 0), "card", new CardVm { Title = "x" })]);
 
             Assert.IsType<Node>(HostOf(flow, "a").Content);
+        });
+    }
+
+    private sealed class PlacedVm : INotifyPropertyChanged
+    {
+        private Point _location;
+        public string Id { get; init; } = "";
+
+        public Point Location
+        {
+            get => _location;
+            set
+            {
+                _location = value;
+                PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(Location)));
+            }
+        }
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+    }
+
+    /// <summary>No Id: a link is only its two ends.</summary>
+    private sealed record BareLink(string Source, string Target);
+
+    [Fact]
+    public void A_wpf_point_is_the_position_and_links_need_no_id()
+    {
+        Sta.Run(() =>
+        {
+            var vm = new PlacedVm { Id = "a", Location = new Point(10, 20) };
+            var flow = RealizeSource(f =>
+            {
+                f.NodeMapping = new NodeMapping { PositionPath = "Location" };
+                f.NodesSource = new System.Collections.ObjectModel.ObservableCollection<PlacedVm>
+                    { vm, new() { Id = "b", Location = new Point(300, 0) } };
+                f.EdgesSource = new System.Collections.ObjectModel.ObservableCollection<BareLink> { new("a", "b") };
+            });
+            Assert.Equal(new XYPosition(10, 20), flow.Nodes[0].Position);
+            var edge = Assert.Single(flow.Edges); // not drawn: outside a window, the nodes are never measured
+            Assert.False(string.IsNullOrEmpty(edge.Id));
+            Assert.Equal(("a", "b"), (edge.Source, edge.Target));
+
+            flow.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(40, 60))]);
+
+            Assert.Equal(new Point(40, 60), vm.Location);
         });
     }
 
