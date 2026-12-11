@@ -50,7 +50,9 @@ public static class ExampleCatalog
         new("json", "Saving and JSON", "Export the graph in React Flow format, edit it, reload it.",
             typeof(JsonSave), "doc/learn/12-serialization.md", "doc/reference/types.md"),
         new("mvvm", "MVVM", "The view works directly on your ViewModels.",
-            typeof(MvvmBinding), "doc/learn/13-mvvm.md")
+            typeof(MvvmBinding), "doc/learn/13-mvvm.md"),
+        new("ports", "Ports", "Nodes with input and output ports as ViewModels; links that hold two ports.",
+            typeof(Ports), "doc/learn/13-mvvm.md", "doc/reference/components.md")
     ];
 
     public static Example? Find(string id) => All.FirstOrDefault(e => e.Id == id);

@@ -52,6 +52,7 @@ internal static class ExamplesSelfTest
         await ClickedElement();
         await Customization();
         await Mvvm();
+        await Ports();
         await Perf();
     }
 
@@ -772,6 +773,40 @@ internal static class ExamplesSelfTest
         Check("mvvm: Delete in the view removes the ViewModel and its links", vm.Tasks.Count == 2 && vm.Links.All(l => l.Source.Id != "2" && l.Target.Id != "2"),
             $"{vm.Tasks.Count} tasks, {vm.Links.Count} links");
         await Shot("mvvm-final");
+    }
+
+    private static async Task Ports()
+    {
+        await Tab(9);
+        var view = (PortsExample)((TabItem)_win.TabsControl.Items[9]).Content;
+        var f = view.Flow;
+        var vm = (PortsViewModel)view.DataContext;
+        await Task.Delay(800);
+        Check("ports: 5 nodes and 5 links between ports", f.Nodes.Count == 5 && f.Edges.Count == 5, $"{f.Nodes.Count} nodes, {f.Edges.Count} edges");
+        var toTotal = f.Edges.First(e => e.Target == f.Nodes[4].Id);
+        Check("ports: a link between two ports ends on their handles (port ids)",
+            toTotal is { SourceHandle: "result", TargetHandle: "a" } && toTotal.Source == f.Nodes[2].Id, $"{toTotal}");
+        Check("ports: the values flow along the links (3 + 4)", vm.Total.Inputs[0].Value == 7, $"{vm.Total.Inputs[0].Value}");
+        await Shot("ports-initial");
+
+        Handle HandleOf(CalcNodeVm node, PortVm port) => Find<Handle>(Host(f, f.Nodes[vm.Nodes.IndexOf(node)].Id)).First(h => h.Port == port);
+
+        // A real-mouse connection from the product to the result, once the sum is unlinked: the view creates a link that holds both ports.
+        vm.Links.Remove(vm.Links.First(l => l.Target == vm.Total.Inputs[0]));
+        await Task.Delay(300);
+        var from = HandleOf(vm.Product, vm.Product.Outputs[0]);
+        var to = HandleOf(vm.Total, vm.Total.Inputs[0]);
+        await Drag(Center(from), (Center(to).X, Center(to).Y));
+        var created = vm.Links.LastOrDefault();
+        Check("ports: connecting two port handles creates a link that holds the two ports",
+            vm.Links.Count == 5 && created?.Source == vm.Product.Outputs[0] && created.Target == vm.Total.Inputs[0],
+            $"{vm.Links.Count} links, {created?.Source?.Id} -> {created?.Target?.Id}");
+        Check("ports: the new link feeds the result (3 × 4)", vm.Total.Inputs[0].Value == 12, $"{vm.Total.Inputs[0].Value}");
+
+        vm.A.Number = 5;
+        await Task.Delay(300);
+        Check("ports: a value edited in the ViewModel flows to the result (5 × 4)", vm.Total.Inputs[0].Value == 20, $"{vm.Total.Inputs[0].Value}");
+        await Shot("ports-final");
     }
 
     // ---------------- outils ----------------

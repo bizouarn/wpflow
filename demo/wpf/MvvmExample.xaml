@@ -7,8 +7,9 @@
         <demo:MvvmViewModel />
     </UserControl.DataContext>
     <UserControl.Resources>
-        <!-- With NodesSource, the DataContext of the template is the ViewModel (TaskVm): the bindings are two-way. -->
-        <DataTemplate x:Key="wpflow-node-task">
+        <!-- Picked by the type of the ViewModel, with no key and no node type; its DataContext is the TaskVm: the bindings
+             are two-way. -->
+        <DataTemplate DataType="{x:Type demo:TaskVm}">
             <Grid>
                 <Border Background="{DynamicResource Flow.NodeBackground}" BorderBrush="{DynamicResource Flow.NodeBorder}"
                         BorderThickness="1" CornerRadius="0" Padding="10" MinWidth="170">
@@ -69,7 +70,7 @@
                        NodeDragStopCommand="{Binding NodeDragStopCommand}"
                        FitViewOnInit="True" FitViewPadding="0.3">
             <flow:FlowView.NodeMapping>
-                <flow:NodeMapping TypePath="Kind" SelectedPath="IsSelected" />
+                <flow:NodeMapping SelectedPath="IsSelected" />
             </flow:FlowView.NodeMapping>
             <flow:FlowView.EdgeMapping>
                 <flow:EdgeMapping />
