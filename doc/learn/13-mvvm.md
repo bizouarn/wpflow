@@ -49,6 +49,8 @@ public class MainViewModel
 
 The node template receives the `Node` as its `DataContext`, and `Node.Data` **is your ViewModel**: the bindings are live and two-way (`{Binding Data.Title}`).
 
+Or skip `TypePath` and declare a `DataTemplate` with `DataType="{x:Type local:TaskVm}"` and no key: its `DataContext` is the ViewModel itself (`{Binding Title}`). See [Custom nodes](04-custom-nodes.md#by-data-type-datatype).
+
 ## Mappings
 
 Each property of `NodeMapping` / `EdgeMapping` is the **name of a property** of the ViewModel; `null` = not mapped (the node's current value is kept).

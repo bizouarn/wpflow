@@ -33,6 +33,35 @@ public sealed class CardVm : INotifyPropertyChanged { /* Title, Value… */ }
 Flow.Nodes = [ new Node("a", new XYPosition(0, 0), "card", new CardVm { Title = "Volume" }) ];
 ```
 
+## By data type (`DataType`)
+
+Instead of a key, a template can be chosen by the type of `Node.Data`, as in an `ItemsControl`. Declare a `DataTemplate` with a `DataType` and no `x:Key`: its `DataContext` is then `Node.Data` (your ViewModel), so the bindings need no `Data.` prefix, and the node type can stay `default`.
+
+```xml
+<Window.Resources>
+    <DataTemplate DataType="{x:Type local:CardVm}">
+        <Grid>
+            <Border Background="{DynamicResource Flow.NodeBackground}" BorderThickness="1" Padding="12"
+                    BorderBrush="{DynamicResource Flow.NodeBorder}">
+                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource Flow.NodeText}" />
+            </Border>
+            <flow:Handle Type="Target" Position="Left" />
+            <flow:Handle Type="Source" Position="Right" />
+        </Grid>
+    </DataTemplate>
+</Window.Resources>
+```
+
+```csharp
+Flow.Nodes = [ new Node("a", new XYPosition(0, 0), Data: new CardVm { Title = "Volume" }) ];
+```
+
+- The keyed template `wpflow-node-{type}` wins when both exist.
+- A template of a base class also applies to derived types.
+- Strings and primitives are not looked up: a text in `Data` keeps the default node.
+- The template no longer sees the `Node`. For the selection, bind to the host: `{Binding IsSelected, RelativeSource={RelativeSource AncestorType=flow:NodeHost}}`.
+- With `NodesSource` (see [MVVM](13-mvvm.md)), `Node.Data` is the ViewModel itself: one template per ViewModel class, no `TypePath` needed.
+
 WPF controls (Slider, TextBox, ComboBox, buttons…) work normally inside a node: they mark their mouse events as handled, so interacting with them does not move the node. Clicking or dragging an « empty » area of the node moves it.
 
 > **Updating data.** Make `Node.Data` an object that implements `INotifyPropertyChanged`: the `Data.Value` binding updates without recreating the node. The `DataContext` (the `Node`) is replaced when the node changes, and the bindings are re-evaluated.

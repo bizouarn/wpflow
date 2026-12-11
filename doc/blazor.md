@@ -66,6 +66,30 @@ Built-in types: `input`, `output`, `default`, `group` (`<FlowDefaultNode Node="n
 }
 ```
 
+To pick the rendering by the type of `Node.Data` (the WPF `DataType` templates), use `NodeTemplate` with a C# `switch`. Each case gets the data typed (`card.Title`, checked at compile time), the order of the cases settles base classes, and `FlowDefaultNode` renders the rest:
+
+```razor
+<FlowView @bind-Nodes="_nodes" @bind-Edges="_edges">
+    <NodeTemplate Context="node">
+        @switch (node.Data)
+        {
+            case CardVm card:
+                <div class="wf-node-default">
+                    @card.Title
+                    <FlowHandle Type="HandleType.Target" Position="Position.Left" />
+                    <FlowHandle Type="HandleType.Source" Position="Position.Right" />
+                </div>
+                break;
+            default:
+                <FlowDefaultNode Node="node" />
+                break;
+        }
+    </NodeTemplate>
+</FlowView>
+```
+
+`NodeTemplates` still wins for the types it lists.
+
 HTML controls (`input`, `button`, `select`…) and any element with the `nodrag` class do not drag the node; `nopan` prevents the view from panning, `nowheel` leaves the mouse wheel to the element. `Node.DragHandle` restricts dragging to a CSS selector (`.grip`).
 
 <!-- exemple-blazor: nodes-personnalises -->
@@ -212,6 +236,7 @@ Both views have the same events and the same settings, which a test checks (`Vie
 | Synchronous methods | Asynchronous (`await`) |
 | Commands (`ICommand`) | `EventCallback` |
 | Resources `wpflow-node-*`, `wpflow-edge-*`, `wpflow-marker-*` | `NodeTemplates`, `EdgeTypes`, `EdgeTemplates`, `MarkerTemplates` |
+| Node `DataTemplate` by `DataType` of `Node.Data` | `NodeTemplate` with a `switch` on `Node.Data` |
 | `ColorMode`, `EdgeStroke`, `EdgeStrokeThickness`, `SelectionOutline*`, `ConnectionLineStyle` | `Dark` and CSS variables |
 | `DefaultEdgeOptions` | also `DefaultEdgeType` |
 | Empty `DeleteKeys` | also `DeleteKeyEnabled` |

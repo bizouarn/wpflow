@@ -8,8 +8,10 @@ using Rect = System.Windows.Rect;
 namespace Wpflow.Wpf;
 
 /// <summary>
-///     Visual container of a node. The content is either built by default (according to <see cref="Node.Type" />),
-///     or comes from a <c>DataTemplate</c> with key <c>wpflow-node-{type}</c> (DataContext = the <see cref="Node" />).
+///     Visual container of a node. The content comes from the <c>DataTemplate</c> keyed <c>wpflow-node-{type}</c>
+///     (DataContext = the <see cref="Node" />); else from a <c>DataTemplate</c> whose <c>DataType</c> is the type of
+///     <see cref="Node.Data" /> or one of its base classes (DataContext = <see cref="Node.Data" />); else it is built by
+///     default according to <see cref="Node.Type" />.
 /// </summary>
 public sealed class NodeHost : ContentControl
 {
@@ -38,7 +40,8 @@ public sealed class NodeHost : ContentControl
     private readonly FlowView _flow;
     private Border? _defaultBorder;
     private bool _measureQueued;
-    private string? _contentKind;
+    private string? _contentKind; // "template" (keyed), "data" (DataType) or "default"
+    private Type? _dataType; // type of Node.Data when the content was built
     private string? _lastAria;
 
     // The selection outline is drawn here rather than by a template: no extra visual element per node.
@@ -93,7 +96,7 @@ public sealed class NodeHost : ContentControl
 
     internal void SetNode(Node node, XYPosition absolute, int depth, bool elevated = false)
     {
-        var typeChanged = Node?.Type != node.Type;
+        var rebuild = Node?.Type != node.Type || node.Data?.GetType() != _dataType;
         Node = node;
         AbsolutePosition = absolute;
         // Each property is written only when its value changes: a write boxes the value and walks the property system,
@@ -130,10 +133,14 @@ public sealed class NodeHost : ContentControl
         if (!Width.Equals(width)) Width = width; // Equals and not !=: NaN equals NaN
         if (!Height.Equals(height)) Height = height;
 
-        if (typeChanged || _contentKind == null) BuildContent(node);
+        if (rebuild || _contentKind == null) BuildContent(node);
         else if (_contentKind == "template") Content = node; // updates the DataContext
+        else if (_contentKind == "data")
+        {
+            if (!ReferenceEquals(Content, node.Data)) Content = node.Data; // same object: nothing to re-evaluate
+        }
         else UpdateDefaultVisual(node);
-        var outline = _contentKind == "template";
+        var outline = _contentKind != "default";
         if (ShowOutline != outline) ShowOutline = outline;
     }
 
@@ -146,6 +153,7 @@ public sealed class NodeHost : ContentControl
 
     private void BuildContent(Node node)
     {
+        _dataType = node.Data?.GetType();
         if (_flow.TryFindResource("wpflow-node-" + node.Type) is DataTemplate template)
         {
             _contentKind = "template";
@@ -154,10 +162,31 @@ public sealed class NodeHost : ContentControl
             return;
         }
 
+        if (FindDataTemplate(_dataType) is { } typed)
+        {
+            _contentKind = "data";
+            ContentTemplate = typed;
+            Content = node.Data;
+            return;
+        }
+
         _contentKind = "default";
         ContentTemplate = null;
         Content = node.Type == "group" ? BuildGroup(node) : BuildDefault(node);
         UpdateDefaultVisual(node);
+    }
+
+    /// <summary>
+    ///     Implicit template (<c>DataType</c>, no key) of the data type or of one of its base classes, as WPF looks it up.
+    ///     Not for strings and primitives: <c>Data</c> is also the text of a default node.
+    /// </summary>
+    private DataTemplate? FindDataTemplate(Type? type)
+    {
+        if (type == null || type == typeof(string) || type.IsPrimitive) return null;
+        for (; type != null && type != typeof(object); type = type.BaseType)
+            if (_flow.TryFindResource(new DataTemplateKey(type)) is DataTemplate template)
+                return template;
+        return null;
     }
 
     private UIElement BuildDefault(Node node)

@@ -55,7 +55,7 @@ In addition to the `Flow.*` colours, these keys replace **elements** (see [Custo
 
 | Key | Resource |
 |---|---|
-| `wpflow-node-{type}` | `DataTemplate` of the node |
+| `wpflow-node-{type}` | `DataTemplate` of the node (else the implicit `DataTemplate` of the type of `Node.Data`) |
 | `wpflow-edge-{type}` | `IEdgePathProvider` (path) |
 | `wpflow-edge-template-{type}` | `DataTemplate` for the full rendering of the edge |
 | `wpflow-edge-label-{type}` | `DataTemplate` of the label |

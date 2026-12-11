@@ -47,6 +47,132 @@ public class CustomizationTests
         });
     }
 
+    private class CardVm
+    {
+        public string Title { get; init; } = "";
+    }
+
+    private sealed class SpecialCardVm : CardVm;
+
+    private static DataTemplate TypedTemplate(Type type)
+    {
+        var factory = new FrameworkElementFactory(typeof(TextBlock));
+        factory.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(CardVm.Title)));
+        return new DataTemplate(type) { VisualTree = factory };
+    }
+
+    private static void AddTyped(FlowView flow, Type type) => flow.Resources[new DataTemplateKey(type)] = TypedTemplate(type);
+
+    private static NodeHost HostOf(FlowView flow, string id) => FlowView.FindDescendants<NodeHost>(flow).Single(h => h.Node!.Id == id);
+
+    private static TextBlock? TypedText(NodeHost host) =>
+        FlowView.FindDescendants<TextBlock>(host).FirstOrDefault(t => t.DataContext is CardVm);
+
+    [Fact]
+    public void Node_data_is_rendered_with_the_template_of_its_type()
+    {
+        Sta.Run(() =>
+        {
+            var vm = new CardVm { Title = "Volume" };
+            var flow = Realize(f => AddTyped(f, typeof(CardVm)),
+                nodes: [new Node("a", new XYPosition(0, 0), "default", vm), new Node("b", new XYPosition(300, 0), "default", "plain")]);
+
+            var host = HostOf(flow, "a");
+            Assert.Same(vm, host.Content); // the DataContext of the template is the ViewModel, not the Node
+            Assert.Equal("Volume", TypedText(host)?.Text);
+            Assert.Null(TypedText(HostOf(flow, "b"))); // other data keeps the default node
+        });
+    }
+
+    [Fact]
+    public void A_template_of_a_base_class_applies_to_derived_data()
+    {
+        Sta.Run(() =>
+        {
+            var flow = Realize(f => AddTyped(f, typeof(CardVm)),
+                nodes: [new Node("a", new XYPosition(0, 0), "default", new SpecialCardVm { Title = "Derived" })]);
+
+            Assert.Equal("Derived", TypedText(HostOf(flow, "a"))?.Text);
+        });
+    }
+
+    [Fact]
+    public void A_keyed_node_type_template_wins_over_the_data_type()
+    {
+        Sta.Run(() =>
+        {
+            var flow = Realize(f =>
+            {
+                AddTyped(f, typeof(CardVm));
+                f.Resources["wpflow-node-card"] = Template("KEYED");
+            }, nodes: [new Node("a", new XYPosition(0, 0), "card", new CardVm { Title = "Volume" })]);
+
+            var host = HostOf(flow, "a");
+            Assert.IsType<Node>(host.Content);
+            Assert.Contains(FlowView.FindDescendants<TextBlock>(host), t => t.Text == "KEYED");
+        });
+    }
+
+    [Fact]
+    public void String_data_ignores_an_implicit_string_template()
+    {
+        Sta.Run(() =>
+        {
+            var flow = Realize(f => f.Resources[new DataTemplateKey(typeof(string))] = Template("HIJACKED"),
+                nodes: [new Node("a", new XYPosition(0, 0), "default", "Start")]);
+
+            var texts = FlowView.FindDescendants<TextBlock>(HostOf(flow, "a")).Select(t => t.Text).ToList();
+            Assert.Contains("Start", texts);
+            Assert.DoesNotContain("HIJACKED", texts);
+        });
+    }
+
+    [Fact]
+    public void Changing_the_data_type_switches_the_template_and_a_new_record_keeps_it()
+    {
+        Sta.Run(() =>
+        {
+            var vm = new CardVm { Title = "Volume" };
+            var flow = Realize(f => AddTyped(f, typeof(CardVm)), nodes: [new Node("a", new XYPosition(0, 0), "default", "plain")]);
+            Assert.Null(TypedText(HostOf(flow, "a")));
+
+            flow.Nodes = [new Node("a", new XYPosition(0, 0), "default", vm)];
+            flow.UpdateLayout();
+            var text = TypedText(HostOf(flow, "a"));
+            Assert.Equal("Volume", text?.Text);
+
+            flow.Nodes = [new Node("a", new XYPosition(50, 0), "default", vm)]; // a move: same data, same visual
+            flow.UpdateLayout();
+            Assert.Same(text, TypedText(HostOf(flow, "a")));
+
+            flow.Nodes = [new Node("a", new XYPosition(50, 0), "default", "plain again")];
+            flow.UpdateLayout();
+            Assert.Null(TypedText(HostOf(flow, "a")));
+        });
+    }
+
+    [Fact]
+    public void Nodes_source_view_models_are_rendered_with_the_template_of_their_type()
+    {
+        Sta.Run(() =>
+        {
+            var vm = new NodeVm { Id = "a", Title = "From source" };
+            var flow = new FlowView { Width = 800, Height = 600, Style = (Style)Application.Current.TryFindResource(typeof(FlowView)) };
+            flow.Resources[new DataTemplateKey(typeof(NodeVm))] = TypedTemplate(typeof(NodeVm));
+            flow.NodesSource = new System.Collections.ObjectModel.ObservableCollection<NodeVm> { vm };
+            flow.Measure(new Size(800, 600));
+            flow.Arrange(new Rect(0, 0, 800, 600));
+            flow.UpdateLayout();
+
+            var host = HostOf(flow, "a");
+            Assert.Same(vm, host.Content);
+            var text = FlowView.FindDescendants<TextBlock>(host).Single(t => t.DataContext == vm);
+            Assert.Equal("From source", text.Text);
+            vm.Title = "Renamed"; // a live binding on the ViewModel, without the Data. prefix
+            Assert.Equal("Renamed", text.Text);
+        });
+    }
+
     [Fact]
     public void Custom_edge_type_uses_the_path_provider_from_resources()
     {

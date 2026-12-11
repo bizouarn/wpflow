@@ -49,6 +49,7 @@ Measured on the same graph, without virtualization, outside the browser (the .NE
 
 ### Added
 
+- WPF: a node can be rendered by the implicit `DataTemplate` of its data, as in an `ItemsControl`: when there is no `wpflow-node-{type}` template, the view looks for a `DataTemplate` whose `DataType` is the type of `Node.Data` or one of its base classes. Its `DataContext` is `Node.Data` (with `NodesSource`, the ViewModel itself), so its bindings need no `Data.` prefix, and the node type does not have to be mapped. The keyed template still wins; strings and primitives are not looked up, so a label in `Data` keeps the default node. **Behaviour change**: an implicit template of a ViewModel type declared for another list (in `App.xaml`, for example) now also renders the nodes that carry it.
 - WPF and Blazor: `RetentionLimit` sets how many elements are held, hidden, once they are far from the view with `OnlyRenderVisibleElements` (by default 1,000 nodes and 1,000 edges in WPF, 500 nodes in Blazor). `0` holds none.
 
 ### Performance (Blazor, panning back and forth with virtualization)
