@@ -17,7 +17,7 @@ public partial class FlowView
             ReferenceEquals(Node, other.Node) && Classes == other.Classes && Style == other.Style && Label == other.Label
             && Equals(Template, other.Template);
 
-        public override int GetHashCode() => Node.Id.GetHashCode();
+        public override int GetHashCode() => Node.Id.GetHashCode(StringComparison.Ordinal);
     }
 
     /// <summary>

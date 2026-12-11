@@ -283,7 +283,7 @@ public partial class FlowView
             ? (FlowElementKind.Node, host.Node.Id)
             : edgeId != null
                 ? (FlowElementKind.Edge, edgeId)
-                : (FlowElementKind.Pane, (string?)null);
+                : (FlowElementKind.Pane, null);
         var flow = ScreenToFlow(pos);
         if (_hover != current)
         {

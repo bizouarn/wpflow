@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace Wpflow.Core;
 
 /// <summary>Result of a path computation: SVG syntax (usable with <c>Geometry.Parse</c> in WPF) and the center of the label.</summary>

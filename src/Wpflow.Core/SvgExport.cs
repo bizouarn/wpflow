@@ -41,7 +41,7 @@ public static class SvgExport
         foreach (var (edge, path, markerStart, markerEnd) in edges)
         {
             // A CSS variable would have no value outside the page.
-            var color = edge.Style?.Stroke is { } c && !c.StartsWith("var(") ? SecurityElement.Escape(c) : edgeColor;
+            var color = edge.Style?.Stroke is { } c && !c.StartsWith("var(", StringComparison.Ordinal) ? SecurityElement.Escape(c) : edgeColor;
             sb.Append($"<path d=\"{path.Path}\" fill=\"none\" stroke=\"{color}\" stroke-width=\"{F(edge.Style?.StrokeWidth ?? 1)}\"");
             if (edge.Animated) sb.Append(" stroke-dasharray=\"5\"");
             if (markerEnd) sb.Append(" marker-end=\"url(#a)\"");

@@ -436,7 +436,7 @@ public partial class FlowView
 
         // Only the left button clicks: a right or middle click does not deselect and does not raise OnPaneClick.
         if (clicked && !cancelled && !_noClick && _pressedButton == 0 && mode is not (Mode.Resize or Mode.Rotate or Mode.Connect))
-            await HandleClick(mode, pointer, shift);
+            await HandleClick(mode, pointer);
 
         if (!_clickMode)
         {
@@ -456,7 +456,7 @@ public partial class FlowView
         StateHasChanged();
     });
 
-    private async Task HandleClick(Mode mode, FlowPointer pointer, bool shift)
+    private async Task HandleClick(Mode mode, FlowPointer pointer)
     {
         if (_pressedNode != null && _nodeIndex.TryGetValue(_pressedNode, out var n))
         {

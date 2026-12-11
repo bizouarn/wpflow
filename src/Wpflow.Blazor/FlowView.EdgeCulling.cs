@@ -96,7 +96,7 @@ public partial class FlowView
 
         void AddEdgeOf(string node, int index)
         {
-            if (!_edgesOfNode!.TryGetValue(node, out var list)) _edgesOfNode[node] = list = [];
+            if (!_edgesOfNode.TryGetValue(node, out var list)) _edgesOfNode[node] = list = [];
             list.Add(index);
         }
     }

@@ -30,7 +30,7 @@ public static class GraphQueries
     /// </summary>
     public static IReadOnlyList<Edge> AddEdge(Edge edge, IReadOnlyList<Edge> edges)
     {
-        if (edge.Id == "") edge = edge with { Id = ConnectionId(edge.Source, edge.SourceHandle, edge.Target, edge.TargetHandle) };
+        if (edge.Id.Length == 0) edge = edge with { Id = ConnectionId(edge.Source, edge.SourceHandle, edge.Target, edge.TargetHandle) };
         var connection = new Connection(edge.Source, edge.Target, edge.SourceHandle, edge.TargetHandle);
         if (edges.Any(e => e.Id == edge.Id) || GraphUtils.ConnectionExists(connection, edges)) return edges;
         return [.. edges, edge];

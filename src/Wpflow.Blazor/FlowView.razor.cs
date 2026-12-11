@@ -732,7 +732,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private static readonly string[] NodeClassNames = Enumerable.Range(0, 8).Select(i =>
         "wf-node" + ((i & 1) != 0 ? " wf-selected" : "") + ((i & 2) != 0 ? " wf-dragging" : "") + ((i & 4) != 0 ? " wf-has-handle" : "")).ToArray();
 
-    internal string NodeClasses(Node n) =>
+    internal static string NodeClasses(Node n) =>
         NodeClassNames[(n.Selected ? 1 : 0) | (n.Dragging ? 2 : 0) | (n.DragHandle != null ? 4 : 0)];
 
     // The style only depends on the node, its absolute position and its stacking: it is only recomposed when they change.
@@ -1022,7 +1022,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
         void AddDrawnOf(string node, int position)
         {
-            if (!_drawnOfNode!.TryGetValue(node, out var list)) _drawnOfNode[node] = list = [];
+            if (!_drawnOfNode.TryGetValue(node, out var list)) _drawnOfNode[node] = list = [];
             list.Add(position);
         }
     }

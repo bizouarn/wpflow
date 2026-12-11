@@ -89,7 +89,7 @@ public static class NodeTree
     /// <summary>Descendants of a set of nodes in a single pass (the parent → children index is built only once).</summary>
     public static HashSet<string> DescendantsOf(IEnumerable<string> ids, IEnumerable<Node> nodes)
     {
-        var children = nodes.Where(n => n.ParentId != null).ToLookup(n => n.ParentId!, n => n.Id);
+        var children = nodes.Where(n => n.ParentId != null).ToLookup(n => n.ParentId, n => n.Id);
         var result = new HashSet<string>();
         var queue = new Queue<string>(ids);
         while (queue.Count > 0)

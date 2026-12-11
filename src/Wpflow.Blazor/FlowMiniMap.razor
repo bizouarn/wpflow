@@ -10,7 +10,7 @@
         <svg @ref="_svg" width="@Width" height="@Height" viewBox="@FlowView.F(view.X) @FlowView.F(view.Y) @FlowView.F(view.Width) @FlowView.F(view.Height)"
              @onpointerdown="e => Down(e, view)" @onpointerdown:stopPropagation
              @onpointermove="DragHandler(view)" @onpointerup="Up" @onpointerleave="Up"
-             @onwheel="e => Wheel(e)" @onwheel:stopPropagation>
+             @onwheel="Wheel" @onwheel:stopPropagation>
             @* The rectangles are in flow coordinates: a pan only changes the frame and the veil. *@
             <FlowLayer Revision="NodesRevision(scale)">
                 @* By blocks: dragging a node only redraws the block that holds it, not the thousands of other rectangles. *@
@@ -87,7 +87,7 @@
         public bool Equals(MiniRect other) =>
             ReferenceEquals(Node, other.Node) && Bounds == other.Bounds && Fill == other.Fill && Stroke == other.Stroke;
 
-        public override int GetHashCode() => Node.Id.GetHashCode();
+        public override int GetHashCode() => Node.Id.GetHashCode(StringComparison.Ordinal);
     }
 
     private readonly BlockCache<MiniRect> _blocks = new();
@@ -142,9 +142,9 @@
 
     // Without a listener, no handler: each drawing would renew one per rectangle in the browser.
     private EventCallback<PointerEventArgs> PressHandler(Node n) =>
-        OnNodeClick.HasDelegate ? EventCallback.Factory.Create<PointerEventArgs>(this, e => NodeDown(n, e)) : default;
+        OnNodeClick.HasDelegate ? EventCallback.Factory.Create<PointerEventArgs>(this, () => NodeDown(n)) : default;
 
-    private async Task NodeDown(Node n, PointerEventArgs e)
+    private async Task NodeDown(Node n)
     {
         if (OnNodeClick.HasDelegate) await OnNodeClick.InvokeAsync(n);
     }

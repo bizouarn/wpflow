@@ -56,7 +56,7 @@ public partial class FlowView
         // Only the view moved: the parent that redraws on learning it does not make the layer redone.
         var viewportOnly = _state is { } was && was with { Item3 = state.Viewport } == state;
         _state = state;
-        return viewportOnly ? NotifyKeepingLayer(() => OnStateChange.InvokeAsync()) : OnStateChange.InvokeAsync();
+        return viewportOnly ? NotifyKeepingLayer(OnStateChange.InvokeAsync) : OnStateChange.InvokeAsync();
     }
 
     private string? EdgeHitStyle(Edge edge)
