@@ -134,6 +134,24 @@ public class MvvmTests
     }
 
     [Fact]
+    public void A_mapped_property_the_view_model_lacks_raises_ErrorOccurred_once()
+    {
+        Sta.Run(() =>
+        {
+            var errors = new List<FlowErrorEventArgs>();
+            var flow = new FlowView { NodeMapping = new NodeMapping { SelectedPath = "IsSelcted" } };
+            flow.ErrorOccurred += (_, e) => errors.Add(e);
+            var nodes = new ObservableCollection<NodeVm> { Vm("a") };
+            flow.NodesSource = nodes;
+            nodes.Add(Vm("b"));
+
+            var error = Assert.Single(errors);
+            Assert.Equal("mapping", error.Code);
+            Assert.Contains("NodeVm has no public property 'IsSelcted'", error.Message);
+        });
+    }
+
+    [Fact]
     public void Property_change_replaces_only_that_record()
     {
         Sta.Run(() =>

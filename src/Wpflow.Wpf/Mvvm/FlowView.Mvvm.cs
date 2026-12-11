@@ -105,6 +105,7 @@ public partial class FlowView
             adapter.Defer = RunLater;
             // A change made by the application must not be undone by the cancellation of a gesture.
             adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
+            ReportMappingWarnings(adapter);
             ClearHistory();
         }
 
@@ -120,7 +121,17 @@ public partial class FlowView
             items => SetCurrentValue(EdgesProperty, items), () => EdgeFactory, () => _nodeSource);
         adapter.Defer = RunLater;
         adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
+        ReportMappingWarnings(adapter);
         ClearHistory();
+    }
+
+    /// <summary>Mapped properties a ViewModel type lacks: <see cref="ErrorOccurred" /> (code <c>mapping</c>), once each.</summary>
+    private void ReportMappingWarnings<T>(SourceAdapter<T> adapter) where T : class
+    {
+        foreach (var warning in adapter.Warnings) Report(warning);
+        adapter.Warned += Report;
+
+        void Report(MappingWarning warning) => ReportError("mapping:" + warning.Message, "mapping", warning.Message);
     }
 
     private void RunLater(Action action) => Dispatcher.BeginInvoke(action);

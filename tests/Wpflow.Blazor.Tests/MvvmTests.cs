@@ -178,6 +178,23 @@ public sealed class MvvmTests : FlowViewTestContext
         Assert.Equal(new System.Drawing.PointF(0, 0), places[0].Location);
     }
 
+    [Fact]
+    public async Task A_mapped_property_the_view_model_lacks_raises_OnError()
+    {
+        var errors = new List<FlowError>();
+        var cut = Render<FlowView>(p =>
+        {
+            p.Add(f => f.NodesSource, _tasks);
+            p.Add(f => f.NodeMapping, new NodeMapping { WidthPath = "Widht" });
+            p.Add(f => f.OnError, (FlowError e) => errors.Add(e));
+        });
+        await cut.InvokeAsync(() => { });
+
+        var error = Assert.Single(errors);
+        Assert.Equal("mapping", error.Code);
+        Assert.Contains("TaskVm has no public property 'Widht'", error.Message);
+    }
+
     /// <summary>As in Nodify: a link holds its two node ViewModels.</summary>
     private sealed class ObjectLinkVm(TaskVm source, TaskVm target)
     {

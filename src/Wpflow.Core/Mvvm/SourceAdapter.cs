@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Diagnostics;
 using System.Runtime.CompilerServices;
 
 namespace Wpflow.Core;
@@ -30,6 +31,17 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     private HashSet<string?>? _gesturePaths;
     private readonly HashSet<object> _waiting = new(ReferenceEqualityComparer.Instance); // notified during a burst, not yet applied
     private int _burstThread; // the thread of the burst in progress; 0 = none
+    private readonly HashSet<Type> _checked = []; // ViewModel types whose mapped properties were checked
+    private readonly List<MappingWarning> _warnings = [];
+
+    /// <summary>The mapped properties that ViewModel types lack or cannot hold, found so far (see <see cref="MappingWarning" />).</summary>
+    public IReadOnlyList<MappingWarning> Warnings => _warnings;
+
+    /// <summary>A new entry of <see cref="Warnings" />: the first ViewModel of a type was added to the source.</summary>
+    public event Action<MappingWarning>? Warned;
+
+    /// <summary><c>NodeMapping</c> or <c>EdgeMapping</c>, for the warnings.</summary>
+    private protected abstract string MappingName { get; }
 
     /// <summary>
     ///     A ViewModel notified without its record changing (an unmapped property: a title the model displays). WPF
@@ -106,9 +118,16 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     private readonly ConditionalWeakTable<object, string> _autoIds = new();
     private int _nextAutoId;
 
+    /// <summary>The id of a ViewModel read without reflection (an optional interface); false: read it by name.</summary>
+    private protected virtual bool TryDirectId(object model, out string? id)
+    {
+        id = null;
+        return false;
+    }
+
     private string IdOf(object model)
     {
-        var id = Reflect.Text(model, _idPath);
+        var id = TryDirectId(model, out var direct) ? direct : Reflect.Text(model, _idPath);
         if (!string.IsNullOrEmpty(id)) return id!;
         if (_autoIds.TryGetValue(model, out var auto)) return auto;
         auto = "wpflow-auto-" + ++_nextAutoId;
@@ -129,7 +148,8 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         var id = IdOf(model);
         var record = previous != null && IdOfRecord(previous) == id ? previous : NewRecord(id);
         var before = record;
-        foreach (var binding in _bindings) record = binding.Read(record, Reflect.Get(model, binding.Path));
+        foreach (var binding in _bindings)
+            record = binding.ReadDirect?.Invoke(model, record) ?? binding.Read(record, Reflect.Get(model, binding.Path));
         record = WithData(record, _dataPath == null ? DefaultData(model, before) : Reflect.Get(model, _dataPath));
         return record;
     }
@@ -347,6 +367,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         {
             var id = IdOf(model);
             if (!seen.Add(id)) continue; // duplicate id: the first one wins, as in Changes.Apply
+            if (_checked.Add(model.GetType())) Check(model);
 
             if (!_idByModel.ContainsKey(model) && model is INotifyPropertyChanged inpc) inpc.PropertyChanged += _listener.ItemChanged;
             _idByModel[model] = id;
@@ -358,6 +379,39 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         }
 
         if (!SameRecords(list, current)) _push(list);
+    }
+
+    /// <summary>
+    ///     Checks the mapped properties against the first ViewModel of a type: a name the type lacks (a typo) or a type the view
+    ///     cannot read would otherwise be ignored without a word. The conventional names (<c>Id</c>, <c>X</c>, <c>Y</c>) may be absent.
+    /// </summary>
+    private void Check(object model)
+    {
+        if (_idPath != "Id") Expect(model, _idPath, null);
+        if (_dataPath != null) Expect(model, _dataPath, null);
+        foreach (var binding in _bindings)
+        {
+            if (binding.ReadDirect?.Invoke(model, NewRecord("")) != null) continue; // served by an optional interface (an explicit implementation)
+            if (!binding.Optional || Reflect.TypeOf(model, binding.Path) != null)
+                Expect(model, binding.Path, binding.Expected);
+        }
+    }
+
+    private void Expect(object model, string path, Expectation? expected)
+    {
+        var type = model.GetType();
+        string message;
+        if (Reflect.TypeOf(model, path) is not { } declared)
+            message = $"{MappingName}: {type.Name} has no public property '{path}'; it is ignored.";
+        else if (expected != null && !expected.Allows(declared))
+            message = $"{MappingName}: {type.Name}.{path} is a {declared.Name}, not {expected.Description}; it is ignored.";
+        else
+            return;
+
+        var warning = new MappingWarning(type, path, message);
+        _warnings.Add(warning);
+        Trace.TraceWarning("wpflow: " + message);
+        Warned?.Invoke(warning);
     }
 
     /// <summary>True when both lists hold the same records, by reference and in the same order.</summary>
@@ -429,7 +483,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     {
         var blank = everything ? null : NewRecord(IdOfRecord(item));
         foreach (var binding in _bindings)
-            if (blank == null || binding.Always || !Equals(binding.Value(item), binding.Value(blank)))
+            if ((blank == null || binding.Always || !Equals(binding.Value(item), binding.Value(blank))) && binding.WriteDirect?.Invoke(model, item) != true)
                 Reflect.Set(model, binding.Path, binding.ToModel is { } toModel
                     ? toModel(model, binding.Value(item)) // an edge end typed for a node ViewModel gets that ViewModel
                     : binding.Value(item));
@@ -523,6 +577,7 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
 {
     private readonly Func<Func<Node, object?>?> _factory;
     private readonly NodeMappingBase _mapping;
+    private readonly bool _directId, _directPosition, _directSelected; // the mapping keeps the names of the optional interfaces
 
     /// <param name="source">The collection of ViewModels.</param>
     /// <param name="mapping">The names of their properties.</param>
@@ -534,11 +589,22 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
     {
         _factory = factory;
         _mapping = mapping;
+        _directId = mapping.IdPath == nameof(IFlowNodeModel.Id);
+        _directPosition = mapping is { PositionPath: null, XPath: nameof(IFlowNodeModel.X), YPath: nameof(IFlowNodeModel.Y) };
+        _directSelected = mapping.SelectedPath == nameof(IFlowSelectable.IsSelected);
         Start(mapping.IdPath, mapping.DataPath, ModelBindings.For(mapping));
     }
 
     private protected override IEnumerable<string?> GesturePaths =>
         [_mapping.XPath, _mapping.YPath, _mapping.PositionPath, _mapping.WidthPath, _mapping.HeightPath, _mapping.SelectedPath, _mapping.RotationPath];
+
+    private protected override string MappingName => "NodeMapping";
+
+    private protected override bool TryDirectId(object model, out string? id)
+    {
+        id = _directId && model is IFlowNodeModel f ? f.Id : null;
+        return _directId && model is IFlowNodeModel;
+    }
 
     private protected override string IdOfRecord(Node item) => item.Id;
     private protected override Node NewRecord(string id) => new(id, XYPosition.Zero);
@@ -567,7 +633,13 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
 
                         break;
                     case NodeSelectChange s when ModelOf(s.Id) is { } m:
-                        Reflect.Set(m, _mapping.SelectedPath, s.Selected);
+                        if (_directSelected && m is IFlowSelectable selectable)
+                        {
+                            if (selectable.IsSelected != s.Selected) selectable.IsSelected = s.Selected;
+                        }
+                        else
+                            Reflect.Set(m, _mapping.SelectedPath, s.Selected);
+
                         break;
                     case NodeReplaceChange r when ModelOf(r.Id) is { } m:
                         Replace(m, r.Item);
@@ -586,6 +658,13 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
 
     private void SetPosition(object model, XYPosition position)
     {
+        if (_directPosition && model is IFlowNodeModel f)
+        {
+            if (f.X != position.X) f.X = position.X;
+            if (f.Y != position.Y) f.Y = position.Y;
+            return;
+        }
+
         if (_mapping.PositionPath != null)
         {
             Reflect.Set(model, _mapping.PositionPath, position); // converted to the type of the property (Point…)
@@ -633,6 +712,7 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
 {
     private readonly Func<Func<Edge, object?>?> _factory;
     private readonly EdgeMappingBase _mapping;
+    private readonly bool _directSelected;
 
     /// <inheritdoc cref="NodeSourceAdapter(IEnumerable,NodeMappingBase,Func{IReadOnlyList{Node}},Action{IReadOnlyList{Node}},Func{Func{Node,object?}?})" />
     public EdgeSourceAdapter(IEnumerable source, EdgeMappingBase mapping, Func<IReadOnlyList<Edge>> current,
@@ -651,6 +731,7 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
     {
         _factory = factory;
         _mapping = mapping;
+        _directSelected = mapping.SelectedPath == nameof(IFlowSelectable.IsSelected);
         var ends = nodes == null ? null : new EdgeEndModels(model => nodes()?.IdOfKnown(model), id => nodes()?.ModelOf(id));
         Start(mapping.IdPath, mapping.DataPath, ModelBindings.For(mapping, ends));
     }
@@ -658,6 +739,7 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
     private protected override IEnumerable<string?> GesturePaths =>
         [_mapping.SourcePath, _mapping.TargetPath, _mapping.SourceHandlePath, _mapping.TargetHandlePath, _mapping.SelectedPath];
 
+    private protected override string MappingName => "EdgeMapping";
     private protected override string IdOfRecord(Edge item) => item.Id;
     private protected override Edge NewRecord(string id) => new(id, "", "");
     private protected override object? DataOf(Edge item) => item.Data;
@@ -675,7 +757,13 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
                 switch (change)
                 {
                     case EdgeSelectChange s when ModelOf(s.Id) is { } m:
-                        Reflect.Set(m, _mapping.SelectedPath, s.Selected);
+                        if (_directSelected && m is IFlowSelectable selectable)
+                        {
+                            if (selectable.IsSelected != s.Selected) selectable.IsSelected = s.Selected;
+                        }
+                        else
+                            Reflect.Set(m, _mapping.SelectedPath, s.Selected);
+
                         break;
                     case EdgeReplaceChange r when ModelOf(r.Id) is { } m:
                         Replace(m, r.Item);

@@ -173,7 +173,7 @@ Attached properties, to set on an element of a node template: `flow:FlowView.NoD
 | Event | Description |
 |---|---|
 | `FlowInitialized` | View ready (`onInit`). |
-| `ErrorOccurred` (`FlowErrorEventArgs`: `Code`, `Message`) | Edge pointing to a missing node (`edge-node-missing`), once per edge (`onError`). |
+| `ErrorOccurred` (`FlowErrorEventArgs`: `Code`, `Message`) | Edge pointing to a missing node (`edge-node-missing`), once per edge (`onError`). A mapped property that a ViewModel type lacks or cannot hold (`mapping`), once per type and property ([MVVM](../learn/13-mvvm.md#mistakes-in-a-mapping)). |
 | `BeforeDelete` (`BeforeDeleteEventArgs`: `Nodes`, `Edges`, `Cancel`) | Deletion imminent, cancellable (`onBeforeDelete`). |
 | `NodeClick` / `EdgeClick` / `PaneClick` | Clicks (`ElementEventArgs`). |
 | `NodeMouseEnter`/`Move`/`Leave`, `EdgeMouseEnter`/`Move`/`Leave`, `PaneMouseEnter`/`Move`/`Leave` | Hover (`ElementEventArgs`). |
