@@ -26,6 +26,8 @@ public sealed class MiniMap : FrameworkElement
     private double _clipW, _clipH;
     private readonly MiniMapNodeDrawing _nodes = new();
     private readonly MatrixTransform _nodesTransform = new(); // flow coordinates -> minimap
+    private readonly ContainerVisual _clipLayer = new(); // the kept rectangles, clipped to the minimap
+    private readonly DrawingVisual _frameLayer = new(); // redrawn at each frame: free node drawings, then the mask
     private NodesState? _drawnNodes;
     private int _boundsVersion = -1;
     private Core.Rect? _bounds;
@@ -49,7 +51,15 @@ public sealed class MiniMap : FrameworkElement
             { BlurRadius = 6, ShadowDepth = 0, Opacity = 0.15 };
         Loaded += (_, _) => Attach();
         Unloaded += (_, _) => Detach();
+        _nodes.Visual.Transform = _nodesTransform;
+        _clipLayer.Children.Add(_nodes.Visual);
+        AddVisualChild(_clipLayer);
+        AddVisualChild(_frameLayer);
     }
+
+    protected override int VisualChildrenCount => 2;
+
+    protected override Visual GetVisualChild(int index) => index == 0 ? _clipLayer : _frameLayer;
 
     /// <summary>The <see cref="FlowView" /> represented; by default, the view that contains the minimap. To set outside the view: <c>Flow="{Binding ElementName=Flow}"</c>.</summary>
     public static readonly DependencyProperty FlowProperty = DependencyProperty.Register(
@@ -194,13 +204,19 @@ public sealed class MiniMap : FrameworkElement
         var w = ActualWidth;
         var h = ActualHeight;
         dc.DrawRoundedRectangle(_flow?.ThemeBrush("Flow.MiniMapBackground") ?? Brushes.White, BorderPen, new Rect(0, 0, w, h), 4, 4);
-        if (_flow == null || w <= 0 || h <= 0) return;
+        // Only the background is drawn here; the rectangles and the mask are child visuals drawn above it.
+        using var frame = _frameLayer.RenderOpen();
+        if (_flow == null || w <= 0 || h <= 0)
+        {
+            _nodes.Visual.Opacity = 0;
+            return;
+        }
 
         var visible = ViewportMath.GetVisibleRect(_flow.Viewport, _flow.ActualWidth, _flow.ActualHeight);
         if (_boundsVersion != _flow.NodesVersion) // walking every node is only needed once they have changed
         {
             _boundsVersion = _flow.NodesVersion;
-            _bounds = GraphUtils.GetNodesBounds(_flow.AbsoluteNodes);
+            _bounds = BoundsOf(_flow.AbsoluteNodes);
         }
 
         var layout = MiniMapMath.Compute(_bounds, visible, w, h);
@@ -222,13 +238,15 @@ public sealed class MiniMap : FrameworkElement
             _clipGeometry = Frozen(new RectangleGeometry(new Rect(0, 0, w, h)));
         }
 
-        dc.PushClip(_clipGeometry);
+        _clipLayer.Clip = _clipGeometry;
+        frame.PushClip(_clipGeometry);
+        _nodes.Visual.Opacity = renderer != null ? 0 : 1;
         if (renderer != null)
         {
             // A free drawing may depend on anything: it is redone at each frame, in minimap coordinates.
             foreach (var node in _flow.AbsoluteNodes)
                 if (node.Rect is { } r)
-                    renderer(dc, node, new Rect((r.X - layout.X) * _scale, (r.Y - layout.Y) * _scale, r.Width * _scale,
+                    renderer(frame, node, new Rect((r.X - layout.X) * _scale, (r.Y - layout.Y) * _scale, r.Width * _scale,
                         r.Height * _scale));
         }
         else
@@ -247,9 +265,6 @@ public sealed class MiniMap : FrameworkElement
             }
 
             _nodesTransform.Matrix = new Matrix(_scale, 0, 0, _scale, -layout.X * _scale, -layout.Y * _scale);
-            dc.PushTransform(_nodesTransform);
-            _nodes.Render(dc);
-            dc.Pop();
         }
 
         var view = new Rect((visible.X - layout.X) * _scale, (visible.Y - layout.Y) * _scale, visible.Width * _scale,
@@ -261,16 +276,29 @@ public sealed class MiniMap : FrameworkElement
         var y1 = Math.Min(h, view.Bottom);
         if (x1 <= x0 || y1 <= y0)
         {
-            dc.DrawRectangle(maskBrush, null, new Rect(0, 0, w, h));
+            frame.DrawRectangle(maskBrush, null, new Rect(0, 0, w, h));
         }
         else
         {
-            if (y0 > 0) dc.DrawRectangle(maskBrush, null, new Rect(0, 0, w, y0));
-            if (y1 < h) dc.DrawRectangle(maskBrush, null, new Rect(0, y1, w, h - y1));
-            if (x0 > 0) dc.DrawRectangle(maskBrush, null, new Rect(0, y0, x0, y1 - y0));
-            if (x1 < w) dc.DrawRectangle(maskBrush, null, new Rect(x1, y0, w - x1, y1 - y0));
+            if (y0 > 0) frame.DrawRectangle(maskBrush, null, new Rect(0, 0, w, y0));
+            if (y1 < h) frame.DrawRectangle(maskBrush, null, new Rect(0, y1, w, h - y1));
+            if (x0 > 0) frame.DrawRectangle(maskBrush, null, new Rect(0, y0, x0, y1 - y0));
+            if (x1 < w) frame.DrawRectangle(maskBrush, null, new Rect(x1, y0, w - x1, y1 - y0));
         }
-        dc.Pop();
+        frame.Pop();
+    }
+
+    /// <summary>
+    ///     The rectangle around the drawn nodes. Their positions are already absolute: <see cref="GraphUtils.GetNodesBounds" />
+    ///     would add the parents again, and copy the nodes into a list at each change.
+    /// </summary>
+    private static Core.Rect? BoundsOf(IEnumerable<Node> nodes)
+    {
+        Core.Rect? bounds = null;
+        foreach (var node in nodes)
+            if (node.Rect is { } r)
+                bounds = bounds is { } b ? Core.Rect.Union(b, r) : r;
+        return bounds;
     }
 
     private XYPosition ToFlow(Point p) => new(_originX + p.X / _scale, _originY + p.Y / _scale);

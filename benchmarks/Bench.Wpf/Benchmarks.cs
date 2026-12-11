@@ -10,14 +10,13 @@ namespace Bench;
 /// </summary>
 [MemoryDiagnoser]
 [MedianColumn]
-public class FrameBenchmarks
+public abstract class FrameBenchmarksBase
 {
     private const int Cycle = 40;
     private Window _window = null!;
     private IGraph _graph = null!;
 
-    [Params("wpflow", "wpflow-mvvm", "wpflow-virt", "nodify")]
-    public string Library { get; set; } = "";
+    public abstract string Library { get; set; }
 
     [Params(100, 500, 2000)]
     public int Nodes { get; set; }
@@ -65,16 +64,28 @@ public class FrameBenchmarks
     public void Zoom() => Frames(i => _graph.SetView(0, 0, 0.3 + i * 0.0125));
 }
 
+public class FrameBenchmarks : FrameBenchmarksBase
+{
+    [Params("wpflow", "wpflow-mvvm", "wpflow-virt", "nodify")]
+    public override string Library { get; set; } = "";
+}
+
+/// <summary>The same frames with each library's minimap shown (`run-wpf.ps1 -Filter *Minimap*`).</summary>
+public class MinimapFrameBenchmarks : FrameBenchmarksBase
+{
+    [Params("wpflow-minimap", "nodify-minimap")]
+    public override string Library { get; set; } = "";
+}
+
 /// <summary>First display in a new process each time (JIT and themes included): from nothing to every node measured.</summary>
 [SimpleJob(RunStrategy.ColdStart, launchCount: 15, warmupCount: 0, iterationCount: 1)]
 [MemoryDiagnoser]
 [MedianColumn]
-public class LoadBenchmarks
+public abstract class LoadBenchmarksBase
 {
     private Window _window = null!;
 
-    [Params("wpflow", "wpflow-mvvm", "wpflow-virt", "nodify")]
-    public string Library { get; set; } = "";
+    public abstract string Library { get; set; }
 
     [Params(100, 500, 2000)]
     public int Nodes { get; set; }
@@ -87,4 +98,16 @@ public class LoadBenchmarks
 
     [Benchmark, STAThread]
     public void FirstDisplay() => Host.Show(_window, Library, Nodes);
+}
+
+public class LoadBenchmarks : LoadBenchmarksBase
+{
+    [Params("wpflow", "wpflow-mvvm", "wpflow-virt", "nodify")]
+    public override string Library { get; set; } = "";
+}
+
+public class MinimapLoadBenchmarks : LoadBenchmarksBase
+{
+    [Params("wpflow-minimap", "nodify-minimap")]
+    public override string Library { get; set; } = "";
 }

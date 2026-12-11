@@ -2,6 +2,7 @@
 //   assets/benchmark.png          the overview at 2000 nodes, shown by the project README
 //   benchmarks/images/wpf.png            every WPF time at 100, 500 and 2000 nodes
 //   benchmarks/images/wpf-memory.png     every WPF memory diagnostic
+//   benchmarks/images/wpf-minimap.png    WPF with each library's minimap shown
 //   benchmarks/images/blazor.png         the times for Blazor WebAssembly
 //   benchmarks/images/blazor-memory.png  its memory diagnostics
 //
@@ -26,6 +27,8 @@ const series = {
     'wpflow-mvvm': { color: '#C98500', name: 'wpflow MVVM' },
     'wpflow-virt': { color: '#D55181', name: 'wpflow virtualized' },
     'nodify': { color: '#4B8FE0', name: 'Nodify 7.3.0', short: 'Nodify' },
+    'wpflow-minimap': { color: '#22A877', name: 'wpflow + MiniMap', short: 'wpflow' },
+    'nodify-minimap': { color: '#4B8FE0', name: 'Nodify 7.3.0 + Minimap', short: 'Nodify' },
     'zbd': { color: '#4B8FE0', name: 'Z.Blazor.Diagrams 3.0.5', short: 'Z.Blazor' },
 };
 const label = key => series[key].short ?? series[key].name.replace('virtualized', 'virt.');
@@ -51,6 +54,7 @@ function table(title) {
 }
 
 const wpf = table('WPF'), blazor = table('Blazor WebAssembly');
+const wpfMinimap = table('WPF with the minimap');
 const wpfMemory = table('WPF memory'), blazorMemory = table('Blazor WebAssembly memory');
 const download = readme.match(/about (\d+) KB for wpflow, (\d+) KB for Z\.Blazor\.Diagrams/);
 const value = (measures, measure, nodes, library) => {
@@ -239,6 +243,7 @@ function details(title, measures, libraries, file, ...footer) {
 
 overview();
 details('WPF', wpf, ['wpflow', 'wpflow-mvvm', 'wpflow-virt', 'nodify'], 'benchmarks/images/wpf.png', notes[0]);
+details('WPF with the minimap', wpfMinimap, ['wpflow-minimap', 'nodify-minimap'], 'benchmarks/images/wpf-minimap.png', notes[0]);
 details('WPF memory', wpfMemory, ['wpflow', 'wpflow-mvvm', 'wpflow-virt', 'nodify'], 'benchmarks/images/wpf-memory.png', partialNote, notes[0]);
 details('Blazor WebAssembly', blazor, ['wpflow', 'wpflow-virt', 'zbd'], 'benchmarks/images/blazor.png', notes[1]);
 details('Blazor WebAssembly memory', blazorMemory, ['wpflow', 'wpflow-virt', 'zbd'], 'benchmarks/images/blazor-memory.png', partialNote, notes[1]);

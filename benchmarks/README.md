@@ -59,6 +59,42 @@ Means on a laptop, HP ProBook 470 G5: Intel Core i7-8550U (4 cores, 1.8 GHz base
 | Zoom (ms) | 500 | 0.13 | 0.10 | 0.34 | 0.24 |
 | Zoom (ms) | 2000 | 0.09 | 0.10 | 0.83 | 0.79 |
 
+### WPF with the minimap
+
+![WPF times and memory with the minimap at 100, 500 and 2000 nodes](images/wpf-minimap.png)
+
+The same graphs with each library's minimap shown in a 200×150 corner: wpflow's `MiniMap` (a drawing kept by blocks of 50 nodes), Nodify's `Minimap` (one item per node, as in its documentation). Measured separately (`run-wpf.ps1 -Filter *Minimap*`, reports in `artifacts/bench/wpf`). Times are those of the UI thread, as above.
+
+| Measure | Nodes | wpflow-minimap | nodify-minimap |
+|---|---:|---:|---:|
+| First display (ms) | 100 | 203 | 697 |
+| First display (ms) | 500 | 415 | 2297 |
+| First display (ms) | 2000 | 1303 | 7434 |
+| Move 1 node (ms) | 100 | 0.47 | 0.32 |
+| Move 1 node (ms) | 500 | 0.55 | 0.69 |
+| Move 1 node (ms) | 2000 | 0.97 | 3.4 |
+| Move 50 nodes (ms) | 100 | 1.5 | 2 |
+| Move 50 nodes (ms) | 500 | 1.5 | 2.6 |
+| Move 50 nodes (ms) | 2000 | 1.9 | 7.4 |
+| Pan (ms) | 100 | 0.15 | 0.23 |
+| Pan (ms) | 500 | 0.13 | 0.5 |
+| Pan (ms) | 2000 | 0.12 | 2.3 |
+| Zoom (ms) | 100 | 0.18 | 0.27 |
+| Zoom (ms) | 500 | 0.13 | 0.59 |
+| Zoom (ms) | 2000 | 0.12 | 2.4 |
+| Managed memory (MB) | 100 | 1.6 | 11.1 |
+| Managed memory (MB) | 500 | 6.1 | 49.8 |
+| Managed memory (MB) | 2000 | 23 | 195.2 |
+| First display, allocated (MB) | 100 | 3.6 | 25.3 |
+| First display, allocated (MB) | 500 | 17.7 | 122 |
+| First display, allocated (MB) | 2000 | 70.4 | 488 |
+| Move 1 node, allocated (KB) | 100 | 38.6 | 4.9 |
+| Move 1 node, allocated (KB) | 500 | 41.8 | 4.9 |
+| Move 1 node, allocated (KB) | 2000 | 53.5 | 5 |
+| Pan, allocated (KB) | 100 | 8 | 8.3 |
+| Pan, allocated (KB) | 500 | 4.8 | 8.3 |
+| Pan, allocated (KB) | 2000 | 4.8 | 8.5 |
+
 ### Blazor WebAssembly
 
 ![Blazor WebAssembly times at 100, 500 and 2000 nodes](images/blazor.png)

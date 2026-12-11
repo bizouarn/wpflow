@@ -7,7 +7,8 @@ namespace Wpflow.Wpf;
 /// <summary>
 ///     The rectangles of the <see cref="MiniMap" />, kept from one frame to the next in flow coordinates: a pan only moves
 ///     them. They are split into blocks (<see cref="BlockCache{T}" />) so that a moved node only redraws its own block, not the
-///     thousands of others.
+///     thousands of others. Each block has its own <see cref="DrawingVisual" /> in <see cref="Visual" />: drawing the blocks
+///     again in <c>OnRender</c> at each frame would send every rectangle to the render thread again.
 /// </summary>
 internal sealed class MiniMapNodeDrawing
 {
@@ -15,7 +16,14 @@ internal sealed class MiniMapNodeDrawing
     private const int MaxPens = 64;
 
     /// <summary>What a rectangle shows: its block is redrawn when one of these values changes.</summary>
-    private readonly record struct Item(Rect Bounds, Brush Fill, Brush? Stroke);
+    private readonly record struct Item(Rect Bounds, Brush Fill, Brush? Stroke)
+    {
+        // The generated comparison would box each System.Windows.Rect, which is not IEquatable: thousands per frame.
+        public bool Equals(Item other) =>
+            Bounds.Equals(other.Bounds) && ReferenceEquals(Fill, other.Fill) && ReferenceEquals(Stroke, other.Stroke);
+
+        public override int GetHashCode() => Bounds.GetHashCode();
+    }
 
     private readonly BlockCache<Item> _cache = new();
     private readonly List<(int Version, DrawingGroup Drawing)> _drawn = new();
@@ -25,11 +33,8 @@ internal sealed class MiniMapNodeDrawing
     /// <summary>The drawing of each block; replaced, never modified, when the block changes.</summary>
     public IEnumerable<DrawingGroup> Blocks => _drawn.Select(d => d.Drawing);
 
-    /// <summary>Draws the rectangles, in flow coordinates.</summary>
-    public void Render(DrawingContext dc)
-    {
-        for (var i = 0; i < _drawn.Count; i++) dc.DrawDrawing(_drawn[i].Drawing);
-    }
+    /// <summary>The rectangles, in flow coordinates: one child per block, redrawn only when its block changes.</summary>
+    public ContainerVisual Visual { get; } = new();
 
     /// <summary>
     ///     Brings the drawing in line with <paramref name="nodes" /> (absolute positions). <paramref name="radius" /> and
@@ -47,14 +52,27 @@ internal sealed class MiniMapNodeDrawing
 
         _cache.Update(Items(nodes, fill, selectedFill, color, stroke), restyled);
 
-        if (_drawn.Count > _cache.Blocks.Count) _drawn.RemoveRange(_cache.Blocks.Count, _drawn.Count - _cache.Blocks.Count);
-        for (var i = 0; i < _cache.Blocks.Count; i++)
+        var count = _cache.Blocks.Count;
+        if (_drawn.Count > count)
+        {
+            _drawn.RemoveRange(count, _drawn.Count - count);
+            Visual.Children.RemoveRange(count, Visual.Children.Count - count);
+        }
+
+        for (var i = 0; i < count; i++)
         {
             var block = _cache.Blocks[i];
             if (i < _drawn.Count && _drawn[i].Version == block.Version) continue;
             var entry = (block.Version, Draw(block.Items));
             if (i < _drawn.Count) _drawn[i] = entry;
-            else _drawn.Add(entry);
+            else
+            {
+                _drawn.Add(entry);
+                Visual.Children.Add(new DrawingVisual());
+            }
+
+            using var dc = ((DrawingVisual)Visual.Children[i]).RenderOpen();
+            dc.DrawDrawing(entry.Item2);
         }
     }
 

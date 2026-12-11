@@ -9,6 +9,7 @@
             </ResourceDictionary.MergedDictionaries>
         </ResourceDictionary>
     </UserControl.Resources>
+    <Grid x:Name="Root">
     <nodify:NodifyEditor x:Name="Editor" ItemsSource="{Binding Nodes}" Connections="{Binding Links}">
         <nodify:NodifyEditor.ItemContainerStyle>
             <Style TargetType="nodify:ItemContainer" BasedOn="{StaticResource {x:Type nodify:ItemContainer}}">
@@ -37,4 +38,21 @@
             </DataTemplate>
         </nodify:NodifyEditor.ConnectionTemplate>
     </nodify:NodifyEditor>
+    <!-- As in the Nodify playground: one item per node, sized like a node, at the bottom right like wpflow's MiniMap. -->
+    <nodify:Minimap x:Name="Map" Width="200" Height="150" Margin="15" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                    ItemsSource="{Binding ItemsSource, ElementName=Editor}"
+                    ViewportLocation="{Binding ViewportLocation, ElementName=Editor}"
+                    ViewportSize="{Binding ViewportSize, ElementName=Editor}">
+        <nodify:Minimap.ItemContainerStyle>
+            <Style TargetType="nodify:MinimapItem" BasedOn="{StaticResource {x:Type nodify:MinimapItem}}">
+                <Setter Property="Location" Value="{Binding Location}" />
+            </Style>
+        </nodify:Minimap.ItemContainerStyle>
+        <nodify:Minimap.ItemTemplate>
+            <DataTemplate>
+                <Rectangle Width="90" Height="40" Fill="Gray" />
+            </DataTemplate>
+        </nodify:Minimap.ItemTemplate>
+    </nodify:Minimap>
+    </Grid>
 </UserControl>

@@ -11,6 +11,8 @@ Measured on a graph of 2,000 default nodes and 1,999 edges, without virtualizati
 - WPF: the node canvas (`PART_Nodes`, now an internal `Canvas`) places again only the nodes that moved, instead of all of them at each step. A custom template that keeps a plain `Canvas` works as before.
 - WPF: a node or an edge only writes the properties that change (position, size, z-order, selection, brushes).
 - Together, the time spent by the library in a step that drags one node went from about 2 ms to about 0.8 ms, and a selection from about 2 ms to about 0.5 ms; dragging 50 nodes allocates 160 KB per step instead of 230 KB, a selection 39 KB instead of 63 KB.
+- WPF: the rectangles of `MiniMap` are kept in child visuals, one per block of 50 nodes, instead of being drawn again in `OnRender` at each frame, which sent every rectangle to the render thread again: a pan with the minimap shown took about 4.7 ms per frame at 2,000 nodes, now about 0.2 ms whatever the size. Its rectangles are compared without boxing (about 94 KB per frame at 2,000 nodes), and the bounds of the graph are computed without copying the nodes.
+- WPF: the bounds drawn by `MiniMap` no longer add the position of the parent twice for nested nodes (`ParentId`).
 - Core: `Changes.Apply` with 8 changes or more that only update nodes or edges (moves, sizes, selections) indexes only the ids it changes, instead of every element of the list.
 
 ### Performance (Blazor, dragging and selecting in large graphs)

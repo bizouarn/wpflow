@@ -31,6 +31,8 @@ internal static class Host
             "wpflow-virt" => new WpflowGraph(true),
             "wpflow-mvvm" => new WpflowMvvmGraph(),
             "nodify" => new NodifyGraph(),
+            "wpflow-minimap" => new WpflowGraph(false, minimap: true),
+            "nodify-minimap" => new NodifyGraph(minimap: true),
             _ => throw new ArgumentException(library)
         };
         window.Content = graph.View;

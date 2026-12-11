@@ -31,9 +31,9 @@ public static class Layout
     }
 }
 
-public sealed class WpflowGraph(bool virtualize) : IGraph
+public sealed class WpflowGraph(bool virtualize, bool minimap = false) : IGraph
 {
-    private readonly FlowView _flow = new() { OnlyRenderVisibleElements = virtualize };
+    private readonly FlowView _flow = new() { OnlyRenderVisibleElements = virtualize, Content = minimap ? new MiniMap() : null };
     public FrameworkElement View => _flow;
 
     public void Load(int count)
@@ -165,13 +165,13 @@ public sealed class NodifyNodeVm : Observable
 
 public sealed record NodifyLinkVm(ConnectorVm Source, ConnectorVm Target);
 
-public sealed class NodifyGraph : IGraph
+public sealed class NodifyGraph(bool minimap = false) : IGraph
 {
     private NodifyView? _view;
     private NodifyEditor Editor => ((NodifyView)View).Editor;
     public ObservableCollection<NodifyNodeVm> Nodes { get; } = [];
     public ObservableCollection<NodifyLinkVm> Links { get; } = [];
-    public FrameworkElement View => _view ??= new NodifyView();
+    public FrameworkElement View => _view ??= new NodifyView(minimap);
 
     public void Load(int count)
     {

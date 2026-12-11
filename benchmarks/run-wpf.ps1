@@ -16,7 +16,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Benchmarks failed.' }
 if ($Filter -eq '*') {
     $exe = Join-Path $project 'bin\Release\net10.0-windows\Bench.Wpf.exe'
     $memory = foreach ($size in 100, 500, 2000) {
-        foreach ($library in 'wpflow', 'wpflow-mvvm', 'wpflow-virt', 'nodify') { & $exe memory $library $size }
+        foreach ($library in 'wpflow', 'wpflow-mvvm', 'wpflow-virt', 'nodify', 'wpflow-minimap', 'nodify-minimap') { & $exe memory $library $size }
     }
     $memory | Tee-Object (Join-Path $Output 'memory.txt')
 }
