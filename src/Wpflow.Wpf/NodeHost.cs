@@ -9,7 +9,7 @@ namespace Wpflow.Wpf;
 
 /// <summary>
 ///     Visual container of a node. The content comes from the <c>DataTemplate</c> keyed <c>wpflow-node-{type}</c>
-///     (DataContext = the <see cref="Node" />); else from a <c>DataTemplate</c> whose <c>DataType</c> is the type of
+///     (DataContext = the <see cref="Node" />, or <see cref="Node.Data" /> with <see cref="FlowView.NodesSource" />); else from a <c>DataTemplate</c> whose <c>DataType</c> is the type of
 ///     <see cref="Node.Data" /> or one of its base classes (DataContext = <see cref="Node.Data" />); else it is built by
 ///     default according to <see cref="Node.Type" />.
 /// </summary>
@@ -40,8 +40,9 @@ public sealed class NodeHost : ContentControl
     private readonly FlowView _flow;
     private Border? _defaultBorder;
     private bool _measureQueued;
-    private string? _contentKind; // "template" (keyed), "data" (DataType) or "default"
+    private string? _contentKind; // "template" (DataContext = Node), "data" (DataContext = Node.Data) or "default"
     private Type? _dataType; // type of Node.Data when the content was built
+    private bool _templatesGetData; // FlowView.NodeTemplatesGetData when the content was built
     private string? _lastAria;
 
     // The selection outline is drawn here rather than by a template: no extra visual element per node.
@@ -133,7 +134,7 @@ public sealed class NodeHost : ContentControl
         if (!Width.Equals(width)) Width = width; // Equals and not !=: NaN equals NaN
         if (!Height.Equals(height)) Height = height;
 
-        if (rebuild || _contentKind == null) BuildContent(node);
+        if (rebuild || _contentKind == null || _templatesGetData != _flow.NodeTemplatesGetData) BuildContent(node);
         else if (_contentKind == "template") Content = node; // updates the DataContext
         else if (_contentKind == "data")
         {
@@ -151,14 +152,22 @@ public sealed class NodeHost : ContentControl
         InvalidateVisual();
     }
 
+    /// <summary>Builds the content again when the context of the templates changed (<see cref="FlowView.NodesSource" /> set or removed).</summary>
+    internal void RefreshContent()
+    {
+        if (Node != null && _templatesGetData != _flow.NodeTemplatesGetData) BuildContent(Node);
+    }
+
     private void BuildContent(Node node)
     {
         _dataType = node.Data?.GetType();
+        _templatesGetData = _flow.NodeTemplatesGetData;
         if (_flow.TryFindResource("wpflow-node-" + node.Type) is DataTemplate template)
         {
-            _contentKind = "template";
+            // With NodesSource, the template sees the ViewModel ({Binding Title}); otherwise the Node ({Binding Data.Title}).
+            _contentKind = _templatesGetData ? "data" : "template";
             ContentTemplate = template;
-            Content = node;
+            Content = _templatesGetData ? node.Data : node;
             return;
         }
 

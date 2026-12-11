@@ -80,10 +80,24 @@ public partial class FlowView
     private NodeSourceAdapter? _nodeSource;
     private EdgeSourceAdapter? _edgeSource;
 
+    /// <summary>
+    ///     With <see cref="NodesSource" />, the node templates get <see cref="Node.Data" /> (the ViewModel) as their
+    ///     <c>DataContext</c> instead of the <see cref="Node" />. Set before the adapter writes the first nodes.
+    /// </summary>
+    internal bool NodeTemplatesGetData { get; private set; }
+
     private void ResetNodeSource()
     {
         _nodeSource?.Dispose();
         _nodeSource = null;
+        if (NodeTemplatesGetData != (NodesSource != null))
+        {
+            NodeTemplatesGetData = NodesSource != null;
+            // Nodes already shown switch context now: removing the source does not replace them.
+            foreach (var host in _hosts.Values) host.RefreshContent();
+            foreach (var host in _retainedHosts.Elements) host.RefreshContent();
+        }
+
         if (NodesSource is not { } source) return;
         var adapter = _nodeSource = new NodeSourceAdapter(source, NodeMapping ?? Wpflow.Wpf.NodeMapping.Default, () => Nodes,
             items => SetCurrentValue(NodesProperty, items), () => NodeFactory);

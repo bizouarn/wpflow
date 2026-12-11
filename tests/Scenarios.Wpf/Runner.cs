@@ -673,6 +673,7 @@ internal static class Runner
             NodeMapping = new NodeMapping { SelectedPath = "IsSelected", TypePath = "Type" },
             EdgeMapping = new EdgeMapping { SourceHandlePath = "SourceColumn", TargetHandlePath = "TargetColumn", TypePath = "Type" }
         };
+        _window.UseViewModelTemplates(view);
         view.NodesSource = tables;
         view.EdgesSource = links;
         window.Content = view;

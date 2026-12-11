@@ -4,7 +4,7 @@
 
 ## One node = one DataTemplate
 
-A node of type `"card"` is rendered with the `DataTemplate` keyed `wpflow-node-card`. Declare it in any resource dictionary (window, `App.xaml`, `FlowView.Resources`). The `DataContext` is the `Node`; put your ViewModel in `Node.Data`.
+A node of type `"card"` is rendered with the `DataTemplate` keyed `wpflow-node-card`. Declare it in any resource dictionary (window, `App.xaml`, `FlowView.Resources`). The `DataContext` is the `Node`; put your ViewModel in `Node.Data`. With `NodesSource` (see [MVVM](13-mvvm.md)), the `DataContext` is the ViewModel itself, so the bindings below are written without `Data.`.
 
 ```xml
 <Window.Resources>
@@ -60,7 +60,7 @@ Flow.Nodes = [ new Node("a", new XYPosition(0, 0), Data: new CardVm { Title = "V
 - A template of a base class also applies to derived types.
 - Strings and primitives are not looked up: a text in `Data` keeps the default node.
 - The template no longer sees the `Node`. For the selection, bind to the host: `{Binding IsSelected, RelativeSource={RelativeSource AncestorType=flow:NodeHost}}`.
-- With `NodesSource` (see [MVVM](13-mvvm.md)), `Node.Data` is the ViewModel itself: one template per ViewModel class, no `TypePath` needed.
+- With `NodesSource` (see [MVVM](13-mvvm.md)), `Node.Data` is the ViewModel itself: one template per ViewModel class, no `TypePath` needed. (A keyed template also gets the ViewModel there.)
 
 WPF controls (Slider, TextBox, ComboBox, buttons…) work normally inside a node: they mark their mouse events as handled, so interacting with them does not move the node. Clicking or dragging an « empty » area of the node moves it.
 

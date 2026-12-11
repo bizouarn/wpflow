@@ -220,7 +220,7 @@ See [Interactions](../learn/09-interactions.md#gestures).
 
 ## Node templates
 
-A node of type `T` is rendered with the `DataTemplate` keyed `wpflow-node-T` found in the resources (searched from `FlowView`); its `DataContext` is the `Node`. Without one, the view uses the implicit `DataTemplate` (`DataType`, no key) of the type of `Node.Data` or of one of its base classes, with `Node.Data` as its `DataContext`; strings and primitives are not looked up. Otherwise the built-in rendering of the type applies. Built-in types: `default`, `input`, `output`, `group`. See [Custom nodes](../learn/04-custom-nodes.md#by-data-type-datatype).
+A node of type `T` is rendered with the `DataTemplate` keyed `wpflow-node-T` found in the resources (searched from `FlowView`); its `DataContext` is the `Node`, or `Node.Data` (the ViewModel) with `NodesSource`. Without one, the view uses the implicit `DataTemplate` (`DataType`, no key) of the type of `Node.Data` or of one of its base classes, with `Node.Data` as its `DataContext`; strings and primitives are not looked up. Otherwise the built-in rendering of the type applies. Built-in types: `default`, `input`, `output`, `group`. See [Custom nodes](../learn/04-custom-nodes.md#by-data-type-datatype).
 
 ## Accessibility
 

@@ -47,9 +47,23 @@ public class MainViewModel
 </flow:FlowView>
 ```
 
-The node template receives the `Node` as its `DataContext`, and `Node.Data` **is your ViewModel**: the bindings are live and two-way (`{Binding Data.Title}`).
+With `NodesSource`, the node template receives **your ViewModel** as its `DataContext` (more exactly `Node.Data`, which is the ViewModel unless `DataPath` maps another property): the bindings are live and two-way, with no prefix (`{Binding Title}`). Without a source, a template gets the `Node` (`{Binding Data.Title}`).
 
-Or skip `TypePath` and declare a `DataTemplate` with `DataType="{x:Type local:TaskVm}"` and no key: its `DataContext` is the ViewModel itself (`{Binding Title}`). See [Custom nodes](04-custom-nodes.md#by-data-type-datatype).
+```xml
+<DataTemplate x:Key="wpflow-node-task">
+    <Grid>
+        <Border …>
+            <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" />
+        </Border>
+        <flow:Handle Type="Target" Position="Left" />
+        <flow:Handle Type="Source" Position="Right" />
+    </Grid>
+</DataTemplate>
+```
+
+The template does not see the `Node`: map what it needs onto the ViewModel (`SelectedPath="IsSelected"`, then `{Binding IsSelected}`), or bind to the host: `{Binding IsSelected, RelativeSource={RelativeSource AncestorType=flow:NodeHost}}`.
+
+Or skip `TypePath` and declare a `DataTemplate` with `DataType="{x:Type local:TaskVm}"` and no key: one template per ViewModel class. See [Custom nodes](04-custom-nodes.md#by-data-type-datatype).
 
 ## Mappings
 

@@ -97,8 +97,15 @@ public partial class MainWindow : Window
     }
 
     // Everything goes through the sources, the commands and the ViewModels: no event, no write of the records.
+    /// <summary>
+    ///     With <c>NodesSource</c>, a node template sees the ViewModel rather than the <c>Node</c>: the table body is the
+    ///     template itself, without the wrapper of the controlled mode that unwraps <c>Node.Data</c>.
+    /// </summary>
+    internal void UseViewModelTemplates(FlowView view) => view.Resources["wpflow-node-table"] = FindResource("table-body");
+
     private void WireMvvm()
     {
+        UseViewModelTemplates(Flow);
         var schema = _mvvm = new MvvmSchema(Flow.ApplyNodeChanges);
         Flow.NodeMapping = new NodeMapping { SelectedPath = "IsSelected", TypePath = "Type", WidthPath = "Width", HeightPath = "Height" };
         Flow.EdgeMapping = new EdgeMapping

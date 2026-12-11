@@ -83,7 +83,7 @@ Guide: [Customization](../learn/14-customization.md).
 
 *Tab « MVVM » — `demo/wpf/MvvmExample.xaml`, `MvvmViewModel.cs`.*
 
-Nodes and edges are ViewModels (`NodesSource`, `EdgesSource`): dragging a node writes `X`/`Y` into the ViewModel; buttons (ViewModel commands) add, delete or reposition nodes; the selection is bound to an `ObservableCollection`; and the title is a `TextBox` bound to `Data.Title`.
+Nodes and edges are ViewModels (`NodesSource`, `EdgesSource`): dragging a node writes `X`/`Y` into the ViewModel; buttons (ViewModel commands) add, delete or reposition nodes; the selection is bound to an `ObservableCollection`; and the title is a `TextBox` bound to `Title` (with `NodesSource`, the template's `DataContext` is the ViewModel).
 
 Guide: [MVVM](../learn/13-mvvm.md).
 

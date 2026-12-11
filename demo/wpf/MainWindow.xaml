@@ -135,7 +135,7 @@
                                           ToolTip="Pick a colour">
                                 <ToggleButton.Template>
                                     <ControlTemplate TargetType="ToggleButton">
-                                        <Border CornerRadius="13" Background="{Binding Data.Brush}"
+                                        <Border CornerRadius="13" Background="{Binding Brush}"
                                                 BorderBrush="{StaticResource Text}" BorderThickness="1.5" />
                                     </ControlTemplate>
                                 </ToggleButton.Template>
@@ -145,14 +145,14 @@
                                    VerticalOffset="-2">
                                 <Border Style="{StaticResource Card}" Padding="10" Margin="8">
                                     <StackPanel Width="132">
-                                        <ItemsControl ItemsSource="{Binding Data.Presets}">
+                                        <ItemsControl ItemsSource="{Binding Presets}">
                                             <ItemsControl.ItemsPanel>
                                                 <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
                                             </ItemsControl.ItemsPanel>
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate>
                                                     <Button Width="25" Height="25" Margin="4" Cursor="Hand" Focusable="False"
-                                                            Command="{Binding DataContext.Data.SetColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                            Command="{Binding DataContext.SetColorCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                             CommandParameter="{Binding}">
                                                         <Button.Template>
                                                             <ControlTemplate TargetType="Button">
@@ -167,12 +167,12 @@
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
                                         <TextBlock Text="HUE" Style="{StaticResource CardTitle}" Margin="0,8,0,4" />
-                                        <Slider Minimum="0" Maximum="359" Value="{Binding Data.Hue, Mode=TwoWay}"
+                                        <Slider Minimum="0" Maximum="359" Value="{Binding Hue, Mode=TwoWay}"
                                                 Style="{StaticResource AccentSlider}" />
                                     </StackPanel>
                                 </Border>
                             </Popup>
-                            <TextBox Text="{Binding Data.ColorHex, UpdateSourceTrigger=PropertyChanged}"
+                            <TextBox Text="{Binding ColorHex, UpdateSourceTrigger=PropertyChanged}"
                                      Margin="12,0,0,0" Width="100" FontFamily="{StaticResource Mono}" FontSize="12"
                                      Background="Transparent" BorderThickness="0" Padding="0" CaretBrush="{StaticResource Text}"
                                      VerticalAlignment="Center" Foreground="{StaticResource Text}" />
@@ -197,9 +197,9 @@
                                 VerticalAlignment="Center">
                             <UniformGrid Columns="2">
                                 <RadioButton Content="cubes" GroupName="shape" Style="{StaticResource Segment}"
-                                             IsChecked="{Binding Data.IsCube, Mode=TwoWay}" />
+                                             IsChecked="{Binding IsCube, Mode=TwoWay}" />
                                 <RadioButton Content="pyramids" GroupName="shape" Style="{StaticResource Segment}"
-                                             IsChecked="{Binding Data.IsPyramid, Mode=TwoWay}" />
+                                             IsChecked="{Binding IsPyramid, Mode=TwoWay}" />
                             </UniformGrid>
                         </Border>
                     </DockPanel>
@@ -218,11 +218,11 @@
                                     <Ellipse Width="6" Height="6" Fill="{StaticResource Sky}" Margin="0,0,7,0" />
                                     <TextBlock Text="ZOOM" Style="{StaticResource CardTitle}" />
                                 </StackPanel>
-                                <TextBlock Text="{Binding Data.Zoom, StringFormat={}{0:P0}}" HorizontalAlignment="Right"
+                                <TextBlock Text="{Binding Zoom, StringFormat={}{0:P0}}" HorizontalAlignment="Right"
                                            FontFamily="{StaticResource Mono}" FontSize="10" Foreground="{StaticResource Muted}" />
                             </Grid>
                         </Border>
-                        <Slider Minimum="0" Maximum="1" Value="{Binding Data.Zoom, Mode=TwoWay}"
+                        <Slider Minimum="0" Maximum="1" Value="{Binding Zoom, Mode=TwoWay}"
                                 Style="{StaticResource AccentSlider}" Margin="14,0" VerticalAlignment="Center" />
                     </DockPanel>
                 </Border>
@@ -254,7 +254,7 @@
                             <TextBlock Canvas.Left="149" Text="shape" />
                             <TextBlock Canvas.Left="209" Text="zoom" />
                         </Canvas>
-                        <demo:CubeField State="{Binding Data}" ClipToBounds="True" />
+                        <demo:CubeField State="{Binding}" ClipToBounds="True" />
                     </DockPanel>
                 </Border>
                 <flow:NodeResizer NodeMinWidth="300" NodeMinHeight="160" />

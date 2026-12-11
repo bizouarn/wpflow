@@ -173,6 +173,89 @@ public class CustomizationTests
         });
     }
 
+    private static FlowView RealizeSource(Action<FlowView> configure)
+    {
+        var flow = new FlowView { Width = 800, Height = 600, Style = (Style)Application.Current.TryFindResource(typeof(FlowView)) };
+        configure(flow);
+        flow.Measure(new Size(800, 600));
+        flow.Arrange(new Rect(0, 0, 800, 600));
+        flow.UpdateLayout();
+        return flow;
+    }
+
+    [Fact]
+    public void With_nodes_source_a_keyed_template_gets_the_view_model()
+    {
+        Sta.Run(() =>
+        {
+            var vm = new NodeVm { Id = "a", Kind = "card", Title = "From source" };
+            var flow = RealizeSource(f =>
+            {
+                f.Resources["wpflow-node-card"] = TypedTemplate(typeof(NodeVm));
+                f.NodeMapping = new NodeMapping { TypePath = "Kind" };
+                f.NodesSource = new System.Collections.ObjectModel.ObservableCollection<NodeVm> { vm };
+            });
+
+            var host = HostOf(flow, "a");
+            Assert.Same(vm, host.Content);
+            var text = FlowView.FindDescendants<TextBlock>(host).Single(t => t.DataContext == vm);
+            Assert.Equal("From source", text.Text); // {Binding Title}, without Data.
+            vm.X = 40; // a move projects a new record: the same ViewModel, the same visual
+            Assert.Equal(40, flow.Nodes[0].Position.X);
+            flow.UpdateLayout();
+            Assert.Same(text, FlowView.FindDescendants<TextBlock>(HostOf(flow, "a")).Single(t => t.DataContext == vm));
+        });
+    }
+
+    [Fact]
+    public void With_a_data_path_a_keyed_template_gets_the_mapped_data()
+    {
+        Sta.Run(() =>
+        {
+            var vm = new NodeVm { Id = "a", Kind = "card", Title = "Mapped" };
+            var flow = RealizeSource(f =>
+            {
+                f.Resources["wpflow-node-card"] = Template("CARD");
+                f.NodeMapping = new NodeMapping { TypePath = "Kind", DataPath = "Title" };
+                f.NodesSource = new System.Collections.ObjectModel.ObservableCollection<NodeVm> { vm };
+            });
+
+            Assert.Equal("Mapped", HostOf(flow, "a").Content);
+        });
+    }
+
+    [Fact]
+    public void Removing_the_source_gives_the_node_back_to_the_templates()
+    {
+        Sta.Run(() =>
+        {
+            var vm = new NodeVm { Id = "a", Kind = "card", Title = "T" };
+            var flow = RealizeSource(f =>
+            {
+                f.Resources["wpflow-node-card"] = Template("CARD");
+                f.NodeMapping = new NodeMapping { TypePath = "Kind" };
+                f.NodesSource = new System.Collections.ObjectModel.ObservableCollection<NodeVm> { vm };
+            });
+            Assert.Same(vm, HostOf(flow, "a").Content);
+
+            flow.NodesSource = null;
+            flow.UpdateLayout();
+            Assert.IsType<Node>(HostOf(flow, "a").Content);
+        });
+    }
+
+    [Fact]
+    public void Without_a_source_a_keyed_template_still_gets_the_node()
+    {
+        Sta.Run(() =>
+        {
+            var flow = Realize(f => f.Resources["wpflow-node-card"] = Template("CARD"),
+                nodes: [new Node("a", new XYPosition(0, 0), "card", new CardVm { Title = "x" })]);
+
+            Assert.IsType<Node>(HostOf(flow, "a").Content);
+        });
+    }
+
     [Fact]
     public void Custom_edge_type_uses_the_path_provider_from_resources()
     {

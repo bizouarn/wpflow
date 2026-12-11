@@ -37,7 +37,7 @@ public sealed class DemoState : INotifyPropertyChanged
 }
 ```
 
-The same object is put in `Data` of **all** the nodes; each template binds its controls to the property that concerns it.
+The same object is put in `Data` of **all** the nodes; each template binds its controls to the property that concerns it. The demo binds its node ViewModels with `NodesSource` and `DataPath="State"`: the `DataContext` of each template is then this state (`{Binding Zoom}`). With `Nodes` set directly, it would be the `Node` (`{Binding Data.Zoom}`).
 
 ### 2. The input nodes
 
@@ -49,7 +49,7 @@ Each one is a `DataTemplate` (`wpflow-node-color`, `-shape`, `-zoom`) with its W
         <Border Style="{StaticResource Card}" Width="150">
             <StackPanel>
                 <TextBlock Text="zoom level" />
-                <Slider Minimum="0" Maximum="1" Value="{Binding Data.Zoom, Mode=TwoWay}" />
+                <Slider Minimum="0" Maximum="1" Value="{Binding Zoom, Mode=TwoWay}" />
             </StackPanel>
         </Border>
         <flow:Handle Type="Source" Position="Right" />
@@ -65,7 +65,7 @@ The output exposes three distinct **target** handles, identified by `HandleId`, 
 <DataTemplate x:Key="wpflow-node-output">
     <Grid>
         <Border Style="{StaticResource Card}">
-            <demo:CubeField State="{Binding Data}" />
+            <demo:CubeField State="{Binding}" />
         </Border>
         <flow:NodeResizer NodeMinWidth="180" NodeMinHeight="140" />
         <flow:Handle Type="Target" Position="Left" HandleId="color" Offset="48" />

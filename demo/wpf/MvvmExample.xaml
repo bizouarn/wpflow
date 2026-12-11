@@ -7,17 +7,17 @@
         <demo:MvvmViewModel />
     </UserControl.DataContext>
     <UserControl.Resources>
-        <!-- The DataContext of the template is the Node; Data is the ViewModel (TaskVm), so the bindings are two-way. -->
+        <!-- With NodesSource, the DataContext of the template is the ViewModel (TaskVm): the bindings are two-way. -->
         <DataTemplate x:Key="wpflow-node-task">
             <Grid>
                 <Border Background="{DynamicResource Flow.NodeBackground}" BorderBrush="{DynamicResource Flow.NodeBorder}"
                         BorderThickness="1" CornerRadius="0" Padding="10" MinWidth="170">
                     <StackPanel>
-                        <TextBox x:Name="TitleBox" Text="{Binding Data.Title, UpdateSourceTrigger=PropertyChanged}" />
-                        <CheckBox Content="Done" IsChecked="{Binding Data.Done}" Margin="0,6,0,0" />
+                        <TextBox x:Name="TitleBox" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" />
+                        <CheckBox Content="Done" IsChecked="{Binding Done}" Margin="0,6,0,0" />
                         <TextBlock FontSize="10" Margin="0,4,0,0" Foreground="Gray">
-                            <Run Text="x =" /><Run Text="{Binding Data.X, Mode=OneWay, StringFormat={}{0:0}}" />
-                            <Run Text="  y =" /><Run Text="{Binding Data.Y, Mode=OneWay, StringFormat={}{0:0}}" />
+                            <Run Text="x =" /><Run Text="{Binding X, Mode=OneWay, StringFormat={}{0:0}}" />
+                            <Run Text="  y =" /><Run Text="{Binding Y, Mode=OneWay, StringFormat={}{0:0}}" />
                         </TextBlock>
                     </StackPanel>
                 </Border>

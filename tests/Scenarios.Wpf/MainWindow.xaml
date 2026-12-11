@@ -7,7 +7,8 @@
     <Window.Resources>
         <s:RelationPath x:Key="wpflow-edge-relation" />
 
-        <DataTemplate x:Key="wpflow-node-table">
+        <!-- Body of a table; its DataContext is the table: Table (controlled mode) or TableViewModel (NodesSource). -->
+        <DataTemplate x:Key="table-body">
             <Border Width="220" Background="White" BorderBrush="#999999" BorderThickness="1">
                 <StackPanel>
                     <Border Tag="title" Height="24" Background="#e8eef7">
@@ -17,11 +18,11 @@
                             </ContextMenu>
                         </Border.ContextMenu>
                         <StackPanel Orientation="Horizontal" Margin="8,0" VerticalAlignment="Center">
-                            <TextBlock Text="{Binding Data.Name}" FontWeight="SemiBold" />
-                            <TextBlock Tag="rows" Margin="8,0,0,0" Text="{Binding Data.Rows}" Foreground="#666666" />
+                            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" />
+                            <TextBlock Tag="rows" Margin="8,0,0,0" Text="{Binding Rows}" Foreground="#666666" />
                         </StackPanel>
                     </Border>
-                    <ItemsControl Tag="columns" ItemsSource="{Binding Data.Columns}" Focusable="False">
+                    <ItemsControl Tag="columns" ItemsSource="{Binding Columns}" Focusable="False">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
                                 <Grid x:Name="Row" Height="24" Background="White" Tag="{Binding Name}"
@@ -35,7 +36,7 @@
                                 </Grid>
                                 <DataTemplate.Triggers>
                                     <!-- Collapsed table: the rows take no space any more, their handles overlap under the title. -->
-                                    <DataTrigger Binding="{Binding DataContext.Data.Collapsed, RelativeSource={RelativeSource AncestorType=flow:NodeHost}}" Value="True">
+                                    <DataTrigger Binding="{Binding DataContext.Collapsed, RelativeSource={RelativeSource AncestorType=ItemsControl}}" Value="True">
                                         <Setter TargetName="Row" Property="Height" Value="0" />
                                         <Setter TargetName="Label" Property="Visibility" Value="Collapsed" />
                                         <Setter TargetName="Kind" Property="Visibility" Value="Collapsed" />
@@ -49,7 +50,7 @@
                             <Style TargetType="StackPanel">
                                 <Setter Property="Visibility" Value="Collapsed" />
                                 <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Data.Locked}" Value="True">
+                                    <DataTrigger Binding="{Binding Locked}" Value="True">
                                         <Setter Property="Visibility" Value="Visible" />
                                     </DataTrigger>
                                 </Style.Triggers>
@@ -79,6 +80,12 @@
                     </StackPanel>
                 </StackPanel>
             </Border>
+        </DataTemplate>
+
+        <!-- Controlled mode: the template sees the Node, the table is its Data. With NodesSource, the views use table-body
+             directly (the template sees the ViewModel): see UseViewModelTemplates. -->
+        <DataTemplate x:Key="wpflow-node-table">
+            <ContentPresenter Content="{Binding Data}" ContentTemplate="{StaticResource table-body}" />
         </DataTemplate>
 
         <!-- The two nodes of the matrix of events: resizing, toolbar, handles with their event. -->

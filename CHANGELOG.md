@@ -47,6 +47,10 @@ Measured on the same graph, without virtualization, outside the browser (the .NE
 
 - The code of each example can be edited and run again in the browser: it is compiled there, Razor then C#, against the same assemblies as the site. The compiler (about 13 MB, `demo/docs-site-compiler`) is only downloaded at the first run.
 
+### Changed (breaking)
+
+- WPF: with `NodesSource`, a node template `wpflow-node-{type}` gets `Node.Data` as its `DataContext` instead of the `Node`: the ViewModel itself, or the property mapped by `DataPath`. Bindings lose their `Data.` prefix (`{Binding Title}` instead of `{Binding Data.Title}`). **To migrate**, remove `Data.` from the bindings of these templates (`{Binding Data}` becomes `{Binding}`, `DataContext.Data.X` becomes `DataContext.X`); a binding to another member of the `Node` (`Id`, `Selected`…) maps that member onto the ViewModel or binds to the host (`{Binding IsSelected, RelativeSource={RelativeSource AncestorType=flow:NodeHost}}`). A binding left unchanged fails without an exception: it shows nothing and WPF writes a binding error to the debug output. Without `NodesSource`, templates still get the `Node`. Setting or removing `NodesSource` switches the nodes already shown.
+
 ### Added
 
 - WPF: a node can be rendered by the implicit `DataTemplate` of its data, as in an `ItemsControl`: when there is no `wpflow-node-{type}` template, the view looks for a `DataTemplate` whose `DataType` is the type of `Node.Data` or one of its base classes. Its `DataContext` is `Node.Data` (with `NodesSource`, the ViewModel itself), so its bindings need no `Data.` prefix, and the node type does not have to be mapped. The keyed template still wins; strings and primitives are not looked up, so a label in `Data` keeps the default node. **Behaviour change**: an implicit template of a ViewModel type declared for another list (in `App.xaml`, for example) now also renders the nodes that carry it.
