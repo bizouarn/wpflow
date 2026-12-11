@@ -1,0 +1,201 @@
+using System.Collections.ObjectModel;
+using System.ComponentModel;
+
+namespace Wpflow.Core.Tests;
+
+/// <summary>A position mapped as one point property, and ViewModels without an id.</summary>
+public class SourceAdapterMappingTests
+{
+    /// <summary>Like <c>System.Windows.Point</c>: read-only properties and a constructor (x, y).</summary>
+    private readonly struct Pt(double x, double y)
+    {
+        public double X { get; } = x;
+        public double Y { get; } = y;
+    }
+
+    /// <summary>No constructor (x, y): writable float fields.</summary>
+    private sealed class MutablePoint
+    {
+        public float X;
+        public float Y;
+    }
+
+    private abstract class Notifying : INotifyPropertyChanged
+    {
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        protected void Set<T>(ref T field, T value, string name)
+        {
+            if (EqualityComparer<T>.Default.Equals(field, value)) return;
+            field = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        }
+    }
+
+    private sealed class PtNode(string id, Pt location) : Notifying
+    {
+        private Pt _location = location;
+        public string Id { get; } = id;
+        public Pt Location { get => _location; set => Set(ref _location, value, nameof(Location)); }
+        public double Width { get; set; } = double.NaN;
+        public double Height { get; set; } = double.NaN;
+    }
+
+    private sealed class XYNode(string id, XYPosition at) : Notifying
+    {
+        private XYPosition _at = at;
+        public string Id { get; } = id;
+        public XYPosition At { get => _at; set => Set(ref _at, value, nameof(At)); }
+    }
+
+    private sealed class MutableNode(string id) : Notifying
+    {
+        private MutablePoint _where = new() { X = 1, Y = 2 };
+        public string Id { get; } = id;
+        public MutablePoint Where { get => _where; set => Set(ref _where, value, nameof(Where)); }
+    }
+
+    /// <summary>No Id property: as in Nodify, a connection is only its two ends.</summary>
+    private sealed class Link(string source, string target)
+    {
+        public string Source { get; } = source;
+        public string Target { get; } = target;
+    }
+
+    private static (NodeSourceAdapter Adapter, Func<IReadOnlyList<Node>> Nodes) Nodes<T>(ObservableCollection<T> source, string positionPath)
+    {
+        IReadOnlyList<Node> nodes = [];
+        var adapter = new NodeSourceAdapter(source, new NodeMappingBase { PositionPath = positionPath, WidthPath = "Width", HeightPath = "Height" },
+            () => nodes, items => nodes = items, () => null);
+        return (adapter, () => nodes);
+    }
+
+    [Fact]
+    public void A_point_property_is_read_as_the_position()
+    {
+        var (_, nodes) = Nodes(new ObservableCollection<PtNode> { new("a", new Pt(10, 20)) }, "Location");
+
+        Assert.Equal(new XYPosition(10, 20), Assert.Single(nodes()).Position);
+    }
+
+    [Fact]
+    public void A_drag_writes_a_new_point_into_the_view_model()
+    {
+        var vm = new PtNode("a", new Pt(10, 20));
+        var (adapter, nodes) = Nodes(new ObservableCollection<PtNode> { vm }, "Location");
+
+        adapter.WriteBack([new NodePositionChange("a", new XYPosition(35, 45))]);
+
+        Assert.Equal(35, vm.Location.X);
+        Assert.Equal(45, vm.Location.Y);
+        Assert.Equal(new XYPosition(35, 45), Assert.Single(nodes()).Position); // the notified ViewModel is read back
+    }
+
+    [Fact]
+    public void A_resize_from_the_left_writes_the_point()
+    {
+        var vm = new PtNode("a", new Pt(10, 20));
+        var (adapter, _) = Nodes(new ObservableCollection<PtNode> { vm }, "Location");
+
+        adapter.WriteBack([new NodeResizeChange("a", 120, 60, new XYPosition(4, 20))]);
+
+        Assert.Equal(4, vm.Location.X);
+        Assert.Equal(120, vm.Width);
+    }
+
+    [Fact]
+    public void A_point_changed_by_the_view_model_moves_the_node()
+    {
+        var vm = new PtNode("a", new Pt(10, 20));
+        var (_, nodes) = Nodes(new ObservableCollection<PtNode> { vm }, "Location");
+
+        vm.Location = new Pt(70, 80);
+
+        Assert.Equal(new XYPosition(70, 80), Assert.Single(nodes()).Position);
+    }
+
+    [Fact]
+    public void An_xy_position_property_is_used_as_is()
+    {
+        var vm = new XYNode("a", new XYPosition(3, 4));
+        var (adapter, nodes) = Nodes(new ObservableCollection<XYNode> { vm }, "At");
+        Assert.Equal(new XYPosition(3, 4), Assert.Single(nodes()).Position);
+
+        adapter.WriteBack([new NodePositionChange("a", new XYPosition(5, 6))]);
+
+        Assert.Equal(new XYPosition(5, 6), vm.At);
+    }
+
+    [Fact]
+    public void A_point_type_without_constructor_is_built_from_its_writable_fields()
+    {
+        var vm = new MutableNode("a");
+        var (adapter, nodes) = Nodes(new ObservableCollection<MutableNode> { vm }, "Where");
+        Assert.Equal(new XYPosition(1, 2), Assert.Single(nodes()).Position);
+
+        adapter.WriteBack([new NodePositionChange("a", new XYPosition(7.5, 8.5))]);
+
+        Assert.Equal(7.5f, vm.Where.X);
+        Assert.Equal(8.5f, vm.Where.Y);
+    }
+
+    [Fact]
+    public void With_a_position_path_x_and_y_are_not_read()
+    {
+        var mapping = new NodeMappingBase { PositionPath = "Location" };
+
+        Assert.DoesNotContain(ModelBindings.For(mapping), b => b.Path is "X" or "Y");
+    }
+
+    private static (EdgeSourceAdapter Adapter, Func<IReadOnlyList<Edge>> Edges) Edges(ObservableCollection<Link> source,
+        Func<Edge, object?>? factory = null)
+    {
+        IReadOnlyList<Edge> edges = [];
+        var adapter = new EdgeSourceAdapter(source, new EdgeMappingBase(), () => edges, items => edges = items, () => factory);
+        return (adapter, () => edges);
+    }
+
+    [Fact]
+    public void Edge_view_models_without_an_id_get_distinct_stable_ids()
+    {
+        var source = new ObservableCollection<Link> { new("a", "b"), new("a", "b") }; // twice the same ends
+        var (_, edges) = Edges(source);
+        var ids = edges().Select(e => e.Id).ToList();
+
+        Assert.Equal(2, ids.Distinct().Count());
+        Assert.All(ids, id => Assert.False(string.IsNullOrEmpty(id)));
+
+        source.Add(new Link("b", "c")); // a rebuild keeps the ids already given
+        Assert.Equal(ids, edges().Take(2).Select(e => e.Id));
+        Assert.Equal(3, edges().Select(e => e.Id).Distinct().Count());
+    }
+
+    [Fact]
+    public void An_edge_added_by_the_view_keeps_its_id_on_a_view_model_without_one()
+    {
+        var source = new ObservableCollection<Link>();
+        var (adapter, edges) = Edges(source, e => new Link(e.Source, e.Target));
+
+        adapter.WriteBack([new EdgeAddChange(new Edge("xy-edge__a-b", "a", "b"))]);
+
+        var link = Assert.Single(source);
+        Assert.Equal("xy-edge__a-b", Assert.Single(edges()).Id);
+        Assert.Equal("xy-edge__a-b", adapter.IdOfKnown(link));
+    }
+
+    [Fact]
+    public void Undoing_a_removal_puts_the_same_view_model_back_with_its_id()
+    {
+        var link = new Link("a", "b");
+        var source = new ObservableCollection<Link> { link };
+        var (adapter, edges) = Edges(source, _ => throw new InvalidOperationException("the removed ViewModel must be reused"));
+        var edge = Assert.Single(edges());
+
+        adapter.WriteBack([new EdgeRemoveChange(edge.Id)]);
+        Assert.Empty(source);
+        adapter.WriteBack([new EdgeAddChange(edge)]);
+
+        Assert.Same(link, Assert.Single(source));
+        Assert.Equal(edge.Id, Assert.Single(edges()).Id);
+    }
+}

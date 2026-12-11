@@ -141,6 +141,43 @@ public sealed class MvvmTests : FlowViewTestContext
         Assert.Equal((0, 0), (_tasks[0].X, _tasks[0].Y));
     }
 
+    private sealed class PlacedVm(string id, float x, float y) : Vm
+    {
+        private System.Drawing.PointF _location = new(x, y);
+        public string Id => id;
+        public System.Drawing.PointF Location { get => _location; set => Set(ref _location, value); }
+    }
+
+    /// <summary>No Id: a link is only its two ends.</summary>
+    private sealed class BareLinkVm(string source, string target)
+    {
+        public string Source => source;
+        public string Target => target;
+    }
+
+    [Fact]
+    public async Task A_point_position_and_links_without_id_work_like_in_wpf()
+    {
+        var places = new ObservableCollection<PlacedVm> { new("a", 0, 0), new("b", 300, 100) };
+        var links = new ObservableCollection<BareLinkVm> { new("a", "b") };
+        var cut = Render<FlowView>(p =>
+        {
+            p.Add(f => f.NodesSource, places);
+            p.Add(f => f.EdgesSource, links);
+            p.Add(f => f.NodeMapping, new NodeMapping { PositionPath = "Location" });
+            p.Add(f => f.FitViewOnInit, false);
+        });
+        await Measure(cut);
+        Assert.Equal(new XYPosition(300, 100), cut.Instance.Nodes[1].Position);
+        Assert.False(string.IsNullOrEmpty(Assert.Single(cut.Instance.Edges).Id));
+
+        await Drag(cut, "a", 50, 30);
+
+        Assert.Equal(new System.Drawing.PointF(50, 30), places[0].Location);
+        await cut.InvokeAsync(() => cut.Instance.Undo());
+        Assert.Equal(new System.Drawing.PointF(0, 0), places[0].Location);
+    }
+
     [Fact]
     public async Task A_view_model_that_refuses_a_move_is_followed_by_the_view()
     {

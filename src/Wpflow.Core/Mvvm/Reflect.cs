@@ -49,6 +49,85 @@ internal static class Reflect
 
     public static string? Text(object target, string? name) => Get(target, name)?.ToString();
 
+    /// <summary>
+    ///     A position read from a point value: an <see cref="XYPosition" />, or any type with numeric <c>X</c> and <c>Y</c>
+    ///     (properties or fields: <c>System.Windows.Point</c>, <c>System.Drawing.PointF</c>, <c>Vector2</c>…); <c>null</c> otherwise.
+    /// </summary>
+    public static XYPosition? ToPosition(object? raw) => raw switch
+    {
+        null => null,
+        XYPosition p => p,
+        _ => PointShape.Of(raw.GetType()) is { } shape ? new XYPosition(shape.X(raw), shape.Y(raw)) : null
+    };
+
+    /// <summary>How a point type is read (<c>X</c>, <c>Y</c>) and made from two numbers. Cached per type; <c>null</c> for a type that is not a point.</summary>
+    internal sealed class PointShape
+    {
+        private static readonly ConcurrentDictionary<Type, PointShape?> Shapes = new();
+
+        private PointShape(Func<object, double> x, Func<object, double> y, Func<double, double, object>? make)
+        {
+            X = x;
+            Y = y;
+            Make = make;
+        }
+
+        public Func<object, double> X { get; }
+        public Func<object, double> Y { get; }
+
+        /// <summary>Makes a value of the type from X and Y; <c>null</c> when the type cannot be built (read only).</summary>
+        public Func<double, double, object>? Make { get; }
+
+        public static PointShape? Of(Type type) => Shapes.GetOrAdd(type, Build);
+
+        private static PointShape? Build(Type type)
+        {
+            if (Member(type, "X") is not { } x || Member(type, "Y") is not { } y) return null;
+            return new PointShape(o => ToNumber(x.Get(o)), o => ToNumber(y.Get(o)), Maker(type, x, y));
+        }
+
+        private static double ToNumber(object? value) => Convert.ToDouble(value, CultureInfo.InvariantCulture);
+
+        private static bool IsNumber(Type t) =>
+            t == typeof(double) || t == typeof(float) || t == typeof(int) || t == typeof(long) || t == typeof(decimal) || t == typeof(short);
+
+        private sealed record Accessor(Type Type, Func<object, object?> Get, Action<object, object?>? Set);
+
+        private static Accessor? Member(Type type, string name)
+        {
+            const BindingFlags flags = BindingFlags.Public | BindingFlags.Instance;
+            if (type.GetProperty(name, flags) is { CanRead: true } p && p.GetIndexParameters().Length == 0 && IsNumber(p.PropertyType))
+                return new Accessor(p.PropertyType, p.GetValue, p.CanWrite ? p.SetValue : null);
+            if (type.GetField(name, flags) is { } f && IsNumber(f.FieldType))
+                return new Accessor(f.FieldType, f.GetValue, f.IsInitOnly ? null : f.SetValue);
+            return null;
+        }
+
+        private static Func<double, double, object>? Maker(Type type, Accessor x, Accessor y)
+        {
+            // A constructor (x, y), as for Point, PointF, Vector2 or a record.
+            foreach (var ctor in type.GetConstructors())
+            {
+                var parameters = ctor.GetParameters();
+                if (parameters.Length != 2 || !IsNumber(parameters[0].ParameterType) || !IsNumber(parameters[1].ParameterType)) continue;
+                Type tx = parameters[0].ParameterType, ty = parameters[1].ParameterType;
+                return (vx, vy) => ctor.Invoke([Convert.ChangeType(vx, tx, CultureInfo.InvariantCulture),
+                    Convert.ChangeType(vy, ty, CultureInfo.InvariantCulture)]);
+            }
+
+            // Otherwise an empty value whose X and Y are written.
+            if (x.Set is not { } setX || y.Set is not { } setY) return null;
+            if (!type.IsValueType && type.GetConstructor(Type.EmptyTypes) == null) return null;
+            return (vx, vy) =>
+            {
+                var made = Activator.CreateInstance(type)!; // boxed for a struct: the writes below change that box
+                setX(made, Convert.ChangeType(vx, x.Type, CultureInfo.InvariantCulture));
+                setY(made, Convert.ChangeType(vy, y.Type, CultureInfo.InvariantCulture));
+                return made;
+            };
+        }
+    }
+
     /// <summary>Writes the value (converted to the type of the property); does not touch the property if it already has this value.</summary>
     public static void Set(object target, string? name, object? value)
     {
@@ -62,6 +141,7 @@ internal static class Reflect
                 null => null,
                 _ when type == typeof(string) => value.ToString(),
                 _ when type.IsInstanceOfType(value) => value,
+                XYPosition xy => PointShape.Of(type)?.Make?.Invoke(xy.X, xy.Y) ?? throw new InvalidCastException(),
                 _ => Convert.ChangeType(value, type, CultureInfo.InvariantCulture)
             };
         }

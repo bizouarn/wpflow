@@ -17,7 +17,7 @@ The `Content` is an **overlay** displayed above the graph; it only accepts one e
 | `Viewport` | `Viewport` | `(0, 0, 1)` | Position and zoom. Bindable in `TwoWay`. Constrained by `TranslateExtent`. |
 | `AutoApplyChanges` | `bool` | `true` | Applies the changes to `Nodes`/`Edges` itself. `false` = controlled mode. |
 | `NodesSource` / `EdgesSource` | `IEnumerable?` | `null` | Collections of ViewModels projected into `Nodes`/`Edges` (the [MVVM](../learn/13-mvvm.md) mode). Undo/Redo stay active. |
-| `NodeMapping` / `EdgeMapping` | `NodeMapping?` / `EdgeMapping?` | `Id`, `X`, `Y` / `Id`, `Source`, `Target` | Names of the ViewModel properties; all the properties of `Node` and `Edge` can be mapped. |
+| `NodeMapping` / `EdgeMapping` | `NodeMapping?` / `EdgeMapping?` | `Id`, `X`, `Y` / `Id`, `Source`, `Target` | Names of the ViewModel properties; all the properties of `Node` and `Edge` can be mapped. `PositionPath` maps the position as one point property; a missing or empty id is generated. |
 | `NodeFactory` / `EdgeFactory` | `Func<Node, object?>?` / `Func<Edge, object?>?` | `null` | Create the ViewModel of a node or an edge added by the view (drop, connection). Dependency properties: can be bound to a ViewModel property. |
 | `SelectedNodes` / `SelectedEdges` | `IList` | empty | Selected elements (ViewModels when there is a source, otherwise `Node`/`Edge`). Writing = selecting; a bound `ObservableCollection` is updated in place. |
 | `SelectedNode` | `object?` | `null` | First selected node; writing it selects it alone. |

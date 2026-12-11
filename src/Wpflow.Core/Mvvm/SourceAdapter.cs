@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Specialized;
 using System.ComponentModel;
+using System.Runtime.CompilerServices;
 
 namespace Wpflow.Core;
 
@@ -100,7 +101,28 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     /// <summary>The id of a ViewModel (or <c>null</c> if it does not belong to the source).</summary>
     public string? IdOfKnown(object model) => _idByModel.GetValueOrDefault(model);
 
-    private string IdOf(object model) => Reflect.Text(model, _idPath) ?? "";
+    // Ids given to ViewModels without one (no IdPath property, or an empty value): kept per object, so an undo that puts
+    // a removed ViewModel back finds the same id. Weak: a ViewModel gone from the source is not held.
+    private readonly ConditionalWeakTable<object, string> _autoIds = new();
+    private int _nextAutoId;
+
+    private string IdOf(object model)
+    {
+        var id = Reflect.Text(model, _idPath);
+        if (!string.IsNullOrEmpty(id)) return id!;
+        if (_autoIds.TryGetValue(model, out var auto)) return auto;
+        auto = "wpflow-auto-" + ++_nextAutoId;
+        _autoIds.Add(model, auto);
+        return auto;
+    }
+
+    /// <summary>A ViewModel without an id that the view created for <paramref name="id" /> (a connection, a loaded graph) keeps that id.</summary>
+    private void AdoptId(object model, string id)
+    {
+        if (!string.IsNullOrEmpty(Reflect.Text(model, _idPath))) return;
+        _autoIds.Remove(model);
+        _autoIds.Add(model, id);
+    }
 
     private T Project(object model, T? previous)
     {
@@ -460,6 +482,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
                 if (create(item) is { } model)
                 {
                     Align(model, item, everything: false);
+                    AdoptId(model, IdOfRecord(item));
                     list.Add(model);
                 }
         });
@@ -480,6 +503,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         Write(() =>
         {
             Align(model, item, everything: restored);
+            AdoptId(model, IdOfRecord(item));
             list.Add(model);
         });
         Rebuild();
@@ -506,7 +530,7 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
     }
 
     private protected override IEnumerable<string?> GesturePaths =>
-        [_mapping.XPath, _mapping.YPath, _mapping.WidthPath, _mapping.HeightPath, _mapping.SelectedPath, _mapping.RotationPath];
+        [_mapping.XPath, _mapping.YPath, _mapping.PositionPath, _mapping.WidthPath, _mapping.HeightPath, _mapping.SelectedPath, _mapping.RotationPath];
 
     private protected override string IdOfRecord(Node item) => item.Id;
     private protected override Node NewRecord(string id) => new(id, XYPosition.Zero);
@@ -526,17 +550,12 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
                 switch (change)
                 {
                     case NodePositionChange p when ModelOf(p.Id) is { } m:
-                        Reflect.Set(m, _mapping.XPath, p.Position.X);
-                        Reflect.Set(m, _mapping.YPath, p.Position.Y);
+                        SetPosition(m, p.Position);
                         break;
                     case NodeResizeChange r when ModelOf(r.Id) is { } m:
                         Reflect.Set(m, _mapping.WidthPath, r.Width);
                         Reflect.Set(m, _mapping.HeightPath, r.Height);
-                        if (r.Position is { } pos)
-                        {
-                            Reflect.Set(m, _mapping.XPath, pos.X);
-                            Reflect.Set(m, _mapping.YPath, pos.Y);
-                        }
+                        if (r.Position is { } pos) SetPosition(m, pos);
 
                         break;
                     case NodeSelectChange s when ModelOf(s.Id) is { } m:
@@ -555,6 +574,18 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
         });
 
         RemoveAndAdd(removed, added, _factory);
+    }
+
+    private void SetPosition(object model, XYPosition position)
+    {
+        if (_mapping.PositionPath != null)
+        {
+            Reflect.Set(model, _mapping.PositionPath, position); // converted to the type of the property (Point…)
+            return;
+        }
+
+        Reflect.Set(model, _mapping.XPath, position.X);
+        Reflect.Set(model, _mapping.YPath, position.Y);
     }
 
     /// <summary>Replaces all ViewModels with those the factory creates for these nodes.</summary>
