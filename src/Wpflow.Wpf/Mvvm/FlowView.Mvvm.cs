@@ -116,7 +116,13 @@ public partial class FlowView
     {
         _edgeSource?.Dispose();
         _edgeSource = null;
-        if (EdgesSource is not { } source) return;
+        if (EdgesSource is { } source) AttachEdgeSource(source);
+        // The adapter wrote the first edges before it was known here: the models of the edge templates change now.
+        RefreshEdges(null);
+    }
+
+    private void AttachEdgeSource(IEnumerable source)
+    {
         var adapter = _edgeSource = new EdgeSourceAdapter(source, EdgeMapping ?? Wpflow.Wpf.EdgeMapping.Default, () => Edges,
             items => SetCurrentValue(EdgesProperty, items), () => EdgeFactory, () => _nodeSource);
         adapter.Defer = RunLater;
@@ -155,6 +161,9 @@ public partial class FlowView
         _nodeSource?.ModelOf(id) ?? RawNode(id) ?? Nodes.FindById(id); // the index only exists after the template
 
     private object? EdgeElement(string id) => _edgeSource?.ModelOf(id) ?? Edges.FindById(id);
+
+    /// <summary>What an edge template shows: the ViewModel of the edge with <c>EdgesSource</c>, else <see cref="Edge.Data" />.</summary>
+    internal object? EdgeModelOf(Edge edge) => _edgeSource?.ModelOf(edge.Id) ?? edge.Data;
 
     #endregion
 

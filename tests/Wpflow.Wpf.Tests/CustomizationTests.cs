@@ -343,6 +343,93 @@ public class CustomizationTests
         });
     }
 
+    private static DataTemplate ModelTemplate(Type type)
+    {
+        var factory = new FrameworkElementFactory(typeof(TextBlock));
+        factory.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding("Model." + nameof(CardVm.Title)));
+        return new DataTemplate(type) { VisualTree = factory };
+    }
+
+    private static EdgeRenderContext ContextOf(FlowView flow, string id) =>
+        (EdgeRenderContext)FlowView.FindDescendants<EdgeTemplateVisual>(flow).Single(v => v.EdgeId == id).Content;
+
+    [Fact]
+    public void Edge_data_is_rendered_with_the_template_of_its_type()
+    {
+        Sta.Run(() =>
+        {
+            var vm = new SpecialCardVm { Title = "Cable" };
+            var flow = Realize(f => f.Resources[new DataTemplateKey(typeof(CardVm))] = ModelTemplate(typeof(CardVm)),
+                edges: [new Edge("e", "a", "b", Data: vm), new Edge("plain", "a", "b", Data: "text")]);
+
+            var context = ContextOf(flow, "e"); // a base class template applies to derived data
+            Assert.Same(vm, context.Model);
+            Assert.StartsWith("M", context.PathData);
+            var visual = FlowView.FindDescendants<EdgeTemplateVisual>(flow).Single();
+            Assert.Contains(FlowView.FindDescendants<TextBlock>(visual), t => t.Text == "Cable"); // {Binding Model.Title}
+            Assert.Single(FlowView.FindDescendants<EdgeVisual>(flow)); // a string keeps the direct rendering
+        });
+    }
+
+    [Fact]
+    public void A_keyed_edge_template_wins_over_the_data_type()
+    {
+        Sta.Run(() =>
+        {
+            var keyed = Template("KEYED");
+            var flow = Realize(f =>
+            {
+                f.Resources[new DataTemplateKey(typeof(CardVm))] = ModelTemplate(typeof(CardVm));
+                f.Resources["wpflow-edge-template-fancy"] = keyed;
+            }, edges: [new Edge("e", "a", "b", Type: "fancy", Data: new CardVm())]);
+
+            Assert.Same(keyed, FlowView.FindDescendants<EdgeTemplateVisual>(flow).Single().ContentTemplate);
+        });
+    }
+
+    [Fact]
+    public void Changing_the_edge_data_switches_between_template_and_direct_rendering()
+    {
+        Sta.Run(() =>
+        {
+            var flow = Realize(f => f.Resources[new DataTemplateKey(typeof(CardVm))] = ModelTemplate(typeof(CardVm)));
+            Assert.Single(FlowView.FindDescendants<EdgeVisual>(flow));
+
+            flow.Edges = [new Edge("e", "a", "b", Data: new CardVm { Title = "T" })];
+            Assert.Empty(FlowView.FindDescendants<EdgeVisual>(flow));
+            Assert.Single(FlowView.FindDescendants<EdgeTemplateVisual>(flow));
+
+            flow.Edges = [new Edge("e", "a", "b")];
+            Assert.Single(FlowView.FindDescendants<EdgeVisual>(flow));
+            Assert.Empty(FlowView.FindDescendants<EdgeTemplateVisual>(flow));
+        });
+    }
+
+    private sealed class CableVm : CardVm, INotifyPropertyChanged
+    {
+        public string Source { get; init; } = "";
+        public string Target { get; init; } = "";
+        public event PropertyChangedEventHandler? PropertyChanged { add { } remove { } }
+    }
+
+    [Fact]
+    public void Edges_source_view_models_choose_the_template_and_are_the_model()
+    {
+        Sta.Run(() =>
+        {
+            var vm = new CableVm { Source = "a", Target = "b", Title = "From source" };
+            var flow = Realize(f => f.Resources[new DataTemplateKey(typeof(CableVm))] = ModelTemplate(typeof(CableVm)));
+            flow.EdgesSource = new System.Collections.ObjectModel.ObservableCollection<CableVm> { vm };
+            flow.UpdateLayout();
+
+            var visual = Assert.Single(FlowView.FindDescendants<EdgeTemplateVisual>(flow));
+            var context = Assert.IsType<EdgeRenderContext>(visual.Content);
+            Assert.Same(vm, context.Model); // the ViewModel, although Edge.Data stays empty without DataPath
+            Assert.Null(context.Edge.Data);
+            Assert.Contains(FlowView.FindDescendants<TextBlock>(visual), t => t.Text == "From source");
+        });
+    }
+
     [Fact]
     public void Changing_an_edge_type_switches_the_rendering_mode()
     {

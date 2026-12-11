@@ -106,6 +106,7 @@ To draw the edge differently than with a single line (halo, several strokes, sha
 | `Geometry`, `PathData` | The computed path (by the provider of the same type, otherwise the bézier) |
 | `Start`, `End`, `StartSide`, `EndSide`, `LabelPosition` | Ends and sides of the handles |
 | `Stroke`, `StrokeThickness` | Brush (already the selection brush if selected) and thickness from the theme |
+| `Model` | The ViewModel of the edge with `EdgesSource`, else `Edge.Data` |
 
 ```xml
 <DataTemplate x:Key="wpflow-edge-template-pulse">
@@ -116,7 +117,25 @@ To draw the edge differently than with a single line (halo, several strokes, sha
 </DataTemplate>
 ```
 
+
 Clicking, selecting and reconnecting work as for the other edges, on the elements drawn by your template. A template costs a real visual tree per edge: keep it for the types that need it (types without a template remain drawn directly).
+
+### By model type (`DataType`)
+
+Instead of a key, an edge template can be chosen by the type of its model, as for the [nodes](04-custom-nodes.md#by-data-type-datatype): a `DataTemplate` with a `DataType` and no `x:Key`. The model is the ViewModel of the edge with `EdgesSource` (see [MVVM](13-mvvm.md)), else `Edge.Data`. The `DataContext` stays the `EdgeRenderContext`, since the template needs the computed path: the ViewModel is in `Model`.
+
+```xml
+<DataTemplate DataType="{x:Type local:CableVm}">
+    <Canvas>
+        <Path Data="{Binding Geometry}" Stroke="{Binding Model.Color}" StrokeThickness="3" />
+    </Canvas>
+</DataTemplate>
+```
+
+- The keyed template `wpflow-edge-template-{type}` wins when both exist.
+- A template of a base class also applies to derived types.
+- Strings and primitives are not looked up: a text in `Edge.Data` keeps the direct rendering.
+- Edges whose model has no template keep the direct rendering.
 
 ### Labels per type
 

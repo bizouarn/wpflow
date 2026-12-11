@@ -1034,6 +1034,60 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
         Assert.StartsWith("M50,44 L350,96", h.Cut.Find(".my-edge").GetAttribute("d"));
     }
 
+    private sealed record CableData(string Color);
+
+    /// <summary>An <c>EdgeTemplate</c> that switches on the model, as a Razor <c>switch</c> would.</summary>
+    private static readonly RenderFragment<EdgeRenderContext> ModelSwitch = c => b =>
+    {
+        if (c.Model is CableData cable)
+        {
+            b.OpenElement(0, "path");
+            b.AddAttribute(1, "class", "cable");
+            b.AddAttribute(2, "stroke", cable.Color);
+            b.AddAttribute(3, "d", c.Path.Path);
+            b.CloseElement();
+        }
+        else
+        {
+            b.OpenComponent<FlowDefaultEdge>(4);
+            b.AddAttribute(5, nameof(FlowDefaultEdge.Context), c);
+            b.CloseComponent();
+        }
+    };
+
+    [Fact]
+    public async Task EdgeTemplate_picks_by_model_and_FlowDefaultEdge_draws_the_rest()
+    {
+        var h = Render(edges: [AB with { Data = new CableData("red") }, AB with { Id = "e-plain", MarkerEnd = EdgeMarker.Arrow }],
+            configure: p => p.Add(f => f.EdgeTemplate, ModelSwitch));
+        await Measure(h);
+
+        Assert.Equal("red", h.Cut.Find(".cable").GetAttribute("stroke"));
+        var plain = Assert.Single(h.Cut.FindAll(Css.EdgePath)); // the default path, with its marker
+        Assert.StartsWith("url(#", plain.GetAttribute("marker-end"));
+        Assert.Equal(2, h.Cut.FindAll(Css.EdgeHit).Count); // both keep their hit wire
+    }
+
+    [Fact]
+    public async Task EdgeTemplates_of_a_type_win_over_EdgeTemplate()
+    {
+        var keyed = (RenderFragment<EdgeRenderContext>)(c => b =>
+        {
+            b.OpenElement(0, "path");
+            b.AddAttribute(1, "class", "keyed");
+            b.CloseElement();
+        });
+        var h = Render(edges: [AB with { Type = "mine", Data = new CableData("red") }], configure: p =>
+        {
+            p.Add(f => f.EdgeTemplate, ModelSwitch);
+            p.Add(f => f.EdgeTemplates, new Dictionary<string, RenderFragment<EdgeRenderContext>> { ["mine"] = keyed });
+        });
+        await Measure(h);
+
+        Assert.Single(h.Cut.FindAll(".keyed"));
+        Assert.Empty(h.Cut.FindAll(".cable"));
+    }
+
     [Fact]
     public async Task EdgeLabelTemplate_and_EdgeToolbar_show_for_the_selected_edge()
     {

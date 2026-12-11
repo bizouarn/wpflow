@@ -51,7 +51,11 @@ public sealed record FlowDropEventArgs(XYPosition Position, DragEventArgs Drag);
 public sealed record FlowError(string Code, string Message);
 
 /// <summary>Context passed to the edge and label templates: the edge, its path and its ends (flow coordinates).</summary>
-public sealed record EdgeRenderContext(Edge Edge, EdgePath Path, EdgeGeometry Geometry, bool Selected);
+public sealed record EdgeRenderContext(Edge Edge, EdgePath Path, EdgeGeometry Geometry, bool Selected)
+{
+    /// <summary>The ViewModel of the edge with <c>EdgesSource</c>, else <see cref="Wpflow.Core.Edge.Data" />.</summary>
+    public object? Model { get; init; }
+}
 
 /// <summary>State of the connection in progress (<c>useConnection</c>); <c>Path</c> is the SVG path of the wire (flow coordinates), for a <c>ConnectionLineTemplate</c>.</summary>
 public sealed record ConnectionState(bool InProgress, string? FromNodeId, string? FromHandleId, HandleType? FromType,

@@ -1,0 +1,13 @@
+@namespace Wpflow.Blazor
+
+@* The path the view draws when an edge has no template: for the cases an EdgeTemplate leaves to the default. *@
+@if (Flow != null)
+{
+    var (style, start, end) = Flow.DefaultEdgeMarkup(Context.Edge);
+    <path class="wf-edge-path" d="@Context.Path.Path" style="@style" marker-start="@start" marker-end="@end" />
+}
+
+@code {
+    [Parameter, EditorRequired] public EdgeRenderContext Context { get; set; } = null!;
+    [CascadingParameter] private FlowView? Flow { get; set; }
+}

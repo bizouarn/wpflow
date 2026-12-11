@@ -146,6 +146,12 @@ public partial class FlowView
     /// <summary>Complete drawing of an edge type: replaces the default path (the selection hit wire is still provided).</summary>
     [Parameter] public IReadOnlyDictionary<string, RenderFragment<EdgeRenderContext>>? EdgeTemplates { get; set; }
 
+    /// <summary>
+    ///     Drawing of the edges whose type is not in <see cref="EdgeTemplates" />; a <c>switch</c> on
+    ///     <see cref="EdgeRenderContext.Model" /> picks it by ViewModel type, and <see cref="FlowDefaultEdge" /> draws the rest.
+    /// </summary>
+    [Parameter] public RenderFragment<EdgeRenderContext>? EdgeTemplate { get; set; }
+
     /// <summary>Label of the edges (<c>EdgeLabelRenderer</c>); without a template, <see cref="Edge.Label" /> is shown as text.</summary>
     [Parameter] public RenderFragment<EdgeRenderContext>? EdgeLabelTemplate { get; set; }
 
