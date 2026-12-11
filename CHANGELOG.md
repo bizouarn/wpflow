@@ -41,6 +41,7 @@ Measured on the same graph, without virtualization, outside the browser (the .NE
 
 ### Fixed
 
+- JSON (`GraphSerializer`): node handles are written and read in React Flow's `handles` field (`Node.Handles`); a custom marker without options is written as a plain string (`"markerEnd": "dot"`), as React Flow expects, instead of `{ "type": "dot" }`; a marker's `orient` is written as text (`"45"`), as in React Flow, and read from text or a number; `style.strokeWidth` is also read from a CSS length (`"2px"`). The documents written before are still read.
 - Blazor: a `FlowView` removed while its script was still loading (a page left at once, an example replaced right after it opened) no longer calls the script on an element that no longer exists, which raised a `JSException` ("Invalid value used as weak map key"); it now releases the script instead.
 
 ### Documentation site
