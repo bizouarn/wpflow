@@ -320,21 +320,30 @@ public sealed class InteractionTests
     }
 
     [Fact]
-    public void Validate_gives_the_node_view_models_to_the_connection_and_its_validators()
+    public void Validate_gives_the_node_and_port_view_models_to_the_connection_and_its_validators()
     {
-        var src = new HandleRef("a", Handles()["a"][1]);
-        var target = new HandleRef("b", Handles()["b"][0]);
-        object modelA = new(), modelB = new();
+        var outX = new PortVm("x");
+        var modelA = new PortedVm("a", [], []);
+        var modelB = new PortedVm("b", [], [outX]);
+        IReadOnlyList<Node> current = [];
+        var nodes = new NodeSourceAdapter(new[] { modelA, modelB }, new NodeMappingBase(), () => current, items => current = items, () => null);
+        var src = new HandleRef("b", Handles()["b"][1]); // the handle "x" of b
+        var target = new HandleRef("a", Handles()["a"][0]);
         Connection? seen = null;
 
-        Assert.True(ConnectionSearch.Validate(src, target, [], null, c => (seen = c) != null,
-            id => id == "a" ? modelA : modelB, out var connection));
+        Assert.True(ConnectionSearch.Validate(src, target, [], null, c => (seen = c) != null, nodes, out var connection));
 
-        Assert.Same(modelA, connection.SourceModel);
-        Assert.Same(modelB, connection.TargetModel);
-        Assert.Same(modelB, seen!.TargetModel); // the validator already sees them
+        Assert.Same(modelB, connection.SourceModel);
+        Assert.Same(modelA, connection.TargetModel);
+        Assert.Same(outX, connection.SourcePort);
+        Assert.Null(connection.TargetPort); // a handle without an id lists no port
+        Assert.Same(outX, seen!.SourcePort); // the validator already sees them
         Assert.Null(ConnectionSearch.Validate(src, target, [], null, null, out var plain) ? plain.SourceModel : modelA);
     }
+
+    private sealed record PortVm(string Id);
+
+    private sealed record PortedVm(string Id, IReadOnlyList<PortVm> Inputs, IReadOnlyList<PortVm> Outputs);
 
     [Fact]
     public async Task ValidateAsync_calls_the_async_validator_only_after_the_synchronous_checks()

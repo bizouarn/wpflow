@@ -46,15 +46,25 @@ public static class ConnectionSearch
         Validate(from, target, edges, reconnectingEdgeId, viewValidator, null, out connection);
 
     /// <inheritdoc cref="Validate(HandleRef,HandleRef,IEnumerable{Edge},string?,Func{Connection,bool}?,out Connection)" />
-    /// <param name="modelOf">
-    ///     The ViewModel of a node by its id (<c>NodesSource</c>): copied into <see cref="Connection.SourceModel" /> and
-    ///     <see cref="Connection.TargetModel" /> before the validators run. <c>null</c> = none.
+    /// <param name="nodes">
+    ///     The node adapter of the view (<c>NodesSource</c>): gives <see cref="Connection.SourceModel" />, <see cref="Connection.TargetModel" />,
+    ///     <see cref="Connection.SourcePort" /> and <see cref="Connection.TargetPort" /> before the validators run. <c>null</c> = none.
     /// </param>
     public static bool Validate(HandleRef from, HandleRef target, IEnumerable<Edge> edges, string? reconnectingEdgeId,
-        Func<Connection, bool>? viewValidator, Func<string, object?>? modelOf, out Connection connection)
+        Func<Connection, bool>? viewValidator, NodeSourceAdapter? nodes, out Connection connection)
     {
         connection = Connections.Create(from.NodeId, from.Info.Id, from.Info.Type, target.NodeId, target.Info.Id);
-        if (modelOf != null) connection = connection with { SourceModel = modelOf(connection.Source), TargetModel = modelOf(connection.Target) };
+        if (nodes != null)
+        {
+            var (s, t) = (connection.Source, connection.Target);
+            connection = connection with
+            {
+                SourceModel = nodes.ModelOf(s), TargetModel = nodes.ModelOf(t),
+                SourcePort = connection.SourceHandle is { } sh ? nodes.PortAt(s, sh) : null,
+                TargetPort = connection.TargetHandle is { } th ? nodes.PortAt(t, th) : null
+            };
+        }
+
         var c = connection;
         var others = reconnectingEdgeId == null ? edges : edges.Where(e => e.Id != reconnectingEdgeId);
         if (GraphUtils.ConnectionExists(c, others)) return false;

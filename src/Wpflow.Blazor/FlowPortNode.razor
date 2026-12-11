@@ -1,0 +1,60 @@
+@namespace Wpflow.Blazor
+
+@* A ready-made node with ports: a header, then one row per port, the inputs on the left and the outputs on the right, each with
+   its handle (FlowHandle.Port = the port). An edge ViewModel that holds two ports then ends on these handles. *@
+<div class="wf-port-node">
+    @if (HeaderContent != null || Header != null)
+    {
+        <div class="wf-port-node-header">@if (HeaderContent != null) { @HeaderContent } else { @Header }</div>
+    }
+    <div class="wf-port-node-ports">
+        <div class="wf-port-node-inputs">
+            @foreach (var port in Ports(Inputs))
+            {
+                <div class="wf-port wf-port-input" @key="port">
+                    <FlowHandle Type="HandleType.Target" Position="Position.Left" Port="port" />
+                    @Label(port)
+                </div>
+            }
+        </div>
+        <div class="wf-port-node-outputs">
+            @foreach (var port in Ports(Outputs))
+            {
+                <div class="wf-port wf-port-output" @key="port">
+                    @Label(port)
+                    <FlowHandle Type="HandleType.Source" Position="Position.Right" Port="port" />
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    /// <summary>Text of the header; no header when it and <see cref="HeaderContent" /> are <c>null</c>.</summary>
+    [Parameter] public object? Header { get; set; }
+
+    /// <summary>Content of the header, instead of <see cref="Header" />.</summary>
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+
+    /// <summary>The input ports: one target handle each, on the left.</summary>
+    [Parameter] public System.Collections.IEnumerable? Inputs { get; set; }
+
+    /// <summary>The output ports: one source handle each, on the right.</summary>
+    [Parameter] public System.Collections.IEnumerable? Outputs { get; set; }
+
+    /// <summary>The label of a port; without it, the port's text.</summary>
+    [Parameter] public RenderFragment<object>? PortTemplate { get; set; }
+
+    private static IEnumerable<object> Ports(System.Collections.IEnumerable? ports) =>
+        ports == null ? [] : ports.OfType<object>();
+
+    private RenderFragment Label(object port) => PortTemplate != null
+        ? PortTemplate(port)
+        : b =>
+        {
+            b.OpenElement(0, "span");
+            b.AddAttribute(1, "class", "wf-port-label");
+            b.AddContent(2, port.ToString());
+            b.CloseElement();
+        };
+}

@@ -4,7 +4,7 @@ namespace Wpflow.Core;
 ///     A mapped property: how to read it from the ViewModel (<paramref name="Read" />), find it in the record
 ///     (<paramref name="Value" />) and copy it from one record to another (<paramref name="Copy" />).
 ///     <paramref name="Always" />: written even at its default value when the view adds an element.
-///     <paramref name="ToModel" />: what to write into a given ViewModel for a value of the record (<c>null</c> = the value itself).
+///     <paramref name="ToModel" />: what to write into a given ViewModel for a record (<c>null</c> = the value itself).
 ///     <paramref name="Expected" />: the types the property may have, checked once per ViewModel type (<c>null</c> = any).
 ///     <paramref name="Optional" />: a conventional name (<c>X</c>, <c>Y</c>) that a ViewModel may lack without a warning.
 ///     <paramref name="ReadDirect" /> / <paramref name="WriteDirect" />: the same read and write without reflection, for a
@@ -12,7 +12,7 @@ namespace Wpflow.Core;
 ///     <c>false</c> when the ViewModel does not.
 /// </summary>
 internal sealed record ModelBinding<T>(string Path, Func<T, object?> Value, Func<T, T, T> Copy, Func<T, object?, T> Read, bool Always,
-    Func<object, object?, object?>? ToModel = null, Expectation? Expected = null, bool Optional = false,
+    Func<object, T, object?>? ToModel = null, Expectation? Expected = null, bool Optional = false,
     Func<object, T, T?>? ReadDirect = null, Func<object, T, bool>? WriteDirect = null) where T : class;
 
 /// <summary>What a mapped property must hold: a description for the warning, and the test of its declared type.</summary>
@@ -150,8 +150,10 @@ internal static class ModelBindings
     {
         var list = new List<ModelBinding<Edge>>();
 
-        AddEnd(m.SourcePath, static e => e.Source, static (e, v) => e with { Source = v });
-        AddEnd(m.TargetPath, static e => e.Target, static (e, v) => e with { Target = v });
+        AddEnd(m.SourcePath, static e => e.Source, static (e, v) => e with { Source = v }, static e => e.SourceHandle,
+            static (e, v) => e with { SourceHandle = v });
+        AddEnd(m.TargetPath, static e => e.Target, static (e, v) => e with { Target = v }, static e => e.TargetHandle,
+            static (e, v) => e with { TargetHandle = v });
         Add(m.SourceHandlePath, e => e.SourceHandle, (e, raw) => raw?.ToString(), static (e, v) => e with { SourceHandle = v }, true);
         Add(m.TargetHandlePath, e => e.TargetHandle, (e, raw) => raw?.ToString(), static (e, v) => e with { TargetHandle = v }, true);
         Add(m.TypePath, e => e.Type, (e, raw) => raw?.ToString() ?? "default", static (e, v) => e with { Type = v }, true);
@@ -194,13 +196,18 @@ internal static class ModelBindings
             if (path != null) list.Add(Binding(path, get, convert, set, always, expected));
         }
 
-        void AddEnd(string? path, Func<Edge, string> get, Func<Edge, string, Edge> set)
+        // An end designates a node (its id or its ViewModel) or a port, which also gives the handle.
+        void AddEnd(string? path, Func<Edge, string> get, Func<Edge, string, Edge> set, Func<Edge, string?> getHandle,
+            Func<Edge, string?, Edge> setHandle)
         {
             if (path == null) return;
-            list.Add(Binding(path, get, (_, raw) => EdgeEndModels.IdOf(ends, raw), set, true, null) with
-            {
-                ToModel = (model, value) => EdgeEndModels.ValueFor(ends, model, path, (string)value!)
-            });
+            list.Add(new ModelBinding<Edge>(path, e => get(e), (to, from) => set(to, get(from)), (e, raw) =>
+                {
+                    var (node, port) = EdgeEndModels.Resolve(ends, raw);
+                    e = With(e, node, get, set);
+                    return port == null ? e : With(e, port, getHandle, setHandle);
+                }, true,
+                ToModel: (model, e) => EdgeEndModels.ValueFor(ends, model, path, get(e), getHandle(e))));
         }
     }
 }
@@ -210,25 +217,37 @@ internal static class ModelBindings
 ///     reading gives the id of that node, writing (a reconnection, an undo) puts the node ViewModel back when the property
 ///     is typed for it.
 /// </summary>
-internal sealed class EdgeEndModels(Func<object, string?> idOf, Func<string, object?> modelOf)
+internal sealed class EdgeEndModels(Func<NodeSourceAdapter?> nodes)
 {
-    private readonly Func<object, string?> _idOf = idOf;
-    private readonly Func<string, object?> _modelOf = modelOf;
-
-    /// <summary>The id an end designates: a text as is, a node ViewModel by its id, anything else by its text (an <c>int</c> id).</summary>
-    public static string IdOf(EdgeEndModels? ends, object? raw) => raw switch
+    /// <summary>
+    ///     The node an end designates, and the handle when it is a port: a text as is, a node ViewModel by its id, a port by
+    ///     its node and its id (see <see cref="FlowPorts" />), anything else by its text (an <c>int</c> id).
+    /// </summary>
+    public static (string Node, string? Port) Resolve(EdgeEndModels? ends, object? raw)
     {
-        null => "",
-        string s => s,
-        _ => (ends != null ? ends._idOf(raw) : null) ?? raw.ToString() ?? ""
-    };
+        if (raw == null) return ("", null);
+        if (raw is string s) return (s, null);
+        if (ends?.Nodes() is { } nodes)
+        {
+            if (nodes.IdOfKnown(raw) is { } id) return (id, null);
+            if (nodes.PortOf(raw) is { } port) return port;
+        }
 
-    /// <summary>What to write into <paramref name="path" /> of an edge ViewModel for the node <paramref name="id" />.</summary>
-    public static object? ValueFor(EdgeEndModels? ends, object model, string path, string id)
+        return (raw.ToString() ?? "", null);
+    }
+
+    private NodeSourceAdapter? Nodes() => nodes();
+
+    /// <summary>
+    ///     What to write into <paramref name="path" /> of an edge ViewModel for the node <paramref name="id" /> and the handle
+    ///     <paramref name="handle" />: the port when the property can hold it, else the node ViewModel, else the id.
+    /// </summary>
+    public static object? ValueFor(EdgeEndModels? ends, object model, string path, string id, string? handle)
     {
-        if (ends == null || Reflect.TypeOf(model, path) is not { } type) return id;
+        if (ends?.Nodes() is not { } nodes || Reflect.TypeOf(model, path) is not { } type) return id;
         if (type == typeof(string) || type.IsPrimitive || type.IsEnum) return id;
         if (type == typeof(object) && Reflect.Get(model, path) is string) return id; // an end that holds ids keeps holding ids
-        return ends._modelOf(id) is { } node && type.IsInstanceOfType(node) ? node : id;
+        if (handle != null && nodes.PortAt(id, handle) is { } port && type.IsInstanceOfType(port)) return port;
+        return nodes.ModelOf(id) is { } node && type.IsInstanceOfType(node) ? node : id;
     }
 }

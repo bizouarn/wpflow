@@ -294,4 +294,117 @@ public class SourceAdapterMappingTests
         Assert.Same(link, Assert.Single(source));
         Assert.Equal(edge.Id, Assert.Single(edges()).Id);
     }
+
+    /// <summary>As the connectors of Nodify: no id, the view generates one.</summary>
+    private sealed class PortVm(string title)
+    {
+        public string Title { get; } = title;
+    }
+
+    private sealed class OperationVm(string id) : Notifying
+    {
+        public string Id { get; } = id;
+        public double X { get; set; }
+        public double Y { get; set; }
+        public ObservableCollection<PortVm> Inputs { get; } = [new("in 1"), new("in 2")];
+        public ObservableCollection<PortVm> Outputs { get; } = [new("out")];
+    }
+
+    /// <summary>A link between two ports; <c>object</c> ends may also hold nodes or ids.</summary>
+    private sealed class PortLink : Notifying
+    {
+        private object? _source, _target;
+        public object? Source { get => _source; set => Set(ref _source, value, nameof(Source)); }
+        public object? Target { get => _target; set => Set(ref _target, value, nameof(Target)); }
+    }
+
+    private sealed class PortGraph
+    {
+        public readonly OperationVm A = new("a"), B = new("b");
+        public readonly ObservableCollection<PortLink> Links = [];
+        public IReadOnlyList<Node> Nodes = [];
+        public IReadOnlyList<Edge> Edges = [];
+        public readonly NodeSourceAdapter NodeAdapter;
+        public readonly EdgeSourceAdapter EdgeAdapter;
+
+        public PortGraph()
+        {
+            NodeAdapter = new NodeSourceAdapter(new ObservableCollection<OperationVm> { A, B }, new NodeMappingBase(), () => Nodes,
+                items => Nodes = items, () => null);
+            Links.Add(new PortLink { Source = A.Outputs[0], Target = B.Inputs[1] });
+            EdgeAdapter = new EdgeSourceAdapter(Links, new EdgeMappingBase(), () => Edges, items => Edges = items,
+                () => e => new PortLink(), () => NodeAdapter);
+        }
+    }
+
+    [Fact]
+    public void A_port_id_is_its_text_its_id_or_a_stable_generated_one()
+    {
+        var port = new PortVm("x");
+
+        Assert.Equal("in", FlowPorts.IdOf("in"));
+        Assert.Equal("3", FlowPorts.IdOf(3));
+        Assert.Equal("p", FlowPorts.IdOf(new { Id = "p" }));
+        Assert.Equal(FlowPorts.IdOf(port), FlowPorts.IdOf(port));
+        Assert.NotEqual(FlowPorts.IdOf(port), FlowPorts.IdOf(new PortVm("x")));
+    }
+
+    [Fact]
+    public void Edge_ends_may_hold_ports_which_give_the_node_and_the_handle()
+    {
+        var graph = new PortGraph();
+
+        var edge = Assert.Single(graph.Edges);
+        Assert.Equal(("a", "b"), (edge.Source, edge.Target));
+        Assert.Equal(FlowPorts.IdOf(graph.A.Outputs[0]), edge.SourceHandle);
+        Assert.Equal(FlowPorts.IdOf(graph.B.Inputs[1]), edge.TargetHandle);
+        Assert.Same(graph.B.Inputs[1], graph.NodeAdapter.PortAt("b", edge.TargetHandle!));
+    }
+
+    [Fact]
+    public void A_port_added_after_the_nodes_is_found()
+    {
+        var graph = new PortGraph();
+        var late = new PortVm("late");
+        graph.B.Inputs.Add(late);
+
+        graph.Links[0].Target = late;
+
+        Assert.Equal(FlowPorts.IdOf(late), Assert.Single(graph.Edges).TargetHandle);
+    }
+
+    [Fact]
+    public void A_reconnection_writes_the_port_into_the_link()
+    {
+        var graph = new PortGraph();
+        var edge = Assert.Single(graph.Edges);
+        var first = graph.B.Inputs[0];
+
+        graph.EdgeAdapter.WriteBack([new EdgeReplaceChange(edge.Id, edge with { TargetHandle = FlowPorts.IdOf(first) })]);
+
+        Assert.Same(first, graph.Links[0].Target);
+        Assert.Same(graph.A.Outputs[0], graph.Links[0].Source);
+    }
+
+    [Fact]
+    public void A_connection_made_by_the_view_creates_a_link_between_the_ports()
+    {
+        var graph = new PortGraph();
+
+        graph.EdgeAdapter.WriteBack([new EdgeAddChange(new Edge("e2", "b", "a", FlowPorts.IdOf(graph.B.Outputs[0]), FlowPorts.IdOf(graph.A.Inputs[0])))]);
+
+        var link = graph.Links[1];
+        Assert.Same(graph.B.Outputs[0], link.Source);
+        Assert.Same(graph.A.Inputs[0], link.Target);
+    }
+
+    [Fact]
+    public void A_connection_to_a_handle_without_port_gets_the_node()
+    {
+        var graph = new PortGraph();
+
+        graph.EdgeAdapter.WriteBack([new EdgeAddChange(new Edge("e2", "b", "a"))]);
+
+        Assert.Same(graph.B, graph.Links[1].Source);
+    }
 }

@@ -1,7 +1,7 @@
 @namespace Wpflow.Blazor
 @implements IDisposable
 
-<div class="wf-handle wf-handle-@PositionName @State" data-handleid="@HandleId"
+<div class="wf-handle wf-handle-@PositionName @State" data-handleid="@Id"
      data-type="@(Type == HandleType.Target ? "target" : "source")" data-position="@PositionName"
      data-connectable="@(IsConnectable ? "true" : "false")" data-connectable-start="@(IsConnectableStart ? "true" : "false")"
      data-connectable-end="@(IsConnectableEnd ? "true" : "false")" style="@HandleStyle"
@@ -35,8 +35,16 @@
     /// <summary>Side of the node.</summary>
     [Parameter] public Position Position { get; set; } = Position.Top;
 
-    /// <summary>Identifiant (<c>Edge.SourceHandle</c> / <c>TargetHandle</c>).</summary>
+    /// <summary>Identifier (<c>Edge.SourceHandle</c> / <c>TargetHandle</c>); by default the id of <see cref="Port" />.</summary>
     [Parameter] public string? HandleId { get; set; }
+
+    /// <summary>
+    ///     The port this handle shows (an item of the node's <c>Inputs</c> or <c>Outputs</c>, see <see cref="FlowPorts" />): without
+    ///     <see cref="HandleId" />, its id is the handle's, so an edge ViewModel that holds the port ends here.
+    /// </summary>
+    [Parameter] public object? Port { get; set; }
+
+    private string? Id => HandleId ?? (Port is { } port ? FlowPorts.IdOf(port) : null);
 
     /// <summary>Offset along the side, in pixels from the top (left/right) or the left (top/bottom); <c>null</c> = centered.</summary>
     [Parameter] public double? Offset { get; set; }
@@ -60,14 +68,14 @@
         ? Position is Position.Left or Position.Right ? $"top:{FlowView.F(o)}px;" : $"left:{FlowView.F(o)}px;"
         : null;
 
-    private HandleInfo? Info => Node == null ? null : Flow?.FindHandle(Node.Id, HandleId, Type);
+    private HandleInfo? Info => Node == null ? null : Flow?.FindHandle(Node.Id, Id, Type);
 
     protected override void OnParametersSet()
     {
         if (Flow == null || Node == null) return;
         // The registration is only dropped when the handle changed identity: renewing it at each render (every step of a drag) would make
         // the view rebuild the measured handles of the node, although nothing changed.
-        var key = (NodeId: Node.Id, HandleId, Type);
+        var key = (NodeId: Node.Id, HandleId: Id, Type);
         if (_key is { } old && old != key) Flow.UnregisterHandle(old);
         _key = key;
         Flow.RegisterHandle(key, new HandleExtras(IsValidConnection, OnConnected, IsConnectableStart, IsConnectableEnd, IsConnectable));

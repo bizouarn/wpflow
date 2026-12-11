@@ -182,8 +182,9 @@ Viewport: `SetViewport(viewport, duration)`, `SetCenter`, `FitBounds`, `FitView(
 
 | Component | Role |
 |---|---|
-| `FlowHandle` | Connection point, to place in a node template. |
+| `FlowHandle` | Connection point, to place in a node template; `Port` shows a port (its id is the handle id). |
 | `FlowDefaultNode` | Built-in nodes (`input`, `output`, `default`, `group`). |
+| `FlowPortNode` | A node with ports: `Header` (or `HeaderContent`), `Inputs`, `Outputs`, `PortTemplate`; one row per port with its `FlowHandle`, inputs on the left, outputs on the right. |
 | `FlowDefaultEdge` | The default path of an edge (style and markers), for the cases an `EdgeTemplate` leaves to it. |
 | `FlowControls` | Zoom +/−, fit, lock; `ShowZoom`, `ShowFitView`, `ShowInteractive`, `Horizontal`, `PanelPosition`, `ExtraContent`, `AnimationDuration`, `FitViewOptions`, `OnZoomIn/Out`, `OnFitView`, `OnInteractiveChange`. |
 | `FlowMiniMap` | Overview; `Width`, `Height`, `PanelPosition`, `NodeColor`, `NodeStrokeColor`, `NodeStrokeWidth`, `NodeBorderRadius`, `MaskColor`, `Pannable`, `Zoomable`, `InversePan`, `ZoomStep`, `OnNodeClick`. |

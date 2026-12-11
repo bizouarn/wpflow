@@ -110,6 +110,9 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     /// <summary>The ViewModel matching the id of a node/edge, or <c>null</c>.</summary>
     public object? ModelOf(string id) => _modelById.GetValueOrDefault(id);
 
+    /// <summary>The ViewModels of the source by id.</summary>
+    private protected IReadOnlyDictionary<string, object> ModelsById => _modelById;
+
     /// <summary>The id of a ViewModel (or <c>null</c> if it does not belong to the source).</summary>
     public string? IdOfKnown(object model) => _idByModel.GetValueOrDefault(model);
 
@@ -378,7 +381,13 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
             list.Add(before != null && projected.Equals(before) ? before : projected);
         }
 
+        Rebuilt();
         if (!SameRecords(list, current)) _push(list);
+    }
+
+    /// <summary>The ViewModels of the source were read again (before the new records are pushed).</summary>
+    private protected virtual void Rebuilt()
+    {
     }
 
     /// <summary>
@@ -485,7 +494,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         foreach (var binding in _bindings)
             if ((blank == null || binding.Always || !Equals(binding.Value(item), binding.Value(blank))) && binding.WriteDirect?.Invoke(model, item) != true)
                 Reflect.Set(model, binding.Path, binding.ToModel is { } toModel
-                    ? toModel(model, binding.Value(item)) // an edge end typed for a node ViewModel gets that ViewModel
+                    ? toModel(model, item) // an edge end typed for a node or port ViewModel gets that ViewModel
                     : binding.Value(item));
     }
 
@@ -613,6 +622,55 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
     private protected override Node WithData(Node item, object? data) => Equals(item.Data, data) ? item : item with { Data = data };
     private protected override object? DefaultData(object model, Node previous) => model;
 
+    // The ports of the node ViewModels (Inputs, Outputs), read when an end asks for one the index does not know.
+    private readonly Dictionary<object, (string Node, string Port)> _ports = new(ReferenceEqualityComparer.Instance);
+    private readonly Dictionary<(string Node, string Port), object> _portAt = new();
+
+    private protected override void Rebuilt()
+    {
+        _ports.Clear();
+        _portAt.Clear();
+    }
+
+    /// <summary>The node and the handle id a port designates (see <see cref="FlowPorts" />), or <c>null</c> if no node lists it.</summary>
+    public (string Node, string Port)? PortOf(object port)
+    {
+        if (_ports.TryGetValue(port, out var found) || (IndexPorts() && _ports.TryGetValue(port, out found))) return found;
+        return null;
+    }
+
+    /// <summary>The port of a node with this handle id, or <c>null</c>.</summary>
+    public object? PortAt(string node, string port) =>
+        _portAt.TryGetValue((node, port), out var found) || (IndexPorts() && _portAt.TryGetValue((node, port), out found)) ? found : null;
+
+    /// <summary>Reads the port collections of every node again: a port may have been added since the last reading.</summary>
+    private bool IndexPorts()
+    {
+        if (_mapping.InputsPath == null && _mapping.OutputsPath == null) return false;
+        _ports.Clear();
+        _portAt.Clear();
+        foreach (var known in ModelsById)
+        {
+            var (node, model) = (known.Key, known.Value);
+            Add(Reflect.Get(model, _mapping.InputsPath));
+            Add(Reflect.Get(model, _mapping.OutputsPath));
+
+            void Add(object? ports)
+            {
+                if (ports is not IEnumerable list || ports is string) return;
+                foreach (var port in list)
+                    if (port != null && !_ports.ContainsKey(port))
+                    {
+                        var id = FlowPorts.IdOf(port);
+                        _ports[port] = (node, id);
+                        _portAt.TryAdd((node, id), port);
+                    }
+            }
+        }
+
+        return true;
+    }
+
     /// <summary>Writes back to the ViewModels what the view has just applied.</summary>
     public void WriteBack(IReadOnlyList<NodeChange> changes)
     {
@@ -732,7 +790,7 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
         _factory = factory;
         _mapping = mapping;
         _directSelected = mapping.SelectedPath == nameof(IFlowSelectable.IsSelected);
-        var ends = nodes == null ? null : new EdgeEndModels(model => nodes()?.IdOfKnown(model), id => nodes()?.ModelOf(id));
+        var ends = nodes == null ? null : new EdgeEndModels(nodes);
         Start(mapping.IdPath, mapping.DataPath, ModelBindings.For(mapping, ends));
     }
 

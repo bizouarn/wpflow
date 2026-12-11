@@ -137,4 +137,61 @@
             </Setter.Value>
         </Setter>
     </Style>
+    <!-- PortNode: a header, then the inputs (left) and outputs (right), one row per port with its handle -->
+    <Style TargetType="{x:Type local:PortNode}">
+        <Setter Property="Background" Value="{DynamicResource Flow.NodeBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Flow.NodeBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource Flow.NodeText}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="MinWidth" Value="150" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type local:PortNode}">
+                    <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3">
+                        <StackPanel>
+                            <Border x:Name="HeaderArea" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="0,0,0,1" Padding="10,6">
+                                <ContentPresenter ContentSource="Header" TextElement.FontWeight="SemiBold" />
+                            </Border>
+                            <Grid Margin="0,4">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ItemsControl ItemsSource="{TemplateBinding Inputs}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid MinHeight="22">
+                                                <ContentPresenter Content="{Binding}" Margin="10,2,6,2" VerticalAlignment="Center"
+                                                                  ContentTemplate="{Binding PortTemplate, RelativeSource={RelativeSource AncestorType=local:PortNode}}" />
+                                                <local:Handle Type="Target" Position="Left" Port="{Binding}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <ItemsControl Grid.Column="1" ItemsSource="{TemplateBinding Outputs}" Focusable="False">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Grid MinHeight="22">
+                                                <ContentPresenter Content="{Binding}" Margin="6,2,10,2" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                                                  ContentTemplate="{Binding PortTemplate, RelativeSource={RelativeSource AncestorType=local:PortNode}}" />
+                                                <local:Handle Type="Source" Position="Right" Port="{Binding}" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Header" Value="{x:Null}">
+                            <Setter TargetName="HeaderArea" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
 </ResourceDictionary>

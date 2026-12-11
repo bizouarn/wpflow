@@ -105,6 +105,12 @@ public sealed record Connection(string Source, string Target, string? SourceHand
 
     /// <summary>With <c>NodesSource</c>: the ViewModel of the target node; otherwise <c>null</c>.</summary>
     public object? TargetModel { get; init; }
+
+    /// <summary>With <c>NodesSource</c>: the port of the source handle, when its node lists one (see <see cref="FlowPorts" />); otherwise <c>null</c>.</summary>
+    public object? SourcePort { get; init; }
+
+    /// <summary>With <c>NodesSource</c>: the port of the target handle; otherwise <c>null</c>.</summary>
+    public object? TargetPort { get; init; }
 }
 
 /// <summary>Stroke of an edge (equivalent of <c>edge.style</c>); colors are CSS/WPF strings (<c>#rrggbb</c>, color name).</summary>

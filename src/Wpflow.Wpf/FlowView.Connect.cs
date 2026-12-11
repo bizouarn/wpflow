@@ -123,7 +123,7 @@ public partial class FlowView
 
     /// <summary>Is the connection allowed (duplicate, validators of the view and of the handles)?</summary>
     private bool Validate(HandleRef from, HandleRef target, out Connection connection) =>
-        ConnectionSearch.Validate(from, target, Edges, _reconnecting?.Id, IsValidConnection, _nodeSource is { } s ? s.ModelOf : null,
+        ConnectionSearch.Validate(from, target, Edges, _reconnecting?.Id, IsValidConnection, _nodeSource,
             out connection);
 
     // ---------- Asynchronous validation (IsValidConnectionAsync) ----------
@@ -241,7 +241,7 @@ public partial class FlowView
 
     private Handle? FindHandleElement(HandleRef reference) =>
         _hosts.TryGetValue(reference.NodeId, out var host)
-            ? FindDescendants<Handle>(host).FirstOrDefault(h => h.HandleId == reference.Info.Id && h.Type == reference.Info.Type
+            ? FindDescendants<Handle>(host).FirstOrDefault(h => h.Id == reference.Info.Id && h.Type == reference.Info.Type
                                                                  && h.Position == reference.Info.Position)
             : null;
 
