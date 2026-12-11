@@ -44,7 +44,7 @@ public static class Changes
         var list = changes as IReadOnlyList<NodeChange> ?? changes.ToList();
         if (list.Count == 0) return nodes;
 
-        var items = new IdList<Node>(nodes, NodeId, list.Count >= IndexThreshold);
+        var items = new IdList<Node>(nodes, list.Count >= IndexThreshold);
         if (list.Count >= IndexThreshold && UpdatedIds(list) is { } targets) items.IndexOnly(targets);
         foreach (var change in list)
         {
@@ -90,7 +90,7 @@ public static class Changes
         var list = changes as IReadOnlyList<EdgeChange> ?? changes.ToList();
         if (list.Count == 0) return edges;
 
-        var items = new IdList<Edge>(edges, EdgeId, list.Count >= IndexThreshold);
+        var items = new IdList<Edge>(edges, list.Count >= IndexThreshold);
         if (list.Count >= IndexThreshold && UpdatedIds(list) is { } targets) items.IndexOnly(targets);
         foreach (var change in list)
         {
@@ -113,9 +113,6 @@ public static class Changes
 
         return items.Items;
     }
-
-    private static readonly Func<Node, string> NodeId = n => n.Id;
-    private static readonly Func<Edge, string> EdgeId = e => e.Id;
 
     /// <summary>
     ///     The ids that a batch updates, when it only updates nodes in place (no addition, no removal, no replacement under
@@ -163,7 +160,7 @@ public static class Changes
     }
 
     /// <summary>Mutable copy of a list, with lookup by id (linear, or indexed for large batches).</summary>
-    private sealed class IdList<T>(IReadOnlyList<T> source, Func<T, string> idOf, bool indexed) where T : class
+    private sealed class IdList<T>(IReadOnlyList<T> source, bool indexed) where T : class, IFlowElement
     {
         private Dictionary<string, int>? _index;
 
@@ -175,7 +172,7 @@ public static class Changes
             if (!indexed)
             {
                 for (var i = 0; i < Items.Count; i++)
-                    if (idOf(Items[i]) == id)
+                    if (Items[i].Id == id)
                         return i;
                 return -1;
             }
@@ -184,7 +181,7 @@ public static class Changes
             {
                 // The first element wins on a duplicate, as with FindIndex.
                 _index = new Dictionary<string, int>(Items.Count);
-                for (var i = 0; i < Items.Count; i++) _index.TryAdd(idOf(Items[i]), i);
+                for (var i = 0; i < Items.Count; i++) _index.TryAdd(Items[i].Id, i);
             }
 
             return _index.TryGetValue(id, out var found) ? found : -1;
@@ -201,7 +198,7 @@ public static class Changes
             var missing = ids.Count;
             for (var i = 0; i < Items.Count && missing > 0; i++)
             {
-                var id = idOf(Items[i]);
+                var id = Items[i].Id;
                 if (!ids.TryGetValue(id, out var at) || at >= 0) continue; // the first element wins on a duplicate
                 ids[id] = i;
                 missing--;
@@ -213,7 +210,7 @@ public static class Changes
         public void Add(T item)
         {
             Items.Add(item);
-            _index?.TryAdd(idOf(item), Items.Count - 1);
+            _index?.TryAdd(item.Id, Items.Count - 1);
         }
 
         public void Remove(string id)
@@ -221,7 +218,7 @@ public static class Changes
             // In place and not RemoveAll(lambda): the lambda would capture id, an allocation per removal.
             var kept = 0;
             for (var i = 0; i < Items.Count; i++)
-                if (idOf(Items[i]) != id)
+                if (Items[i].Id != id)
                     Items[kept++] = Items[i];
             if (kept == Items.Count) return;
             Items.RemoveRange(kept, Items.Count - kept);
@@ -237,7 +234,7 @@ public static class Changes
             var i = Find(id);
             if (i < 0) return;
             var updated = update(Items[i], arg);
-            if (_index != null && idOf(updated) != id) _index = null; // a replacement may change the id
+            if (_index != null && updated.Id != id) _index = null; // a replacement may change the id
             Items[i] = updated;
         }
     }

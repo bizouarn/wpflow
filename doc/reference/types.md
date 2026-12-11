@@ -67,6 +67,24 @@ public sealed record Edge(
 public enum EdgeMarker { None, Arrow, ArrowClosed }
 ```
 
+## IFlowElement
+
+What `Node` and `Edge` have in common, as React Flow's `Node | Edge`: `Id`, `Type`, `Data`, `Selected`, `Selectable`, `Deletable`, `Hidden`, `ZIndex`, `AriaLabel`. Both records implement it, so code that handles either one (a selection, a deletion, an inspector) can be written once:
+
+```csharp
+static IEnumerable<string> SelectedIds<T>(IEnumerable<T> items) where T : IFlowElement =>
+    items.Where(x => x.Selected).Select(x => x.Id);
+```
+
+## IFlowElement
+
+What `Node` and `Edge` have in common, as React Flow's `Node | Edge`: `Id`, `Type`, `Data`, `Selected`, `Selectable`, `Deletable`, `Hidden`, `ZIndex`, `AriaLabel`. Both records implement it, so code that handles either one (a selection, a deletion, an inspector) can be written once:
+
+```csharp
+static IEnumerable<string> SelectedIds<T>(IEnumerable<T> items) where T : IFlowElement =>
+    items.Where(x => x.Selected).Select(x => x.Id);
+```
+
 ## Connection
 
 ```csharp
