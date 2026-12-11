@@ -113,7 +113,7 @@ The view reads the id of each node from `NodesSource` (the nodes then need no `I
 
 In Blazor, this whole chapter also applies, with the differences described in [Wpflow.Blazor](../blazor.md#mvvm).
 
-- `DataPath` gives the value of `Edge.Data`, the one read by a [path provider](05-edges.md) or an edge template. Unlike `NodeMapping.DataPath`, `null` **does not** put the ViewModel in `Data`.
+- `DataPath` gives the value of `Edge.Data`, the one read by a [path provider](05-edges.md) or an edge template. Unlike `NodeMapping.DataPath`, `null` **does not** put the ViewModel in `Data`. An edge template still gets the ViewModel, in `EdgeRenderContext.Model`, and an implicit `DataTemplate` of the ViewModel type draws its edges (see [Customization](14-customization.md#by-model-type-datatype)).
 - `MarkerStartPath` and `MarkerEndPath` designate properties of type `EdgeMarker`.
 
 When the path or the markers depend on a computed property, raise `PropertyChanged` for **that** property (not only for the one it derives from):

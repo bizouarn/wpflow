@@ -179,6 +179,32 @@ public sealed class MvvmTests : FlowViewTestContext
     }
 
     [Fact]
+    public async Task An_edge_template_gets_the_link_view_model_as_its_model()
+    {
+        var places = new ObservableCollection<PlacedVm> { new("a", 0, 0), new("b", 300, 100) };
+        var link = new BareLinkVm("a", "b");
+        var seen = new List<object?>();
+        var cut = Render<FlowView>(p =>
+        {
+            p.Add(f => f.NodesSource, places);
+            p.Add(f => f.EdgesSource, new ObservableCollection<BareLinkVm> { link });
+            p.Add(f => f.NodeMapping, new NodeMapping { PositionPath = "Location" });
+            p.Add(f => f.EdgeTemplate, c => b =>
+            {
+                seen.Add(c.Model);
+                b.OpenElement(0, "path");
+                b.AddAttribute(1, "class", c.Model is BareLinkVm ? "link-vm" : "other");
+                b.CloseElement();
+            });
+        });
+        await Measure(cut);
+
+        Assert.Single(cut.FindAll(".link-vm")); // the ViewModel, although Edge.Data stays empty without DataPath
+        Assert.Same(link, seen[^1]);
+        Assert.Null(Assert.Single(cut.Instance.Edges).Data);
+    }
+
+    [Fact]
     public async Task A_mapped_property_the_view_model_lacks_raises_OnError()
     {
         var errors = new List<FlowError>();

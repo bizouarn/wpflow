@@ -85,7 +85,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         // What changes the content of the nodes and edges layer (apart from the viewport): it is then redone.
         // The settings alone, without the lists: those change at every step of a drag, and the edges off the view need to know that
         // they have not (see FlowView.EdgeCulling).
-        var settings = HashCode.Combine(HashCode.Combine(NodeTemplate, NodeTemplates, EdgeTemplates, EdgeTypes, EdgeLabelTemplate, MarkerTemplates),
+        var settings = HashCode.Combine(HashCode.Combine(NodeTemplate, NodeTemplates, EdgeTemplates, EdgeTemplate, EdgeTypes, EdgeLabelTemplate, MarkerTemplates),
             HashCode.Combine(IsLocked, ZIndexMode, ElevateNodesOnSelect, ElevateEdgesOnSelect, NodeOrigin, DefaultMarkerColor, NodesFocusable, EdgesFocusable),
             HashCode.Combine(DisableKeyboardA11y, NodeAriaLabelProvider, EdgeAriaLabelProvider, EdgesReconnectable, ReconnectRadius, ConnectionLineTemplate, ConnectionLineType),
             HashCode.Combine(OnlyRenderVisibleElements, OnNodeContextMenu.HasDelegate, OnSelectionContextMenu.HasDelegate, OnNodeMouseEnter.HasDelegate,
@@ -797,12 +797,13 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     ///     read them) and the types. The other settings of the view are in <see cref="EdgeSettings" />.
     /// </summary>
     private readonly record struct EdgeKey(Edge Edge, EdgeEnds Ends, Node SourceNode, Node TargetNode, IReadOnlyList<HandleInfo>? SourceHandles,
-        IReadOnlyList<HandleInfo>? TargetHandles, object? Types, object? Templates, string? MarkerColor)
+        IReadOnlyList<HandleInfo>? TargetHandles, object? Types, object? Templates, object? Template, object? Model, string? MarkerColor)
     {
         public bool Equals(EdgeKey other) => ReferenceEquals(Edge, other.Edge) && Ends == other.Ends
                                              && ReferenceEquals(SourceNode, other.SourceNode) && ReferenceEquals(TargetNode, other.TargetNode)
                                              && ReferenceEquals(SourceHandles, other.SourceHandles) && ReferenceEquals(TargetHandles, other.TargetHandles)
                                              && ReferenceEquals(Types, other.Types) && ReferenceEquals(Templates, other.Templates)
+                                             && ReferenceEquals(Template, other.Template) && ReferenceEquals(Model, other.Model)
                                              && MarkerColor == other.MarkerColor;
 
         public override int GetHashCode() => Edge.GetHashCode();
@@ -898,12 +899,14 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     {
         // The same edge between the same two nodes with the same handles has the same ends: nothing to resolve (on a large graph
         // this is most of the edges that are drawn, at each step).
+        var model = EdgeModelOf(e);
         if (_edgeCache.TryGetValue(e.Id, out var same) && ReferenceEquals(same.Key.Edge, e)
             && _absNodes.TryGetValue(e.Source, out var sourceNode) && ReferenceEquals(same.Key.SourceNode, sourceNode)
             && _absNodes.TryGetValue(e.Target, out var targetNode) && ReferenceEquals(same.Key.TargetNode, targetNode)
             && ReferenceEquals(same.Key.SourceHandles, _handles.GetValueOrDefault(e.Source))
             && ReferenceEquals(same.Key.TargetHandles, _handles.GetValueOrDefault(e.Target))
             && ReferenceEquals(same.Key.Types, EdgeTypes) && ReferenceEquals(same.Key.Templates, EdgeTemplates)
+            && ReferenceEquals(same.Key.Template, EdgeTemplate) && ReferenceEquals(same.Key.Model, model)
             && same.Key.MarkerColor == DefaultMarkerColor)
         {
             _edgeContexts[e.Id] = same.View.Context;
@@ -922,7 +925,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
         // An edge whose key has not changed keeps its path and is not redrawn (moving a node only redoes the
         // edges of that node).
         var key = new EdgeKey(e, ends, _absNodes[e.Source], _absNodes[e.Target], _handles.GetValueOrDefault(e.Source),
-            _handles.GetValueOrDefault(e.Target), EdgeTypes, EdgeTemplates, DefaultMarkerColor);
+            _handles.GetValueOrDefault(e.Target), EdgeTypes, EdgeTemplates, EdgeTemplate, model, DefaultMarkerColor);
         if (_edgeCache.TryGetValue(e.Id, out var cached) && cached.Key.Equals(key))
         {
             _edgeContexts[e.Id] = cached.View.Context;
@@ -931,11 +934,11 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
         var geometry = new EdgeGeometry(ends.Source, ends.SourcePosition, ends.Target, ends.TargetPosition, e);
         var provider = EdgeTypes != null && EdgeTypes.TryGetValue(e.Type, out var custom) ? custom : EdgePathProviders.ForType(e.Type);
-        var ctx = new EdgeRenderContext(e, provider.GetPath(geometry), geometry, e.Selected);
+        var ctx = new EdgeRenderContext(e, provider.GetPath(geometry), geometry, e.Selected) { Model = model };
         _edgeContexts[e.Id] = ctx;
         var view = new EdgeView(e, ctx, MarkerRef(e.MarkerStart, e.MarkerStartKey, e.MarkerStartOptions, e),
             MarkerRef(e.MarkerEnd, e.MarkerEndKey, e.MarkerEndOptions, e),
-            EdgeTemplates != null && EdgeTemplates.TryGetValue(e.Type, out var tpl) ? tpl : null,
+            EdgeTemplates != null && EdgeTemplates.TryGetValue(e.Type, out var tpl) ? tpl : EdgeTemplate,
             EdgeStyle(e),
             // Only an edge that shows a label (see the markup) needs the style of its label.
             !string.IsNullOrEmpty(e.Label) || EdgeLabelTemplate != null ? EdgeLabelStyle(e, ctx.Path) : "", ++_edgeStamp);

@@ -213,19 +213,24 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
 }
 
 /// <summary>
-///     Context of an edge rendered by a template (<c>wpflow-edge-template-{type}</c>): it is the <c>DataContext</c> of the template.
+///     Context of an edge rendered by a template (<c>wpflow-edge-template-{type}</c>, or the implicit <c>DataTemplate</c> of the
+///     type of <see cref="Model" />): it is the <c>DataContext</c> of the template.
 ///     The path is already computed (by the type's provider); the template only has to draw it.
 /// </summary>
 public sealed record EdgeRenderContext(Edge Edge, Geometry Geometry, string PathData, Point Start, Point End,
     Position StartSide, Position EndSide, Point LabelPosition, bool IsSelected, bool IsAnimated, Brush Stroke,
-    double StrokeThickness);
+    double StrokeThickness)
+{
+    /// <summary>The ViewModel of the edge with <c>EdgesSource</c>, else <see cref="Wpflow.Core.Edge.Data" />.</summary>
+    public object? Model { get; init; }
+}
 
 /// <summary>Edge drawn by a <c>DataTemplate</c>: more flexible than <see cref="EdgeVisual" />, but a real visual tree per edge.</summary>
 internal sealed class EdgeTemplateVisual : ContentControl, IEdgePart
 {
     private string? _pathData;
     private Geometry? _geometry;
-    private (Edge, string, XYPosition, Position, XYPosition, Position, EdgeStyle)? _last;
+    private (Edge, object?, string, XYPosition, Position, XYPosition, Position, EdgeStyle)? _last;
 
     public EdgeTemplateVisual(string edgeId)
     {
@@ -238,9 +243,9 @@ internal sealed class EdgeTemplateVisual : ContentControl, IEdgePart
     public string? LastAria { get; set; }
 
     public void Update(Edge edge, EdgePath path, XYPosition start, Position startSide, XYPosition end, Position endSide,
-        EdgeStyle style, DataTemplate template)
+        EdgeStyle style, DataTemplate template, object? model)
     {
-        var key = (edge, path.Path, start, startSide, end, endSide, style);
+        var key = (edge, model, path.Path, start, startSide, end, endSide, style);
         if (_last == key && ReferenceEquals(ContentTemplate, template)) return;
         _last = key;
 
@@ -254,7 +259,7 @@ internal sealed class EdgeTemplateVisual : ContentControl, IEdgePart
         if (!ReferenceEquals(ContentTemplate, template)) ContentTemplate = template;
         Content = new EdgeRenderContext(edge, _geometry!, path.Path, new Point(start.X, start.Y), new Point(end.X, end.Y),
             startSide, endSide, new Point(path.LabelX, path.LabelY), edge.Selected, edge.Animated,
-            edge.Selected ? style.SelectedStroke : style.Stroke, style.Thickness);
+            edge.Selected ? style.SelectedStroke : style.Stroke, style.Thickness) { Model = model };
     }
 }
 
@@ -327,6 +332,7 @@ public sealed class EdgeLayer : Canvas
     {
         private readonly Dictionary<string, TypeInfo> _types = new();
         private readonly Dictionary<string, MarkerShape?> _markers = new();
+        private readonly Dictionary<Type, DataTemplate?> _byModel = new();
         private FlowView _flow = null!;
 
         /// <summary>Forgets what was resolved: the resources may have changed since the last refresh.</summary>
@@ -335,6 +341,7 @@ public sealed class EdgeLayer : Canvas
             _flow = flow;
             _types.Clear();
             _markers.Clear();
+            _byModel.Clear();
             return this;
         }
 
@@ -346,6 +353,20 @@ public sealed class EdgeLayer : Canvas
                 _flow.TryFindResource("wpflow-edge-template-" + type) as DataTemplate,
                 _flow.TryFindResource("wpflow-edge-label-" + type) as DataTemplate ?? _flow.EdgeLabelTemplate);
             return _types[type] = info;
+        }
+
+        /// <summary>
+        ///     Implicit template (<c>DataType</c>, no key) of the type of the edge's model or of one of its base classes, as
+        ///     for the nodes. Not for strings and primitives.
+        /// </summary>
+        public DataTemplate? ByModel(object? model)
+        {
+            var type = model?.GetType();
+            if (type == null || type == typeof(string) || type.IsPrimitive) return null;
+            if (_byModel.TryGetValue(type, out var found)) return found;
+            for (var t = type; t != null && t != typeof(object) && found == null; t = t.BaseType)
+                found = _flow.TryFindResource(new DataTemplateKey(t)) as DataTemplate;
+            return _byModel[type] = found;
         }
 
         public MarkerShape? Marker(string? key)
@@ -550,9 +571,12 @@ public sealed class EdgeLayer : Canvas
 
         var info = resolver.Type(edge.Type);
         var path = info.Provider.GetPath(new EdgeGeometry(s, sp, t, tp, edge));
+        // The keyed template of the type wins; else the implicit template of the edge's model, if its type has one.
+        var model = flow.EdgeModelOf(edge);
+        var template = info.Template ?? resolver.ByModel(model);
 
         // The type changed its rendering mode (direct path <-> template): we start again with a new element.
-        if (exists && visual is EdgeTemplateVisual != (info.Template != null))
+        if (exists && visual is EdgeTemplateVisual != (template != null))
         {
             RemoveVisual(edge.Id);
             exists = false;
@@ -560,13 +584,13 @@ public sealed class EdgeLayer : Canvas
 
         if (!exists)
         {
-            visual = info.Template != null ? new EdgeTemplateVisual(edge.Id) : new EdgeVisual(edge.Id);
+            visual = template != null ? new EdgeTemplateVisual(edge.Id) : new EdgeVisual(edge.Id);
             _visuals[edge.Id] = visual;
             Children.Add(visual);
         }
 
         if (visual is EdgeTemplateVisual templated)
-            templated.Update(edge, path, s, sp, t, tp, style, info.Template!);
+            templated.Update(edge, path, s, sp, t, tp, style, template!, model);
         else
             ((EdgeVisual)visual!).Update(edge, path, s, sp, t, tp, style, resolver.Marker(edge.MarkerStartKey),
                 resolver.Marker(edge.MarkerEndKey));

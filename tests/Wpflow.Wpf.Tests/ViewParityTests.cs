@@ -64,7 +64,7 @@ public class ViewParityTests
         ["Dark"] = "ColorMode", ["DefaultEdgeType"] = "DefaultEdgeOptions", ["DeleteKeyEnabled"] = "DeleteKeys (liste vide)",
         ["ChildContent"] = "Content", ["Class"] = "Style",
         ["NodeTemplate"] = "ressources wpflow-node-*", ["NodeTemplates"] = "ressources wpflow-node-*",
-        ["EdgeTemplates"] = "ressources wpflow-edge-template-*", ["EdgeTypes"] = "ressources wpflow-edge-*",
+        ["EdgeTemplates"] = "ressources wpflow-edge-template-*", ["EdgeTemplate"] = "implicit DataTemplate of the edge model type", ["EdgeTypes"] = "ressources wpflow-edge-*",
         ["MarkerTemplates"] = "wpflow-marker-* resources", ["ShowBackground"] = "FlowBackground element",
         ["SelectedNodeItems"] = "SelectedNodes", ["SelectedEdgeItems"] = "SelectedEdges"
     };

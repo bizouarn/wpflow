@@ -88,7 +88,24 @@ To pick the rendering by the type of `Node.Data` (the WPF `DataType` templates),
 </FlowView>
 ```
 
+
 `NodeTemplates` still wins for the types it lists.
+
+Edges work the same way with `EdgeTemplate`, which draws the edges whose type is not in `EdgeTemplates`. `context.Model` is the ViewModel of the edge with `EdgesSource`, else `Edge.Data`, and `FlowDefaultEdge` draws the default path, with its style and markers. The hit wire, the selection and the reconnection anchors are added by the view, as for `EdgeTemplates`:
+
+```razor
+<EdgeTemplate Context="ctx">
+    @switch (ctx.Model)
+    {
+        case CableVm cable:
+            <path d="@ctx.Path.Path" stroke="@cable.Color" stroke-width="3" fill="none" />
+            break;
+        default:
+            <FlowDefaultEdge Context="ctx" />
+            break;
+    }
+</EdgeTemplate>
+```
 
 HTML controls (`input`, `button`, `select`…) and any element with the `nodrag` class do not drag the node; `nopan` prevents the view from panning, `nowheel` leaves the mouse wheel to the element. `Node.DragHandle` restricts dragging to a CSS selector (`.grip`).
 
@@ -125,7 +142,7 @@ Keyboard: Delete / Backspace deletes, Ctrl+A selects everything, Ctrl+C / X / V 
 
 ### Rendering
 
-`ShowBackground`, `BackgroundVariant` (`Dots`, `Lines`, `Cross`), `BackgroundGap`, `BackgroundSize`, `BackgroundLineWidth`, `BackgroundColor`, `BackgroundOffset`, `AdditionalBackgrounds` (list of `BackgroundLayer`), `Dark` (or the `--wf-*` CSS variables), `DefaultMarkerColor`, `NodeTemplate(s)`, `EdgeTypes` (one `IEdgePathProvider` per type; it receives the edge being drawn in `EdgeGeometry.Edge`, for example so that a single ERD link type varies according to `Edge.Data`), `EdgeTemplates` (full drawing of an edge type), `EdgeLabelTemplate`, `MarkerTemplates` (custom SVG marker, `Edge.MarkerEndKey`).
+`ShowBackground`, `BackgroundVariant` (`Dots`, `Lines`, `Cross`), `BackgroundGap`, `BackgroundSize`, `BackgroundLineWidth`, `BackgroundColor`, `BackgroundOffset`, `AdditionalBackgrounds` (list of `BackgroundLayer`), `Dark` (or the `--wf-*` CSS variables), `DefaultMarkerColor`, `NodeTemplate(s)`, `EdgeTypes` (one `IEdgePathProvider` per type; it receives the edge being drawn in `EdgeGeometry.Edge`, for example so that a single ERD link type varies according to `Edge.Data`), `EdgeTemplates` (full drawing of an edge type), `EdgeTemplate` (drawing of the other edges, see below), `EdgeLabelTemplate`, `MarkerTemplates` (custom SVG marker, `Edge.MarkerEndKey`).
 
 ### Accessibility
 
@@ -167,6 +184,7 @@ Viewport: `SetViewport(viewport, duration)`, `SetCenter`, `FitBounds`, `FitView(
 |---|---|
 | `FlowHandle` | Connection point, to place in a node template. |
 | `FlowDefaultNode` | Built-in nodes (`input`, `output`, `default`, `group`). |
+| `FlowDefaultEdge` | The default path of an edge (style and markers), for the cases an `EdgeTemplate` leaves to it. |
 | `FlowControls` | Zoom +/−, fit, lock; `ShowZoom`, `ShowFitView`, `ShowInteractive`, `Horizontal`, `PanelPosition`, `ExtraContent`, `AnimationDuration`, `FitViewOptions`, `OnZoomIn/Out`, `OnFitView`, `OnInteractiveChange`. |
 | `FlowMiniMap` | Overview; `Width`, `Height`, `PanelPosition`, `NodeColor`, `NodeStrokeColor`, `NodeStrokeWidth`, `NodeBorderRadius`, `MaskColor`, `Pannable`, `Zoomable`, `InversePan`, `ZoomStep`, `OnNodeClick`. |
 | `FlowPanel` | Anchors its content to one of the 8 positions (`PanelPosition`). |
@@ -237,6 +255,7 @@ Both views have the same events and the same settings, which a test checks (`Vie
 | Commands (`ICommand`) | `EventCallback` |
 | Resources `wpflow-node-*`, `wpflow-edge-*`, `wpflow-marker-*` | `NodeTemplates`, `EdgeTypes`, `EdgeTemplates`, `MarkerTemplates` |
 | Node `DataTemplate` by `DataType` of `Node.Data` | `NodeTemplate` with a `switch` on `Node.Data` |
+| Edge `DataTemplate` by `DataType` of its model | `EdgeTemplate` with a `switch` on `context.Model` |
 | `ColorMode`, `EdgeStroke`, `EdgeStrokeThickness`, `SelectionOutline*`, `ConnectionLineStyle` | `Dark` and CSS variables |
 | `DefaultEdgeOptions` | also `DefaultEdgeType` |
 | Empty `DeleteKeys` | also `DeleteKeyEnabled` |
@@ -256,7 +275,7 @@ Both views have the same events and the same settings, which a test checks (`Vie
 - **Blazor Server or WebAssembly**: the library works with both (it depends on `Microsoft.AspNetCore.Components.Web`). On Server, every pointer movement during a gesture is a network round trip; WebAssembly runs everything in the browser. The demo exists for both (`demo-blazor`, `demo-blazor-wasm`).
 - **WebAssembly performance (AOT)**: by default .NET runs interpreted in the browser, which is felt on large graphs and on phones. [Ahead-of-time compilation](https://learn.microsoft.com/aspnet/core/blazor/webassembly-build-tools-and-aot) is a setting of your application, not of this library: install the build tools (`dotnet workload install wasm-tools`, or `wasm-tools-net8` for a .NET 8 target built with a newer SDK, from an administrator shell), set `<RunAOTCompilation>true</RunAOTCompilation>` in the WebAssembly project and publish in `Release`. It only applies when publishing, which takes noticeably longer, and the download is larger. As an order of magnitude, with 1,000 nodes and 999 edges all rendered (.NET 8, Chromium on a desktop PC), a drag step moving one node went from 4.9 ms interpreted to 1.5 ms with AOT, and a step moving every node from 200 ms to 61 ms, while the Brotli-compressed `_framework` folder grew from 2.7 MB to 4.9 MB. Measure on your target devices.
 - **Virtualisation**: with `OnlyRenderVisibleElements`, nodes outside the view are not rendered. Those that were displayed and left it are an exception: up to `RetentionLimit` of them (500 by default) keep their element, hidden (`display:none`, classes `wf-node wf-held`), so that coming back costs no creation and no measurement; their template stays alive meanwhile, and a script or a style that counts `.wf-node` should skip `.wf-held`. With `RetentionLimit="0"`, they are removed at once. When many elements come into the view at once (zooming out), they are created by batches of 50 nodes and 100 edges, from the center of the view outwards, each one after the browser has painted a frame, handled the input and measured the previous batch. With `FitViewOnInit` (true by default), everything is first rendered and measured, for the duration of the initial fit. Without it, a node never approached is never measured, as in WPF: `FitView()` and the minimap ignore it, and `OnNodesInitialized` waits for it. With or without virtualisation, a panning step does not redo the nodes or the edges (layer memoised, even with `@bind-Viewport`) as long as the visible elements stay the same; during a view movement, an edge or label template that reads the parent's state is therefore not redrawn (same rule as for node templates below). If almost everything is visible at once, virtualisation brings nothing. A node is only rendered if it has changed and the path of an edge is cached: a graph of 1,500 nodes stays smooth.
-- **Memoised edge templates**: an edge template (`EdgeTemplates`) or label template (`EdgeLabelTemplate`) is only called again if its edge, its ends, one of its two nodes or a setting of the view changes, or if it is re-declared (a new delegate redraws). What it reads otherwise (parent state, another node) must arrive through `Edge.Data`.
+- **Memoised edge templates**: an edge template (`EdgeTemplates`, `EdgeTemplate`) or label template (`EdgeLabelTemplate`) is only called again if its edge, its ends, one of its two nodes or a setting of the view changes, or if it is re-declared (a new delegate redraws). What it reads otherwise (parent state, another node) must arrive through `Edge.Data`.
 - **Memoised node templates**: a template (`NodeTemplate`) only renders when its node changes, like a memoised React component; a template that reads the parent's state must receive that state through the `Node` (`Node.Data`) or be re-declared (a new delegate redraws). A state specific to the display of a node (a field being renamed, a checked box) goes into a **child component** rendered by the template, which redraws itself; the handles it moves are measured again.
 - **Fields inside a node**: keys typed in a field are not handled by the graph (Delete, arrows, Ctrl+A, Ctrl+Z stay with the field), and your `@onkeydown` receives them. Add `class="nodrag"` to the field.
 - **Containers**: the view can be under a parent with `transform: scale()`, in a page or a scrolled container, or in a hidden tab that is then shown; a rotated or skewed parent (`rotate`, `skew`) is not taken into account.

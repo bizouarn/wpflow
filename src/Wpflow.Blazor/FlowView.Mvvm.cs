@@ -140,6 +140,14 @@ public partial class FlowView
 
     public object? EdgeModel(string id) => _edgeSource != null ? _edgeSource.ModelOf(id) : Edges.FindById(id);
 
+    /// <summary>What an edge template shows (<see cref="EdgeRenderContext.Model" />): the ViewModel of the edge, else <see cref="Edge.Data" />.</summary>
+    private object? EdgeModelOf(Edge edge) => _edgeSource?.ModelOf(edge.Id) ?? edge.Data;
+
+    /// <summary>The markup of an edge drawn by default (<see cref="FlowDefaultEdge" />): its style and its markers.</summary>
+    internal (string Style, string? MarkerStart, string? MarkerEnd) DefaultEdgeMarkup(Edge e) =>
+        (EdgeStyle(e), MarkerRef(e.MarkerStart, e.MarkerStartKey, e.MarkerStartOptions, e),
+            MarkerRef(e.MarkerEnd, e.MarkerEndKey, e.MarkerEndOptions, e));
+
     private string? NodeIdOf(object model) => model is Node n ? n.Id : _nodeSource?.IdOfKnown(model);
 
     private string? EdgeIdOf(object model) => model is Edge e ? e.Id : _edgeSource?.IdOfKnown(model);
