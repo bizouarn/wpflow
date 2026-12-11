@@ -42,9 +42,19 @@ public static class ConnectionSearch
     ///     <paramref name="reconnectingEdgeId" />, the moved edge is not a duplicate of itself.
     /// </summary>
     public static bool Validate(HandleRef from, HandleRef target, IEnumerable<Edge> edges, string? reconnectingEdgeId,
-        Func<Connection, bool>? viewValidator, out Connection connection)
+        Func<Connection, bool>? viewValidator, out Connection connection) =>
+        Validate(from, target, edges, reconnectingEdgeId, viewValidator, null, out connection);
+
+    /// <inheritdoc cref="Validate(HandleRef,HandleRef,IEnumerable{Edge},string?,Func{Connection,bool}?,out Connection)" />
+    /// <param name="modelOf">
+    ///     The ViewModel of a node by its id (<c>NodesSource</c>): copied into <see cref="Connection.SourceModel" /> and
+    ///     <see cref="Connection.TargetModel" /> before the validators run. <c>null</c> = none.
+    /// </param>
+    public static bool Validate(HandleRef from, HandleRef target, IEnumerable<Edge> edges, string? reconnectingEdgeId,
+        Func<Connection, bool>? viewValidator, Func<string, object?>? modelOf, out Connection connection)
     {
         connection = Connections.Create(from.NodeId, from.Info.Id, from.Info.Type, target.NodeId, target.Info.Id);
+        if (modelOf != null) connection = connection with { SourceModel = modelOf(connection.Source), TargetModel = modelOf(connection.Target) };
         var c = connection;
         var others = reconnectingEdgeId == null ? edges : edges.Where(e => e.Id != reconnectingEdgeId);
         if (GraphUtils.ConnectionExists(c, others)) return false;

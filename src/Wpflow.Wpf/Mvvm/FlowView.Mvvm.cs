@@ -98,13 +98,17 @@ public partial class FlowView
             foreach (var host in _retainedHosts.Elements) host.RefreshContent();
         }
 
-        if (NodesSource is not { } source) return;
-        var adapter = _nodeSource = new NodeSourceAdapter(source, NodeMapping ?? Wpflow.Wpf.NodeMapping.Default, () => Nodes,
-            items => SetCurrentValue(NodesProperty, items), () => NodeFactory);
-        adapter.Defer = RunLater;
-        // A change made by the application must not be undone by the cancellation of a gesture.
-        adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
-        ClearHistory();
+        if (NodesSource is { } source)
+        {
+            var adapter = _nodeSource = new NodeSourceAdapter(source, NodeMapping ?? Wpflow.Wpf.NodeMapping.Default, () => Nodes,
+                items => SetCurrentValue(NodesProperty, items), () => NodeFactory);
+            adapter.Defer = RunLater;
+            // A change made by the application must not be undone by the cancellation of a gesture.
+            adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
+            ClearHistory();
+        }
+
+        _edgeSource?.Refresh(); // edge ends that hold node ViewModels resolve against the new nodes
     }
 
     private void ResetEdgeSource()
@@ -113,7 +117,7 @@ public partial class FlowView
         _edgeSource = null;
         if (EdgesSource is not { } source) return;
         var adapter = _edgeSource = new EdgeSourceAdapter(source, EdgeMapping ?? Wpflow.Wpf.EdgeMapping.Default, () => Edges,
-            items => SetCurrentValue(EdgesProperty, items), () => EdgeFactory);
+            items => SetCurrentValue(EdgesProperty, items), () => EdgeFactory, () => _nodeSource);
         adapter.Defer = RunLater;
         adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
         ClearHistory();

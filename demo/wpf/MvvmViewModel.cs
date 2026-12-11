@@ -63,11 +63,23 @@ public sealed class TaskVm : Observable
     }
 }
 
-public sealed class LinkVm
+/// <summary>A link holds its two tasks, not their ids, and needs no id of its own (the view generates one).</summary>
+public sealed class LinkVm(TaskVm source, TaskVm target) : Observable
 {
-    public string Id { get; init; } = "";
-    public string Source { get; init; } = "";
-    public string Target { get; init; } = "";
+    private TaskVm _source = source, _target = target;
+
+    /// <summary>Written by the view when the link is reconnected.</summary>
+    public TaskVm Source
+    {
+        get => _source;
+        set => Set(ref _source, value);
+    }
+
+    public TaskVm Target
+    {
+        get => _target;
+        set => Set(ref _target, value);
+    }
 }
 
 /// <summary>
@@ -91,8 +103,8 @@ public sealed class MvvmViewModel : Observable
         ];
         Links =
         [
-            new LinkVm { Id = "l1", Source = "1", Target = "2" },
-            new LinkVm { Id = "l2", Source = "1", Target = "3" }
+            new LinkVm(Tasks[0], Tasks[1]),
+            new LinkVm(Tasks[0], Tasks[2])
         ];
         Selection.CollectionChanged += (_, _) => UpdateSummary();
         Tasks.CollectionChanged += (_, _) => UpdateSummary();
@@ -117,7 +129,8 @@ public sealed class MvvmViewModel : Observable
         NodeClickCommand = new ParamCommand(p => Hint = $"clicked \"{((TaskVm)p!).Title}\"");
         PaneClickCommand = new ParamCommand(p => Hint = $"background click at {(XYPosition)p!}");
         NodeDragStopCommand = new ParamCommand(p => Hint = $"{((IReadOnlyList<object>)p!).Count} node(s) moved");
-        LinkFactory = edge => new LinkVm { Id = edge.Id, Source = edge.Source, Target = edge.Target };
+        // Links the view creates (a paste): the ends are written by the view as the TaskVm of each node.
+        LinkFactory = edge => new LinkVm(TaskOf(edge.Source), TaskOf(edge.Target));
     }
 
     public ObservableCollection<TaskVm> Tasks { get; }
@@ -170,22 +183,27 @@ public sealed class MvvmViewModel : Observable
         Tasks.Add(new TaskVm { Id = n.ToString(), Title = $"Task {n}", X = x, Y = y });
     }
 
+    private TaskVm TaskOf(string id) => Tasks.First(t => t.Id == id);
+
     // Business rule: we do not connect to the first task, nor twice the same link. The control refuses the
-    // connection when CanExecute is false: that is the validator on the ViewModel side.
+    // connection when CanExecute is false: that is the validator on the ViewModel side. The connection carries the
+    // TaskVm of both ends (SourceModel, TargetModel): no lookup by id.
     private bool CanConnect(object? p) =>
-        p is Connection c && c.Target != "1" && !Links.Any(l => l.Source == c.Source && l.Target == c.Target);
+        p is Connection { SourceModel: TaskVm source, TargetModel: TaskVm target }
+        && target.Id != "1" && !Links.Any(l => l.Source == source && l.Target == target);
 
     private void AddLink(Connection c)
     {
-        Links.Add(new LinkVm { Id = $"l{Links.Count + 1}-{c.Source}-{c.Target}", Source = c.Source, Target = c.Target });
-        Hint = $"link {c.Source} → {c.Target} created";
+        var (source, target) = ((TaskVm)c.SourceModel!, (TaskVm)c.TargetModel!);
+        Links.Add(new LinkVm(source, target));
+        Hint = $"link {source.Id} → {target.Id} created";
     }
 
     private void DeleteTasks(IReadOnlyList<object> tasks)
     {
         foreach (var task in tasks.Cast<TaskVm>())
         {
-            foreach (var link in Links.Where(l => l.Source == task.Id || l.Target == task.Id).ToList()) Links.Remove(link);
+            foreach (var link in Links.Where(l => l.Source == task || l.Target == task).ToList()) Links.Remove(link);
             Tasks.Remove(task);
         }
 

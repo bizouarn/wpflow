@@ -183,6 +183,102 @@ public class SourceAdapterMappingTests
         Assert.Equal("xy-edge__a-b", adapter.IdOfKnown(link));
     }
 
+    private sealed class TaskVm(string id) : Notifying
+    {
+        public string Id { get; } = id;
+        public double X { get; set; }
+        public double Y { get; set; }
+    }
+
+    /// <summary>As in Nodify: the ends are the node objects, not their ids.</summary>
+    private sealed class ObjectLink : Notifying
+    {
+        private TaskVm? _source, _target;
+        public TaskVm? Source { get => _source; set => Set(ref _source, value, nameof(Source)); }
+        public TaskVm? Target { get => _target; set => Set(ref _target, value, nameof(Target)); }
+    }
+
+    private sealed class ObjectGraph
+    {
+        public readonly TaskVm A = new("a"), B = new("b"), C = new("c");
+        public readonly ObservableCollection<TaskVm> Tasks;
+        public readonly ObservableCollection<ObjectLink> Links = [];
+        public IReadOnlyList<Node> Nodes = [];
+        public IReadOnlyList<Edge> Edges = [];
+        public NodeSourceAdapter? NodeAdapter;
+        public readonly EdgeSourceAdapter EdgeAdapter;
+
+        public ObjectGraph(bool nodesFirst = true)
+        {
+            Tasks = [A, B, C];
+            Links.Add(new ObjectLink { Source = A, Target = B });
+            if (nodesFirst) StartNodes();
+            EdgeAdapter = new EdgeSourceAdapter(Links, new EdgeMappingBase(), () => Edges, items => Edges = items,
+                () => e => new ObjectLink(), () => NodeAdapter);
+        }
+
+        public void StartNodes() =>
+            NodeAdapter = new NodeSourceAdapter(Tasks, new NodeMappingBase(), () => Nodes, items => Nodes = items, () => null);
+    }
+
+    [Fact]
+    public void Edge_ends_may_hold_node_view_models()
+    {
+        var graph = new ObjectGraph();
+
+        var edge = Assert.Single(graph.Edges);
+        Assert.Equal(("a", "b"), (edge.Source, edge.Target));
+        Assert.False(string.IsNullOrEmpty(edge.Id)); // no Id on the link either
+    }
+
+    [Fact]
+    public void Edge_ends_resolve_once_the_node_source_arrives()
+    {
+        var graph = new ObjectGraph(nodesFirst: false);
+        Assert.NotEqual("a", Assert.Single(graph.Edges).Source);
+
+        graph.StartNodes();
+        graph.EdgeAdapter.Refresh(); // what the views do when NodesSource changes
+
+        Assert.Equal(("a", "b"), (Assert.Single(graph.Edges).Source, Assert.Single(graph.Edges).Target));
+    }
+
+    [Fact]
+    public void A_reconnection_writes_the_node_view_model_into_the_link()
+    {
+        var graph = new ObjectGraph();
+        var edge = Assert.Single(graph.Edges);
+
+        graph.EdgeAdapter.WriteBack([new EdgeReplaceChange(edge.Id, edge with { Target = "c" })]);
+
+        Assert.Same(graph.C, graph.Links[0].Target);
+        Assert.Same(graph.A, graph.Links[0].Source);
+        Assert.Equal("c", Assert.Single(graph.Edges).Target);
+    }
+
+    [Fact]
+    public void A_connection_made_by_the_view_creates_a_link_between_the_node_view_models()
+    {
+        var graph = new ObjectGraph();
+
+        graph.EdgeAdapter.WriteBack([new EdgeAddChange(new Edge("xy-edge__b-c", "b", "c"))]);
+
+        var link = graph.Links[1];
+        Assert.Same(graph.B, link.Source);
+        Assert.Same(graph.C, link.Target);
+        Assert.Equal("xy-edge__b-c", graph.Edges[1].Id);
+    }
+
+    [Fact]
+    public void A_link_whose_end_is_reassigned_by_the_view_model_follows()
+    {
+        var graph = new ObjectGraph();
+
+        graph.Links[0].Target = graph.C;
+
+        Assert.Equal("c", Assert.Single(graph.Edges).Target);
+    }
+
     [Fact]
     public void Undoing_a_removal_puts_the_same_view_model_back_with_its_id()
     {

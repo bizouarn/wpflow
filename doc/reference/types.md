@@ -70,8 +70,14 @@ public enum EdgeMarker { None, Arrow, ArrowClosed }
 ## Connection
 
 ```csharp
-public sealed record Connection(string Source, string Target, string? SourceHandle, string? TargetHandle);
+public sealed record Connection(string Source, string Target, string? SourceHandle, string? TargetHandle)
+{
+    public object? SourceModel { get; init; }   // with NodesSource: the ViewModel of the source node
+    public object? TargetModel { get; init; }   // with NodesSource: the ViewModel of the target node
+}
 ```
+
+`SourceModel` and `TargetModel` are filled before the validators run (`IsValidConnection`, `IsValidConnectionAsync`, the handles' own), then passed to the connect event and command. Without `NodesSource` they are `null`.
 
 ## HandleInfo, HandleType, Position
 
