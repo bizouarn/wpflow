@@ -51,7 +51,7 @@ public sealed record Node(
     double? InitialHeight = null,
     IReadOnlyList<HandleInfo>? Handles = null,
     bool Dragging = false,
-    bool Resizing = false)
+    bool Resizing = false) : IFlowElement
 {
     /// <summary>Rectangle of the node in flow coordinates; <c>null</c> until the node has been measured.</summary>
     public Rect? Rect => Width is { } w && Height is { } h ? new Rect(Position.X, Position.Y, w, h) : null;
@@ -87,7 +87,7 @@ public sealed record Edge(
     EdgeLabelOptions? LabelStyle = null,
     EdgePathOptions? PathOptions = null,
     EdgeMarkerOptions? MarkerEndOptions = null,
-    EdgeMarkerOptions? MarkerStartOptions = null);
+    EdgeMarkerOptions? MarkerStartOptions = null) : IFlowElement;
 
 /// <summary>End marker of an edge (equivalent of <c>MarkerType</c>).</summary>
 public enum EdgeMarker

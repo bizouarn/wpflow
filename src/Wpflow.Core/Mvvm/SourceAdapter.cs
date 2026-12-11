@@ -75,9 +75,10 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     /// <summary>The properties that gestures modify: undo restores them, even if the source has adjusted them since.</summary>
     private protected abstract IEnumerable<string?> GesturePaths { get; }
 
-    private protected abstract string IdOfRecord(T item);
+    // T is Node or Edge (the constructor is not public); the type keeps its published constraint.
+    private static string IdOfRecord(T item) => ((IFlowElement)item).Id;
     private protected abstract T NewRecord(string id);
-    private protected abstract object? DataOf(T item);
+    private static object? DataOf(T item) => ((IFlowElement)item).Data;
     private protected abstract T WithData(T item, object? data);
 
     /// <summary>The data of a record when no property is designated by <c>DataPath</c>.</summary>
@@ -303,12 +304,10 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     }
 
     /// <summary>The items by id; on a duplicate, the first one wins, as in the projection of the source.</summary>
-    private protected static Dictionary<string, T> ById(IReadOnlyList<T> items, Func<T, string> id)
+    private protected static Dictionary<string, T> ById(IReadOnlyList<T> items)
     {
         var byId = new Dictionary<string, T>(items.Count);
-        foreach (var item in items)
-            if (!byId.ContainsKey(id(item)))
-                byId.Add(id(item), item);
+        foreach (var item in items) byId.TryAdd(IdOfRecord(item), item);
         return byId;
     }
 
@@ -615,9 +614,7 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
         return _directId && model is IFlowNodeModel;
     }
 
-    private protected override string IdOfRecord(Node item) => item.Id;
     private protected override Node NewRecord(string id) => new(id, XYPosition.Zero);
-    private protected override object? DataOf(Node item) => item.Data;
     // The same record when the data did not change: the projection of a moved node makes no record for it.
     private protected override Node WithData(Node item, object? data) => Equals(item.Data, data) ? item : item with { Data = data };
     private protected override object? DefaultData(object model, Node previous) => model;
@@ -739,7 +736,7 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
 
     /// <summary>The changes that turn <paramref name="from" /> into <paramref name="to" /> (restoring an Undo/Redo state).</summary>
     public static List<NodeChange> Diff(IReadOnlyList<Node> from, IReadOnlyList<Node> to) =>
-        Changesets.Walk<Node, NodeChange>(from, to, ById(from, n => n.Id), n => n.Id, id => new NodeRemoveChange(id),
+        Changesets.Walk<Node, NodeChange>(from, to, ById(from), id => new NodeRemoveChange(id),
             n => new NodeAddChange(n), Changed);
 
     // A modification is detailed as far as possible: a ViewModel only receives the properties concerned.
@@ -798,9 +795,7 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
         [_mapping.SourcePath, _mapping.TargetPath, _mapping.SourceHandlePath, _mapping.TargetHandlePath, _mapping.SelectedPath];
 
     private protected override string MappingName => "EdgeMapping";
-    private protected override string IdOfRecord(Edge item) => item.Id;
     private protected override Edge NewRecord(string id) => new(id, "", "");
-    private protected override object? DataOf(Edge item) => item.Data;
     private protected override Edge WithData(Edge item, object? data) => Equals(item.Data, data) ? item : item with { Data = data };
     private protected override object? DefaultData(object model, Edge previous) => previous.Data;
 
@@ -844,7 +839,7 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
 
     /// <inheritdoc cref="NodeSourceAdapter.Diff" />
     public static List<EdgeChange> Diff(IReadOnlyList<Edge> from, IReadOnlyList<Edge> to) =>
-        Changesets.Walk<Edge, EdgeChange>(from, to, ById(from, e => e.Id), e => e.Id, id => new EdgeRemoveChange(id),
+        Changesets.Walk<Edge, EdgeChange>(from, to, ById(from), id => new EdgeRemoveChange(id),
             e => new EdgeAddChange(e), (o, e, changes) => changes.Add(o with { Selected = e.Selected } != e
                 ? new EdgeReplaceChange(e.Id, e)
                 : new EdgeSelectChange(e.Id, e.Selected)));
