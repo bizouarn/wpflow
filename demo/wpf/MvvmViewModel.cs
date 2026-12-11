@@ -16,8 +16,11 @@ public abstract class Observable : INotifyPropertyChanged
     {
         if (EqualityComparer<T>.Default.Equals(field, value)) return;
         field = value;
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+        OnPropertyChanged(name);
     }
+
+    protected void OnPropertyChanged([CallerMemberName] string? name = null) =>
+        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
 }
 
 /// <summary>ViewModel of a node: the graph reads and writes these properties, without code-behind.</summary>
@@ -29,9 +32,6 @@ public sealed class TaskVm : Observable, IFlowNodeModel, IFlowSelectable
     private bool _done, _selected;
 
     public string Id { get; init; } = "";
-
-    /// <summary>Node type: chooses the template <c>wpflow-node-task</c>.</summary>
-    public string Kind => "task";
 
     public string Title
     {

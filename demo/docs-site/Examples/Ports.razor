@@ -1,0 +1,140 @@
+@using System.Collections.ObjectModel
+@using System.ComponentModel
+@using System.Runtime.CompilerServices
+
+<div class="ex-flow">
+    <FlowView NodesSource="_nodes" EdgesSource="_links" EdgeFactory="@(_ => new LinkVm())" ConnectionMode="ConnectionMode.Strict">
+        <NodeTemplate Context="node">
+            @switch (node.Data)
+            {
+                case NumberVm number:
+                    <FlowPortNode Outputs="number.Outputs" PortTemplate="_valueLabel">
+                        <HeaderContent>
+                            <input class="nodrag" type="number" aria-label="@number.Title" style="width: 70px"
+                                   value="@number.Value.ToString(CultureInfo.InvariantCulture)"
+                                   @oninput="e => SetNumber(number, e.Value)" />
+                        </HeaderContent>
+                    </FlowPortNode>
+                    break;
+                case OperationVm operation:
+                    <FlowPortNode Header="operation.Title" Inputs="operation.Inputs" Outputs="operation.Outputs" PortTemplate="_valueLabel" />
+                    break;
+            }
+        </NodeTemplate>
+        <ChildContent>
+            <FlowControls />
+        </ChildContent>
+    </FlowView>
+</div>
+
+@code {
+    // A port is a ViewModel: its Id becomes the handle id, unique within its node.
+    public sealed class PortVm(string id)
+    {
+        public string Id { get; } = id;
+        public double? Value { get; set; }
+    }
+
+    // A node lists its ports in Inputs and Outputs: the view finds the node of a port by itself.
+    public abstract class NodeVm : INotifyPropertyChanged, IFlowNodeModel
+    {
+        public string? Id => null;
+        public string Title { get; init; } = "";
+        public double X { get; set; }
+        public double Y { get; set; }
+        public List<PortVm> Inputs { get; } = [];
+        public List<PortVm> Outputs { get; } = [];
+
+        public event PropertyChangedEventHandler? PropertyChanged;
+
+        // The node template is redrawn when its ViewModel says something changed.
+        public void Changed([CallerMemberName] string? name = null) => PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(name));
+    }
+
+    public sealed class NumberVm : NodeVm
+    {
+        public NumberVm(double value)
+        {
+            Outputs.Add(new PortVm("value") { Value = value });
+        }
+
+        public double Value => Outputs[0].Value ?? 0;
+    }
+
+    public sealed class OperationVm : NodeVm
+    {
+        private readonly Func<double, double, double>? _apply;
+
+        public OperationVm(string title, Func<double, double, double>? apply)
+        {
+            Title = title;
+            _apply = apply;
+            Inputs.Add(new PortVm("a"));
+            if (apply != null) Inputs.Add(new PortVm("b"));
+            if (apply != null) Outputs.Add(new PortVm("result"));
+        }
+
+        public void Compute()
+        {
+            if (_apply == null) return;
+            Outputs[0].Value = Inputs[0].Value is { } a && Inputs[1].Value is { } b ? _apply(a, b) : null;
+        }
+    }
+
+    // A link holds two ports, as a Nodify connection holds two connectors.
+    public sealed class LinkVm
+    {
+        public PortVm? Source { get; set; }
+        public PortVm? Target { get; set; }
+    }
+
+    private readonly ObservableCollection<NodeVm> _nodes = [];
+    private readonly ObservableCollection<LinkVm> _links = [];
+
+    private readonly RenderFragment<object> _valueLabel = port => @<span class="wf-port-label">
+        @(((PortVm)port).Id) @(((PortVm)port).Value is { } v ? "= " + v.ToString(CultureInfo.InvariantCulture) : "")
+    </span>;
+
+    protected override void OnInitialized()
+    {
+        var a = new NumberVm(3) { Title = "a", X = 0, Y = 0 };
+        var b = new NumberVm(4) { Title = "b", X = 0, Y = 140 };
+        var sum = new OperationVm("Add", (x, y) => x + y) { X = 220, Y = 0 };
+        var product = new OperationVm("Multiply", (x, y) => x * y) { X = 220, Y = 140 };
+        var total = new OperationVm("Result", null) { X = 440, Y = 70 };
+        foreach (var node in new NodeVm[] { a, b, sum, product, total }) _nodes.Add(node);
+
+        Link(a, sum.Inputs[0]);
+        Link(b, sum.Inputs[1]);
+        Link(a, product.Inputs[0]);
+        Link(b, product.Inputs[1]);
+        _links.Add(new LinkVm { Source = sum.Outputs[0], Target = total.Inputs[0] });
+
+        _links.CollectionChanged += (_, _) => Recompute(); // a link drawn, reconnected or deleted with the mouse
+        Recompute();
+        return;
+
+        void Link(NumberVm from, PortVm to) => _links.Add(new LinkVm { Source = from.Outputs[0], Target = to });
+    }
+
+    private void SetNumber(NumberVm number, object? text)
+    {
+        if (!double.TryParse(text?.ToString(), CultureInfo.InvariantCulture, out var value)) return;
+        number.Outputs[0].Value = value;
+        Recompute();
+    }
+
+    // Values flow along the links: each input takes the value of the output linked to it.
+    private void Recompute()
+    {
+        for (var pass = 0; pass < _nodes.Count; pass++)
+            foreach (var operation in _nodes.OfType<OperationVm>())
+            {
+                foreach (var input in operation.Inputs)
+                    input.Value = _links.FirstOrDefault(l => l.Target == input)?.Source?.Value;
+                operation.Compute();
+            }
+
+        foreach (var node in _nodes) node.Changed("Values");
+    }
+}

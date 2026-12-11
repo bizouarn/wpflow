@@ -20,8 +20,7 @@ It is enough to expose properties readable by name. By default: `Id`, `X`, `Y`.
 ```csharp
 public partial class TaskVm : ObservableObject     // INotifyPropertyChanged, for example from CommunityToolkit.Mvvm
 {
-    public string Id { get; init; } = "";
-    public string Kind => "task";                  // selects the wpflow-node-task template
+    public string Id { get; init; } = "";          // optional: without it, the view generates one
     [ObservableProperty] private double _x, _y;
     [ObservableProperty] private string _title = "";
     [ObservableProperty] private bool _isSelected;
@@ -39,7 +38,7 @@ public class MainViewModel
 <flow:FlowView NodesSource="{Binding Tasks}" EdgesSource="{Binding Links}"
                SelectedNodes="{Binding Selection, Mode=OneWay}">
     <flow:FlowView.NodeMapping>
-        <flow:NodeMapping TypePath="Kind" SelectedPath="IsSelected" />
+        <flow:NodeMapping SelectedPath="IsSelected" />
     </flow:FlowView.NodeMapping>
     <flow:FlowView.EdgeMapping>
         <flow:EdgeMapping />                       <!-- Id, Source, Target by default -->
@@ -50,7 +49,8 @@ public class MainViewModel
 With `NodesSource`, the node template receives **your ViewModel** as its `DataContext` (more exactly `Node.Data`, which is the ViewModel unless `DataPath` maps another property): the bindings are live and two-way, with no prefix (`{Binding Title}`). Without a source, a template gets the `Node` (`{Binding Data.Title}`).
 
 ```xml
-<DataTemplate x:Key="wpflow-node-task">
+<!-- No key: picked by the type of the ViewModel -->
+<DataTemplate DataType="{x:Type local:TaskVm}">
     <Grid>
         <Border …>
             <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" />
@@ -63,7 +63,9 @@ With `NodesSource`, the node template receives **your ViewModel** as its `DataCo
 
 The template does not see the `Node`: map what it needs onto the ViewModel (`SelectedPath="IsSelected"`, then `{Binding IsSelected}`), or bind to the host: `{Binding IsSelected, RelativeSource={RelativeSource AncestorType=flow:NodeHost}}`.
 
-Or skip `TypePath` and declare a `DataTemplate` with `DataType="{x:Type local:TaskVm}"` and no key: one template per ViewModel class. See [Custom nodes](04-custom-nodes.md#by-data-type-datatype).
+One template per ViewModel class, as above, needs no `TypePath`. To pick a template by a node type instead, map `TypePath` to a property of the ViewModel and key the template `wpflow-node-{type}`. See [Custom nodes](04-custom-nodes.md#by-data-type-datatype).
+
+The examples window of the WPF demo (MVVM and Ports tabs) and the [docs site](https://bizouarn.github.io/wpflow/) (MVVM and Ports examples) show both.
 
 ## Mappings
 

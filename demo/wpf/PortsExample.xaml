@@ -1,0 +1,41 @@
+<UserControl x:Class="demo.PortsExample"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:flow="clr-namespace:Wpflow.Wpf;assembly=Wpflow.Wpf"
+             xmlns:demo="clr-namespace:demo">
+    <UserControl.DataContext>
+        <demo:PortsViewModel />
+    </UserControl.DataContext>
+    <UserControl.Resources>
+        <!-- One template per ViewModel type, no key: PortNode draws a header and one row per port, each with its handle. -->
+        <DataTemplate DataType="{x:Type demo:OperationVm}">
+            <flow:PortNode Header="{Binding Title}" Inputs="{Binding Inputs}" Outputs="{Binding Outputs}" />
+        </DataTemplate>
+        <DataTemplate DataType="{x:Type demo:NumberVm}">
+            <flow:PortNode Header="{Binding}" Outputs="{Binding Outputs}">
+                <flow:PortNode.HeaderTemplate>
+                    <DataTemplate>
+                        <TextBox Text="{Binding Number, UpdateSourceTrigger=PropertyChanged}" Width="70" />
+                    </DataTemplate>
+                </flow:PortNode.HeaderTemplate>
+            </flow:PortNode>
+        </DataTemplate>
+        <!-- The label of a port, picked by its type too. -->
+        <DataTemplate DataType="{x:Type demo:PortVm}">
+            <TextBlock Margin="6,0" VerticalAlignment="Center">
+                <Run Text="{Binding Id, Mode=OneWay}" /><Run Text="{Binding ValueText, Mode=OneWay}" />
+            </TextBlock>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Margin="8" TextWrapping="Wrap"
+                   Text="Ports are ViewModels: a link holds two ports. Edit a number, or draw a link from an output to an input." />
+        <flow:FlowView x:Name="Flow" NodesSource="{Binding Nodes}" EdgesSource="{Binding Links}"
+                       EdgeFactory="{Binding LinkFactory}" FitViewOnInit="True" FitViewPadding="0.3">
+            <Grid>
+                <flow:FlowControls />
+            </Grid>
+        </flow:FlowView>
+    </DockPanel>
+</UserControl>

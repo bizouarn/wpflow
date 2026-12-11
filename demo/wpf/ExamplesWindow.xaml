@@ -170,5 +170,8 @@
         <TabItem Header="MVVM">
             <demo:MvvmExample />
         </TabItem>
+        <TabItem Header="Ports">
+            <demo:PortsExample />
+        </TabItem>
     </TabControl>
 </Window>
