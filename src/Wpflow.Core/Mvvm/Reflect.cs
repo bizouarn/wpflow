@@ -16,6 +16,9 @@ internal static class Reflect
                 ? p
                 : null);
 
+    /// <summary>The declared type of a property, or <c>null</c> if the object has no such property.</summary>
+    public static Type? TypeOf(object target, string name) => Find(target, name)?.PropertyType;
+
     public static object? Get(object target, string? name) =>
         name == null ? null : Find(target, name)?.GetValue(target);
 

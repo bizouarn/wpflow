@@ -769,7 +769,7 @@ internal static class ExamplesSelfTest
         await Click(Screen(Host(f, "2"), new Point(4, 4)));
         Key(VkDelete);
         await Task.Delay(300);
-        Check("mvvm: Delete in the view removes the ViewModel and its links", vm.Tasks.Count == 2 && vm.Links.All(l => l.Source != "2" && l.Target != "2"),
+        Check("mvvm: Delete in the view removes the ViewModel and its links", vm.Tasks.Count == 2 && vm.Links.All(l => l.Source.Id != "2" && l.Target.Id != "2"),
             $"{vm.Tasks.Count} tasks, {vm.Links.Count} links");
         await Shot("mvvm-final");
     }

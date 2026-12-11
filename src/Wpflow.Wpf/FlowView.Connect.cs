@@ -123,7 +123,8 @@ public partial class FlowView
 
     /// <summary>Is the connection allowed (duplicate, validators of the view and of the handles)?</summary>
     private bool Validate(HandleRef from, HandleRef target, out Connection connection) =>
-        ConnectionSearch.Validate(from, target, Edges, _reconnecting?.Id, IsValidConnection, out connection);
+        ConnectionSearch.Validate(from, target, Edges, _reconnecting?.Id, IsValidConnection, _nodeSource is { } s ? s.ModelOf : null,
+            out connection);
 
     // ---------- Asynchronous validation (IsValidConnectionAsync) ----------
 

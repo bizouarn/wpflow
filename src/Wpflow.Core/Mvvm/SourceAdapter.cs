@@ -314,6 +314,12 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         return target;
     }
 
+    /// <summary>
+    ///     Reads the whole source again. A view calls it on its edges when its node source changes: ends that hold node
+    ///     ViewModels then resolve to the new ids.
+    /// </summary>
+    public void Refresh() => Rebuild();
+
     /// <summary>Recomputes the whole list reusing the unchanged records; subscribes the new ViewModels.</summary>
     private protected void Rebuild()
     {
@@ -424,7 +430,9 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         var blank = everything ? null : NewRecord(IdOfRecord(item));
         foreach (var binding in _bindings)
             if (blank == null || binding.Always || !Equals(binding.Value(item), binding.Value(blank)))
-                Reflect.Set(model, binding.Path, binding.Value(item));
+                Reflect.Set(model, binding.Path, binding.ToModel is { } toModel
+                    ? toModel(model, binding.Value(item)) // an edge end typed for a node ViewModel gets that ViewModel
+                    : binding.Value(item));
     }
 
     /// <summary>Replacement of a record (<c>UpdateNode</c>, reconnection, undo): all properties, data included.</summary>
@@ -628,11 +636,23 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
 
     /// <inheritdoc cref="NodeSourceAdapter(IEnumerable,NodeMappingBase,Func{IReadOnlyList{Node}},Action{IReadOnlyList{Node}},Func{Func{Node,object?}?})" />
     public EdgeSourceAdapter(IEnumerable source, EdgeMappingBase mapping, Func<IReadOnlyList<Edge>> current,
-        Action<IReadOnlyList<Edge>> push, Func<Func<Edge, object?>?> factory) : base(source, current, push)
+        Action<IReadOnlyList<Edge>> push, Func<Func<Edge, object?>?> factory) : this(source, mapping, current, push, factory, null)
+    {
+    }
+
+    /// <inheritdoc cref="EdgeSourceAdapter(IEnumerable,EdgeMappingBase,Func{IReadOnlyList{Edge}},Action{IReadOnlyList{Edge}},Func{Func{Edge,object?}?})" />
+    /// <param name="nodes">
+    ///     The node adapter of the view (read at each use: it may be replaced, or still be <c>null</c>). With it, the
+    ///     <c>Source</c> and <c>Target</c> of an edge ViewModel may hold node ViewModels instead of ids; call
+    ///     <see cref="SourceAdapter{T}.Refresh" /> when it changes.
+    /// </param>
+    public EdgeSourceAdapter(IEnumerable source, EdgeMappingBase mapping, Func<IReadOnlyList<Edge>> current,
+        Action<IReadOnlyList<Edge>> push, Func<Func<Edge, object?>?> factory, Func<NodeSourceAdapter?>? nodes) : base(source, current, push)
     {
         _factory = factory;
         _mapping = mapping;
-        Start(mapping.IdPath, mapping.DataPath, ModelBindings.For(mapping));
+        var ends = nodes == null ? null : new EdgeEndModels(model => nodes()?.IdOfKnown(model), id => nodes()?.ModelOf(id));
+        Start(mapping.IdPath, mapping.DataPath, ModelBindings.For(mapping, ends));
     }
 
     private protected override IEnumerable<string?> GesturePaths =>

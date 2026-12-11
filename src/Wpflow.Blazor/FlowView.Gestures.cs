@@ -635,7 +635,8 @@ public partial class FlowView
         await InvokeAsync(() =>
         {
             if (token.IsCancellationRequested || _candidate is not { } c || _from is not { } f ||
-                Connections.Create(f.NodeId, f.Handle.Id, f.Handle.Type, c.NodeId, c.Handle.Id) != connection) return;
+                Connections.Create(f.NodeId, f.Handle.Id, f.Handle.Type, c.NodeId, c.Handle.Id)
+                != connection with { SourceModel = null, TargetModel = null }) return; // the same ends, whatever the ViewModels
             _candidatePending = false;
             _candidateValid = ok;
             _keepsNextRender = true; // the wire is outside the layer
@@ -660,7 +661,7 @@ public partial class FlowView
     /// <summary>The connection from <paramref name="from" /> to <paramref name="to" />, or <c>null</c> if it is refused (duplicate, validators).</summary>
     private Connection? TryBuild((string NodeId, HandleInfo Handle) from, (string NodeId, HandleInfo Handle) to) =>
         ConnectionSearch.Validate(new HandleRef(from.NodeId, from.Handle), new HandleRef(to.NodeId, to.Handle), Edges, _reconnect?.Edge.Id,
-            IsValidConnection, out var c)
+            IsValidConnection, _nodeSource is { } s ? s.ModelOf : null, out var c)
             ? c
             : null;
 

@@ -178,6 +178,34 @@ public sealed class MvvmTests : FlowViewTestContext
         Assert.Equal(new System.Drawing.PointF(0, 0), places[0].Location);
     }
 
+    /// <summary>As in Nodify: a link holds its two node ViewModels.</summary>
+    private sealed class ObjectLinkVm(TaskVm source, TaskVm target)
+    {
+        public TaskVm Source { get; set; } = source;
+        public TaskVm Target { get; set; } = target;
+    }
+
+    [Fact]
+    public async Task Links_may_hold_their_node_view_models_whatever_the_order_of_the_sources()
+    {
+        var links = new ObservableCollection<ObjectLinkVm> { new(_tasks[0], _tasks[1]) };
+        var cut = Render<FlowView>(p =>
+        {
+            p.Add(f => f.EdgesSource, links); // before the nodes: the ends resolve once the nodes arrive
+            p.Add(f => f.NodesSource, _tasks);
+            p.Add(f => f.FitViewOnInit, false);
+        });
+        await Measure(cut);
+
+        var edge = Assert.Single(cut.Instance.Edges);
+        Assert.Equal(("a", "b"), (edge.Source, edge.Target));
+
+        await cut.InvokeAsync(() => cut.Instance.ApplyEdgeChanges([new EdgeReplaceChange(edge.Id, edge with { Source = "b", Target = "a" })]));
+
+        Assert.Same(_tasks[1], links[0].Source); // a reconnection writes the ViewModel, not its id
+        Assert.Same(_tasks[0], links[0].Target);
+    }
+
     [Fact]
     public async Task A_view_model_that_refuses_a_move_is_followed_by_the_view()
     {

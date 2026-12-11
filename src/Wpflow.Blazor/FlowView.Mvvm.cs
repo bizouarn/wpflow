@@ -59,15 +59,19 @@ public partial class FlowView
         _nodeSourceKey = key;
         _nodeSource?.Dispose();
         _nodeSource = null;
-        if (NodesSource is not { } source) return;
-        Nodes = Array.Empty<Node>();
-        var adapter = new NodeSourceAdapter(source, NodeMapping ?? Wpflow.Blazor.NodeMapping.Default, () => Nodes, PushNodes,
-            () => NodeFactory);
-        adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
-        // Node templates are memoized: a copied record (equal, but new) makes this node alone redraw.
-        adapter.Notified += node => PushNodes(Nodes.Select(n => ReferenceEquals(n, node) ? n with { } : n).ToList());
-        _nodeSource = adapter;
-        ClearHistory();
+        if (NodesSource is { } source)
+        {
+            Nodes = Array.Empty<Node>();
+            var adapter = new NodeSourceAdapter(source, NodeMapping ?? Wpflow.Blazor.NodeMapping.Default, () => Nodes, PushNodes,
+                () => NodeFactory);
+            adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
+            // Node templates are memoized: a copied record (equal, but new) makes this node alone redraw.
+            adapter.Notified += node => PushNodes(Nodes.Select(n => ReferenceEquals(n, node) ? n with { } : n).ToList());
+            _nodeSource = adapter;
+            ClearHistory();
+        }
+
+        _edgeSource?.Refresh(); // edge ends that hold node ViewModels resolve against the new nodes
     }
 
     private void ConfigureEdgeSource()
@@ -80,7 +84,7 @@ public partial class FlowView
         if (EdgesSource is not { } source) return;
         Edges = Array.Empty<Edge>();
         var adapter = new EdgeSourceAdapter(source, EdgeMapping ?? Wpflow.Blazor.EdgeMapping.Default, () => Edges, PushEdges,
-            () => EdgeFactory);
+            () => EdgeFactory, () => _nodeSource);
         adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
         adapter.Notified += edge =>
         {

@@ -95,7 +95,19 @@ The other properties of a node can also be mapped, with a property of the indica
 public sealed record LinkVm(string Source, string Target);   // no Id
 ```
 
-An edge created by the view (a connection) keeps the id the view gave it, even when `EdgeFactory` makes a ViewModel without an `Id`. A node needs a real id as soon as edges refer to it.
+An edge created by the view (a connection) keeps the id the view gave it, even when `EdgeFactory` makes a ViewModel without an `Id`. A node needs a real id as soon as edges refer to it by id.
+
+**Ends can be the nodes themselves.** `Source` and `Target` may hold the node ViewModels instead of their ids, as the connections of Nodify do:
+
+```csharp
+public sealed class LinkVm(TaskVm source, TaskVm target) : ObservableObject
+{
+    public TaskVm Source { get; set; } = source;   // the TaskVm, not its id
+    public TaskVm Target { get; set; } = target;
+}
+```
+
+The view reads the id of each node from `NodesSource` (the nodes then need no `Id` either), whatever the order in which the two sources are set. When the view changes an end (a reconnection, an undo), it writes the node ViewModel into a property typed for it, and the id into a `string` property. An end that refers to a ViewModel absent from `NodesSource` designates no node: the edge is not drawn.
 
 `EdgeMapping`: `IdPath` (`Id`, optional), `SourcePath` (`Source`), `TargetPath` (`Target`), `SourceHandlePath`, `TargetHandlePath`, `TypePath`, `LabelPath`, `AnimatedPath`, `SelectedPath`, `HiddenPath`, `SelectablePath`, `DeletablePath`, `ReconnectablePath`, `DataPath`, `MarkerStartPath`, `MarkerEndPath`, `MarkerStartKeyPath`, `MarkerEndKeyPath`, `InteractionWidthPath`, `ZIndexPath`, `AriaLabelPath`, `StylePath`, `LabelStylePath`, `PathOptionsPath`, `MarkerStartOptionsPath`, `MarkerEndOptionsPath`.
 
@@ -225,9 +237,12 @@ With `CommandsReceiveEventArgs="True"`, the click, double-click and context-menu
 ```
 
 ```csharp
-ConnectCommand = new RelayCommand<Connection>(c => Links.Add(new LinkVm(c)),
-                                              c => c!.Target != "1");   // validator: never towards task 1
+ConnectCommand = new RelayCommand<Connection>(
+    c => Links.Add(new LinkVm((TaskVm)c!.SourceModel!, (TaskVm)c.TargetModel!)),
+    c => c is { TargetModel: TaskVm target } && target != Tasks[0]);   // validator: never towards the first task
 ```
+
+With `NodesSource`, the `Connection` carries the ViewModels of both nodes, `SourceModel` and `TargetModel`, besides their ids: no lookup by id in the command, nor in `IsValidConnection` or `ConnectRequested`.
 
 `IsValidConnection` (a `Func<Connection, bool>`, also bindable) remains available for a rule that does not go through a command.
 
