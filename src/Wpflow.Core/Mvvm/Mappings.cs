@@ -69,6 +69,15 @@ public class NodeMappingBase
 
     /// <summary>Property of type <c>IReadOnlyList&lt;HandleInfo&gt;</c>.</summary>
     public string? HandlesPath { get; set; }
+
+    /// <summary>
+    ///     Collection of the input ports of the node: the ViewModels of its connection points, as the connectors of Nodify
+    ///     (see <see cref="FlowPorts" />). An edge ViewModel may hold a port as its end. A ViewModel without this property has none.
+    /// </summary>
+    public string? InputsPath { get; set; } = "Inputs";
+
+    /// <summary>Collection of the output ports of the node (see <see cref="InputsPath" />).</summary>
+    public string? OutputsPath { get; set; } = "Outputs";
 }
 
 /// <summary>Mapping between the properties of an edge ViewModel and an <see cref="Edge" /> (see <c>FlowView.EdgesSource</c>).</summary>

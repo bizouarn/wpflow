@@ -10,7 +10,8 @@ Connection point, to place in a node template (child of the root `Grid`). Equiva
 |---|---|---|---|
 | `Type` | `HandleType` | `Source` | `Source` (start) or `Target` (end). |
 | `Position` | `Position` | `Top` | Side of the node: `Left`, `Top`, `Right`, `Bottom`. |
-| `HandleId` | `string?` | `null` | Identifier (`Edge.SourceHandle` / `TargetHandle`). |
+| `HandleId` | `string?` | `null` | Identifier (`Edge.SourceHandle` / `TargetHandle`); by default the id of `Port`. |
+| `Port` | `object?` | `null` | The port this handle shows (an item of the node's `Inputs` or `Outputs`, see [MVVM](../learn/13-mvvm.md#mappings)): an edge ViewModel that holds it ends here. |
 | `Offset` | `double` | `NaN` | Offset along the side from the top (left/right) or from the left (top/bottom); `NaN` = centred. |
 | `ConnectionStatus` | `HandleConnectionStatus` | `None` | Driven by the view during a wire: `Origin`, `Valid`, `Invalid`, `Pending` (asynchronous validation not answered yet); the default drawing changes colour, a `Template` can use it. |
 | `IsConnectable` | `bool` | `true` | The handle accepts connections. |
@@ -19,6 +20,20 @@ Connection point, to place in a node template (child of the root `Grid`). Equiva
 | `Connected` event (`Connection`) | | | A connection has just ended at this handle or started from it (`onConnect` of a handle). |
 
 The handle is 8 × 8 by default (`Width` / `Height` can be changed) and overflows by half its size over the edge of its container; its click area is widened by 6 px. It is styled like a `Control` (`Background`, `BorderBrush`, `BorderThickness`, `Width`, `Height`) and a `Template` replaces its drawing: target `flow:Handle` in a `Style` (see [Customization](../learn/14-customization.md#handles)).
+
+## PortNode
+
+A ready-made node with ports, to place in a node template: a header, then one row per port, the inputs on the left (target handles) and the outputs on the right (source handles), each with a `Handle` whose `Port` is the port. Colours from the theme (`Flow.NodeBackground`, `Flow.NodeBorder`, `Flow.NodeText`).
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `Header` / `HeaderTemplate` | `object?` / `DataTemplate?` | `null` | Content of the header; no header when `null`. |
+| `Inputs` / `Outputs` | `IEnumerable?` | `null` | The ports, one row each. |
+| `PortTemplate` | `DataTemplate?` | `null` | Label of a port (`DataContext` = the port); else the implicit `DataTemplate` of its type, else its text. |
+
+```xml
+<flow:PortNode Header="{Binding Title}" Inputs="{Binding Inputs}" Outputs="{Binding Outputs}" />
+```
 
 ## MiniMap
 

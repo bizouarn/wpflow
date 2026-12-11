@@ -74,10 +74,20 @@ public sealed record Connection(string Source, string Target, string? SourceHand
 {
     public object? SourceModel { get; init; }   // with NodesSource: the ViewModel of the source node
     public object? TargetModel { get; init; }   // with NodesSource: the ViewModel of the target node
+    public object? SourcePort { get; init; }    // with NodesSource: the port of the source handle, if its node lists one
+    public object? TargetPort { get; init; }    // with NodesSource: the port of the target handle
 }
 ```
 
-`SourceModel` and `TargetModel` are filled before the validators run (`IsValidConnection`, `IsValidConnectionAsync`, the handles' own), then passed to the connect event and command. Without `NodesSource` they are `null`.
+`SourceModel`, `TargetModel`, `SourcePort` and `TargetPort` are filled before the validators run (`IsValidConnection`, `IsValidConnectionAsync`, the handles' own), then passed to the connect event and command. Without `NodesSource` they are `null`.
+
+## FlowPorts
+
+```csharp
+public static class FlowPorts { public static string IdOf(object port); }
+```
+
+The handle id of a port: its text if it is a string or a number, else its `Id` property, else an id generated once per object. See [MVVM](../learn/13-mvvm.md#mappings).
 
 ## IFlowNodeModel, IFlowSelectable, MappingWarning
 

@@ -178,6 +178,57 @@ public sealed class MvvmTests : FlowViewTestContext
         Assert.Equal(new System.Drawing.PointF(0, 0), places[0].Location);
     }
 
+    private sealed record PortVm(string Title)
+    {
+        public override string ToString() => Title;
+    }
+
+    private sealed class OperationVm(string id, double x)
+    {
+        public string Id => id;
+        public double X { get; set; } = x;
+        public double Y { get; set; }
+        public ObservableCollection<PortVm> Inputs { get; } = [new("in 1"), new("in 2")];
+        public ObservableCollection<PortVm> Outputs { get; } = [new("out")];
+    }
+
+    private sealed class PortLinkVm(PortVm source, PortVm target)
+    {
+        public object Source { get; set; } = source;
+        public object Target { get; set; } = target;
+    }
+
+    [Fact]
+    public async Task A_port_node_shows_its_ports_and_an_edge_between_ports_ends_on_their_handles()
+    {
+        var a = new OperationVm("a", 0);
+        var b = new OperationVm("b", 400);
+        var cut = Render<FlowView>(p =>
+        {
+            p.Add(f => f.NodesSource, new ObservableCollection<OperationVm> { a, b });
+            p.Add(f => f.EdgesSource, new ObservableCollection<PortLinkVm> { new(a.Outputs[0], b.Inputs[1]) });
+            p.Add(f => f.NodeTemplate, node => builder =>
+            {
+                var op = (OperationVm)node.Data!;
+                builder.OpenComponent<FlowPortNode>(0);
+                builder.AddAttribute(1, nameof(FlowPortNode.Header), "Operation " + op.Id);
+                builder.AddAttribute(2, nameof(FlowPortNode.Inputs), op.Inputs);
+                builder.AddAttribute(3, nameof(FlowPortNode.Outputs), op.Outputs);
+                builder.CloseComponent();
+            });
+        });
+        await Measure(cut);
+
+        var edge = Assert.Single(cut.Instance.Edges);
+        Assert.Equal(("a", "b"), (edge.Source, edge.Target));
+        Assert.Equal((FlowPorts.IdOf(a.Outputs[0]), FlowPorts.IdOf(b.Inputs[1])), (edge.SourceHandle, edge.TargetHandle));
+        var handles = cut.FindAll(".wf-port-input .wf-handle");
+        Assert.Equal(4, handles.Count);
+        Assert.Contains(handles, h => h.GetAttribute("data-handleid") == edge.TargetHandle && h.GetAttribute("data-type") == "target");
+        Assert.Contains("Operation b", cut.Markup);
+        Assert.Contains("in 2", cut.Find(".wf-port-input:nth-child(2)").TextContent);
+    }
+
     [Fact]
     public async Task An_edge_template_gets_the_link_view_model_as_its_model()
     {

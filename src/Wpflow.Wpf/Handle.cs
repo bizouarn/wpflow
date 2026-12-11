@@ -21,6 +21,13 @@ public class Handle : Control
     public static readonly DependencyProperty HandleIdProperty = DependencyProperty.Register(
         nameof(HandleId), typeof(string), typeof(Handle), new PropertyMetadata(null, OnLayoutChanged));
 
+    /// <summary>
+    ///     The port this handle shows (an item of the node's <c>Inputs</c> or <c>Outputs</c>, see <see cref="FlowPorts" />): without
+    ///     <see cref="HandleId" />, its id is the handle's, so an edge ViewModel that holds the port ends here.
+    /// </summary>
+    public static readonly DependencyProperty PortProperty = DependencyProperty.Register(
+        nameof(Port), typeof(object), typeof(Handle), new PropertyMetadata(null, OnLayoutChanged));
+
     /// <summary>Offset along the side (from the top or the left). <c>NaN</c> = centered.</summary>
     public static readonly DependencyProperty OffsetProperty = DependencyProperty.Register(
         nameof(Offset), typeof(double), typeof(Handle), new PropertyMetadata(double.NaN, OnLayoutChanged));
@@ -143,6 +150,15 @@ public class Handle : Control
         set => SetValue(HandleIdProperty, value);
     }
 
+    public object? Port
+    {
+        get => GetValue(PortProperty);
+        set => SetValue(PortProperty, value);
+    }
+
+    /// <summary>The id the handle is known by: <see cref="HandleId" />, else the id of <see cref="Port" />.</summary>
+    internal string? Id => HandleId ?? (Port is { } port ? FlowPorts.IdOf(port) : null);
+
     public double Offset
     {
         get => (double)GetValue(OffsetProperty);
@@ -223,7 +239,7 @@ public class Handle : Control
         try
         {
             var b = TransformToAncestor(host).TransformBounds(new Rect(0, 0, ActualWidth, ActualHeight));
-            return new HandleInfo(HandleId, Type, Position, b.X, b.Y, b.Width, b.Height, IsConnectable,
+            return new HandleInfo(Id, Type, Position, b.X, b.Y, b.Width, b.Height, IsConnectable,
                 IsConnectableStart, IsConnectableEnd, IsValidConnection);
         }
         catch (InvalidOperationException)

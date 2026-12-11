@@ -110,7 +110,7 @@ public partial class FlowView
         }
 
         var handleInfo = handle != null && host?.Node != null && !IsLocked && NodesConnectable && host.Node.Connectable
-            ? host.Handles.FirstOrDefault(h => h.Id == handle.HandleId && h.Type == handle.Type && h.Position == handle.Position)
+            ? host.Handles.FirstOrDefault(h => h.Id == handle.Id && h.Type == handle.Type && h.Position == handle.Position)
             : null;
         if (handleInfo is { Connectable: true, ConnectableStart: true })
         {

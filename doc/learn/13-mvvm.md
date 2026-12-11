@@ -109,6 +109,41 @@ public sealed class LinkVm(TaskVm source, TaskVm target) : ObservableObject
 
 The view reads the id of each node from `NodesSource` (the nodes then need no `Id` either), whatever the order in which the two sources are set. When the view changes an end (a reconnection, an undo), it writes the node ViewModel into a property typed for it, and the id into a `string` property. An end that refers to a ViewModel absent from `NodesSource` designates no node: the edge is not drawn.
 
+**Ends can be ports.** As the connectors of Nodify, a node ViewModel may list its connection points in two collections, `Inputs` and `Outputs` (`NodeMapping.InputsPath`, `OutputsPath`; a ViewModel without them has no ports). An end of an edge ViewModel may then hold a port: the view finds the node that lists it, and the handle is the port's id.
+
+```csharp
+public sealed class OperationVm : ObservableObject
+{
+    public string Title { get; set; } = "";
+    public double X { get; set; }
+    public double Y { get; set; }
+    public ObservableCollection<PortVm> Inputs { get; } = [new("a"), new("b")];
+    public ObservableCollection<PortVm> Outputs { get; } = [new("result")];
+}
+
+public sealed record PortVm(string Title);                       // no Id: the view generates one
+public sealed class LinkVm(PortVm source, PortVm target)
+{
+    public PortVm Source { get; set; } = source;               // a port, not a node
+    public PortVm Target { get; set; } = target;
+}
+```
+
+`PortNode` draws such a node, a header and one row per port, each with its handle:
+
+```xml
+<DataTemplate DataType="{x:Type local:OperationVm}">
+    <flow:PortNode Header="{Binding Title}" Inputs="{Binding Inputs}" Outputs="{Binding Outputs}">
+        <flow:PortNode.PortTemplate>
+            <DataTemplate><TextBlock Text="{Binding Title}" /></DataTemplate>
+        </flow:PortNode.PortTemplate>
+    </flow:PortNode>
+</DataTemplate>
+```
+
+In a template of your own, `<flow:Handle Type="Target" Position="Left" Port="{Binding}" />` shows a port: without `HandleId`, the handle takes the port's id. That id is the port's text if it is a string or a number, else its `Id` property, else an id the view generates once per object (`FlowPorts.IdOf`). A reconnection or an undo writes the port back into an end that can hold it (else the node ViewModel, else the id), and `Connection.SourcePort` / `TargetPort` give the ports to the validators and to `ConnectCommand`. A port added to `Inputs` or `Outputs` later is found when an end refers to it.
+
+
 `EdgeMapping`: `IdPath` (`Id`, optional), `SourcePath` (`Source`), `TargetPath` (`Target`), `SourceHandlePath`, `TargetHandlePath`, `TypePath`, `LabelPath`, `AnimatedPath`, `SelectedPath`, `HiddenPath`, `SelectablePath`, `DeletablePath`, `ReconnectablePath`, `DataPath`, `MarkerStartPath`, `MarkerEndPath`, `MarkerStartKeyPath`, `MarkerEndKeyPath`, `InteractionWidthPath`, `ZIndexPath`, `AriaLabelPath`, `StylePath`, `LabelStylePath`, `PathOptionsPath`, `MarkerStartOptionsPath`, `MarkerEndOptionsPath`.
 
 In Blazor, this whole chapter also applies, with the differences described in [Wpflow.Blazor](../blazor.md#mvvm).
@@ -272,11 +307,11 @@ With `CommandsReceiveEventArgs="True"`, the click, double-click and context-menu
 
 ```csharp
 ConnectCommand = new RelayCommand<Connection>(
-    c => Links.Add(new LinkVm((TaskVm)c!.SourceModel!, (TaskVm)c.TargetModel!)),
+    c => Links.Add(new LinkVm((TaskVm)c!.SourceModel!, (TaskVm)c.TargetModel!)),   // with ports: c.SourcePort, c.TargetPort
     c => c is { TargetModel: TaskVm target } && target != Tasks[0]);   // validator: never towards the first task
 ```
 
-With `NodesSource`, the `Connection` carries the ViewModels of both nodes, `SourceModel` and `TargetModel`, besides their ids: no lookup by id in the command, nor in `IsValidConnection` or `ConnectRequested`.
+With `NodesSource`, the `Connection` carries the ViewModels of both nodes, `SourceModel` and `TargetModel`, and of both ports when the handles show one, `SourcePort` and `TargetPort`, besides their ids: no lookup by id in the command, nor in `IsValidConnection` or `ConnectRequested`.
 
 `IsValidConnection` (a `Func<Connection, bool>`, also bindable) remains available for a rule that does not go through a command.
 
