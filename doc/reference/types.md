@@ -79,6 +79,16 @@ public sealed record Connection(string Source, string Target, string? SourceHand
 
 `SourceModel` and `TargetModel` are filled before the validators run (`IsValidConnection`, `IsValidConnectionAsync`, the handles' own), then passed to the connect event and command. Without `NodesSource` they are `null`.
 
+## IFlowNodeModel, IFlowSelectable, MappingWarning
+
+```csharp
+public interface IFlowNodeModel { string? Id { get; } double X { get; set; } double Y { get; set; } }
+public interface IFlowSelectable { bool IsSelected { get; set; } }
+public sealed record MappingWarning(Type ModelType, string Path, string Message);
+```
+
+Optional interfaces for ViewModels, read and written without reflection while the mapping keeps their names; `MappingWarning` describes a mapped property a ViewModel type lacks or cannot hold. See [MVVM](../learn/13-mvvm.md#faster-viewmodels-iflownodemodel-iflowselectable).
+
 ## HandleInfo, HandleType, Position
 
 ```csharp

@@ -67,11 +67,19 @@ public partial class FlowView
             adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
             // Node templates are memoized: a copied record (equal, but new) makes this node alone redraw.
             adapter.Notified += node => PushNodes(Nodes.Select(n => ReferenceEquals(n, node) ? n with { } : n).ToList());
+            ReportMappingWarnings(adapter);
             _nodeSource = adapter;
             ClearHistory();
         }
 
         _edgeSource?.Refresh(); // edge ends that hold node ViewModels resolve against the new nodes
+    }
+
+    /// <summary>Mapped properties a ViewModel type lacks: <see cref="OnError" /> (code <c>mapping</c>), once each.</summary>
+    private void ReportMappingWarnings<T>(SourceAdapter<T> adapter) where T : class
+    {
+        foreach (var warning in adapter.Warnings) ReportError("mapping", warning.Message);
+        adapter.Warned += warning => ReportError("mapping", warning.Message);
     }
 
     private void ConfigureEdgeSource()
@@ -91,6 +99,7 @@ public partial class FlowView
             _edgeCache.Clear();
             PushEdges(Edges.Select(e => ReferenceEquals(e, edge) ? e with { } : e).ToList());
         };
+        ReportMappingWarnings(adapter);
         _edgeSource = adapter;
         ClearHistory();
     }

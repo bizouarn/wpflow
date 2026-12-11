@@ -16,6 +16,11 @@ internal static class Reflect
                 ? p
                 : null);
 
+    /// <summary>A numeric type (what X, Y or a size may be declared as).</summary>
+    public static bool IsNumber(Type t) =>
+        t == typeof(double) || t == typeof(float) || t == typeof(int) || t == typeof(long) || t == typeof(decimal) || t == typeof(short)
+        || t == typeof(byte) || t == typeof(uint) || t == typeof(ulong) || t == typeof(ushort) || t == typeof(sbyte);
+
     /// <summary>The declared type of a property, or <c>null</c> if the object has no such property.</summary>
     public static Type? TypeOf(object target, string name) => Find(target, name)?.PropertyType;
 
@@ -90,9 +95,6 @@ internal static class Reflect
         }
 
         private static double ToNumber(object? value) => Convert.ToDouble(value, CultureInfo.InvariantCulture);
-
-        private static bool IsNumber(Type t) =>
-            t == typeof(double) || t == typeof(float) || t == typeof(int) || t == typeof(long) || t == typeof(decimal) || t == typeof(short);
 
         private sealed record Accessor(Type Type, Func<object, object?> Get, Action<object, object?>? Set);
 

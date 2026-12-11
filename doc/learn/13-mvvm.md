@@ -130,6 +130,40 @@ public EdgeMarker MarkerEnd => Cardinality == "1-n" ? EdgeMarker.ArrowClosed : E
 
 Numeric types are converted (an `int` or a `float` works for `X`). A mapping is set before or after the source: the source is rebuilt when it changes, but **changing its properties afterwards is not detected**.
 
+### Mistakes in a mapping
+
+A property named by a mapping that the ViewModel type does not have (`SelectedPath="IsSelcted"`), or whose type the view cannot use (a `string` for `SelectedPath`), is ignored, and reported once per ViewModel type and property:
+
+- through the error event of the view, code `mapping`: `ErrorOccurred` in WPF (or `ErrorCommand`), `OnError` in Blazor;
+- in the trace output (the Output window of the debugger), as WPF reports a broken binding;
+- in `Warnings` of the adapter, for code that uses `NodeSourceAdapter` directly.
+
+```text
+wpflow: NodeMapping: TaskVm has no public property 'IsSelcted'; it is ignored.
+```
+
+The conventional names may be absent without a warning: `Id` (ids are optional), `X` and `Y` (the node stays at 0, 0). A name you set yourself, `Source` and `Target` are always checked.
+
+### Faster ViewModels: `IFlowNodeModel`, `IFlowSelectable`
+
+The properties are found by name, by reflection. For the ones a gesture writes on many ViewModels at once (each frame of a drag, a box selection), two optional interfaces skip it:
+
+```csharp
+public sealed class TaskVm : ObservableObject, IFlowNodeModel, IFlowSelectable
+{
+    public string? Id { get; init; }
+    public double X { get => _x; set => SetProperty(ref _x, value); }
+    public double Y { get => _y; set => SetProperty(ref _y, value); }
+    public bool IsSelected { get => _selected; set => SetProperty(ref _selected, value); }
+}
+```
+
+- `IFlowNodeModel` (`Id`, `X`, `Y`) is used while the `NodeMapping` keeps these names and has no `PositionPath`.
+- `IFlowSelectable` (`IsSelected`, nodes and edges) is used when the mapping's `SelectedPath` is `IsSelected`: the mapping still decides whether the selection is bound.
+- Other mapped properties are still found by name; a ViewModel that does not implement them works the same.
+
+With 2,000 nodes, writing a drag of 50 nodes back to the ViewModels and reading them back takes about 2.3 times less time, a box selection of every node 1.6 times less (Core alone, .NET 10). The rendering of the view does not change, so the gain on a whole frame is smaller.
+
 ## What happens, in both directions
 
 **ViewModel → view.** `CollectionChanged` adds and removes nodes; a `PropertyChanged` of a mapped property replaces only the record concerned (the others keep their reference, so the view does not reprocess anything else). An unmapped property (a title displayed by the template) costs nothing.

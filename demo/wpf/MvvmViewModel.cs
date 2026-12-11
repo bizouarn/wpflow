@@ -21,7 +21,8 @@ public abstract class Observable : INotifyPropertyChanged
 }
 
 /// <summary>ViewModel of a node: the graph reads and writes these properties, without code-behind.</summary>
-public sealed class TaskVm : Observable
+/// <summary>The optional interfaces let the view read and write the position and the selection without reflection.</summary>
+public sealed class TaskVm : Observable, IFlowNodeModel, IFlowSelectable
 {
     private string _title = "";
     private double _x, _y;
