@@ -82,6 +82,7 @@ public static class GraphSerializer
         if (n.InitialWidth is { } iw) o["initialWidth"] = iw;
         if (n.InitialHeight is { } ih) o["initialHeight"] = ih;
         if (n.Extent is { } ex) o["extent"] = new JsonArray(new JsonArray(ex.X, ex.Y), new JsonArray(ex.Right, ex.Bottom));
+        if (n.Handles is { Count: > 0 } handles) o["handles"] = new JsonArray(handles.Select(HandleToJson).ToArray());
         return o;
     }
 
@@ -119,7 +120,33 @@ public static class GraphSerializer
             InitialHeight: Num(e, "initialHeight"),
             Origin: e.TryGetProperty("origin", out var og) && og.ValueKind == JsonValueKind.Array && og.GetArrayLength() == 2
                 ? new XYPosition(og[0].GetDouble(), og[1].GetDouble())
-                : null);
+                : null,
+            Handles: HandlesOf(e));
+    }
+
+    // NodeHandle of React Flow: { id, type: "source" | "target", position, x, y, width?, height? }.
+    private static JsonNode HandleToJson(HandleInfo h)
+    {
+        var o = new JsonObject();
+        if (h.Id != null) o["id"] = h.Id;
+        o["type"] = h.Type == HandleType.Target ? "target" : "source";
+        o["position"] = h.Position.ToString().ToLowerInvariant();
+        o["x"] = h.X;
+        o["y"] = h.Y;
+        o["width"] = h.Width;
+        o["height"] = h.Height;
+        return o;
+    }
+
+    private static IReadOnlyList<HandleInfo>? HandlesOf(JsonElement e)
+    {
+        if (!e.TryGetProperty("handles", out var list) || list.ValueKind != JsonValueKind.Array) return null;
+        var handles = new List<HandleInfo>();
+        foreach (var h in list.EnumerateArray())
+            if (h.ValueKind == JsonValueKind.Object && Side(h, "position") is { } side)
+                handles.Add(new HandleInfo(Str(h, "id"), Str(h, "type") == "target" ? HandleType.Target : HandleType.Source, side,
+                    Num(h, "x") ?? 0, Num(h, "y") ?? 0, Num(h, "width") ?? 0, Num(h, "height") ?? 0));
+        return handles.Count > 0 ? handles : null;
     }
 
     private static JsonNode EdgeToJson(Edge e)
@@ -182,12 +209,14 @@ public static class GraphSerializer
 
     private static JsonNode MarkerToJson(EdgeMarker m, string? key, EdgeMarkerOptions? options)
     {
+        // A custom marker is a plain string in React Flow (the id of a <marker> of the page); its options are a wpflow extension.
+        if (key != null && options == null) return JsonValue.Create(key);
         var o = new JsonObject { ["type"] = key ?? (m == EdgeMarker.ArrowClosed ? "arrowclosed" : "arrow") };
         if (options?.Color != null) o["color"] = options.Color;
         if (options?.Width is { } w) o["width"] = w;
         if (options?.Height is { } h) o["height"] = h;
         if (options?.StrokeWidth is { } sw) o["strokeWidth"] = sw;
-        if (options?.Orient is { } orient) o["orient"] = orient;
+        if (options?.Orient is { } orient) o["orient"] = orient.ToString(System.Globalization.CultureInfo.InvariantCulture); // a string in React Flow
         return o;
     }
 
@@ -198,8 +227,8 @@ public static class GraphSerializer
         if (!e.TryGetProperty(name, out var m)) return (EdgeMarker.None, null, null);
         var type = m.ValueKind == JsonValueKind.String ? m.GetString() : Str(m, "type");
         EdgeMarkerOptions? options = m.ValueKind == JsonValueKind.Object &&
-                                     (Str(m, "color") != null || Num(m, "width") != null || Num(m, "height") != null || Num(m, "strokeWidth") != null || Num(m, "orient") != null)
-            ? new EdgeMarkerOptions(Str(m, "color"), Num(m, "width"), Num(m, "height"), Num(m, "strokeWidth"), Num(m, "orient"))
+                                     (Str(m, "color") != null || Num(m, "width") != null || Num(m, "height") != null || Num(m, "strokeWidth") != null || Number(m, "orient") != null)
+            ? new EdgeMarkerOptions(Str(m, "color"), Num(m, "width"), Num(m, "height"), Num(m, "strokeWidth"), Number(m, "orient"))
             : null;
         return type switch
         {
@@ -221,7 +250,7 @@ public static class GraphSerializer
             var dash = Str(st, "strokeDasharray")?.Split([' ', ','], StringSplitOptions.RemoveEmptyEntries)
                 .Select(x => double.TryParse(x, System.Globalization.NumberStyles.Float | System.Globalization.NumberStyles.AllowThousands,
                     System.Globalization.CultureInfo.InvariantCulture, out var d) ? d : 0).ToList();
-            style = new EdgeStyleOptions(Str(st, "stroke"), Num(st, "strokeWidth"), dash);
+            style = new EdgeStyleOptions(Str(st, "stroke"), Number(st, "strokeWidth"), dash);
         }
 
         EdgeLabelOptions? label = null;
@@ -297,6 +326,17 @@ public static class GraphSerializer
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.Number
             ? v.GetDouble()
             : null;
+
+    /// <summary>A number, or a text that is one ("2", "45", "2px"): CSS and SVG values of React Flow may be written either way.</summary>
+    private static double? Number(JsonElement e, string name)
+    {
+        if (Num(e, name) is { } n) return n;
+        var text = Str(e, name)?.Trim();
+        if (text != null && text.EndsWith("px", StringComparison.Ordinal)) text = text.Substring(0, text.Length - 2);
+        return double.TryParse(text, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var d)
+            ? d
+            : null;
+    }
 
     private static bool? Bool(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var v) &&
