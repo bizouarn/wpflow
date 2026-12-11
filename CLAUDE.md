@@ -53,6 +53,7 @@ dotnet test tests/Wpflow.Core.Tests --filter "FullyQualifiedName~EdgePathsTests"
 **Rules:**
 - Long-lived objects (sources, selection collections, history) subscribe to others weakly.
 - Public API changes go in `CHANGELOG.md`; `dotnet pack` validates against `PackageValidationBaselineVersion` (intended breaks in `CompatibilitySuppressions.xml`).
+- Breaking changes in `Wpflow.Core` (API or behavior, e.g. `SourceAdapter<T>`) are acceptable whenever they bring a gain (simpler code, performance, safety): do not keep a weaker design for compatibility. Record each under "Changed (breaking)" in `CHANGELOG.md` with how to migrate, and add the suppression (`dotnet pack src/Wpflow.Core -p:ApiCompatGenerateSuppressionFile=true`).
 
 ## Architecture (WPF)
 

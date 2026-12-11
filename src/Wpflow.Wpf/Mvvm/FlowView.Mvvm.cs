@@ -132,7 +132,7 @@ public partial class FlowView
     }
 
     /// <summary>Mapped properties a ViewModel type lacks: <see cref="ErrorOccurred" /> (code <c>mapping</c>), once each.</summary>
-    private void ReportMappingWarnings<T>(SourceAdapter<T> adapter) where T : class
+    private void ReportMappingWarnings<T>(SourceAdapter<T> adapter) where T : class, IFlowElement
     {
         foreach (var warning in adapter.Warnings) Report(warning);
         adapter.Warned += Report;

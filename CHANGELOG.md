@@ -50,6 +50,7 @@ Measured on the same graph, without virtualization, outside the browser (the .NE
 
 ### Changed (breaking)
 
+- Core: `SourceAdapter<T>` is constrained to `where T : class, IFlowElement` (it was `where T : class`). Its only types are `NodeSourceAdapter` and `EdgeSourceAdapter`, so code that uses them is unchanged. **To migrate**, generic code of yours that names `SourceAdapter<T>` adds `IFlowElement` to the constraints of its `T`; compiled against an earlier version and not rebuilt, such code throws a `TypeLoadException` on its first call.
 - WPF: with `NodesSource`, a node template `wpflow-node-{type}` gets `Node.Data` as its `DataContext` instead of the `Node`: the ViewModel itself, or the property mapped by `DataPath`. Bindings lose their `Data.` prefix (`{Binding Title}` instead of `{Binding Data.Title}`). **To migrate**, remove `Data.` from the bindings of these templates (`{Binding Data}` becomes `{Binding}`, `DataContext.Data.X` becomes `DataContext.X`); a binding to another member of the `Node` (`Id`, `Selected`…) maps that member onto the ViewModel or binds to the host (`{Binding IsSelected, RelativeSource={RelativeSource AncestorType=flow:NodeHost}}`). A binding left unchanged fails without an exception: it shows nothing and WPF writes a binding error to the debug output. Without `NodesSource`, templates still get the `Node`. Setting or removing `NodesSource` switches the nodes already shown.
 
 ### Added

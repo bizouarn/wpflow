@@ -13,7 +13,7 @@ namespace Wpflow.Core;
 ///     Shared by the WPF and Blazor views; use it on the thread (or render context) of the view.
 ///     The source does not hold the adapter: keep a reference to it as long as it must follow the source.
 /// </summary>
-public abstract class SourceAdapter<T> : IDisposable where T : class
+public abstract class SourceAdapter<T> : IDisposable where T : class, IFlowElement
 {
     private readonly Dictionary<object, string> _idByModel = new(ReferenceEqualityComparer.Instance);
     private readonly IEnumerable _source;
@@ -75,10 +75,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     /// <summary>The properties that gestures modify: undo restores them, even if the source has adjusted them since.</summary>
     private protected abstract IEnumerable<string?> GesturePaths { get; }
 
-    // T is Node or Edge (the constructor is not public); the type keeps its published constraint.
-    private static string IdOfRecord(T item) => ((IFlowElement)item).Id;
     private protected abstract T NewRecord(string id);
-    private static object? DataOf(T item) => ((IFlowElement)item).Data;
     private protected abstract T WithData(T item, object? data);
 
     /// <summary>The data of a record when no property is designated by <c>DataPath</c>.</summary>
@@ -150,7 +147,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     private T Project(object model, T? previous)
     {
         var id = IdOf(model);
-        var record = previous != null && IdOfRecord(previous) == id ? previous : NewRecord(id);
+        var record = previous != null && previous.Id == id ? previous : NewRecord(id);
         var before = record;
         foreach (var binding in _bindings)
             record = binding.ReadDirect?.Invoke(model, record) ?? binding.Read(record, Reflect.Get(model, binding.Path));
@@ -266,7 +263,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         var missing = ids.Count;
         for (var i = 0; i < items.Count && missing > 0; i++)
         {
-            var id = IdOfRecord(items[i]);
+            var id = items[i].Id;
             if (!ids.TryGetValue(id, out var at) || at >= 0) continue;
             ids[id] = i;
             missing--;
@@ -276,7 +273,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     private int IndexOf(IReadOnlyList<T> items, string id)
     {
         for (var i = 0; i < items.Count; i++)
-            if (IdOfRecord(items[i]) == id)
+            if (items[i].Id == id)
                 return i;
         return -1;
     }
@@ -307,7 +304,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     private protected static Dictionary<string, T> ById(IReadOnlyList<T> items)
     {
         var byId = new Dictionary<string, T>(items.Count);
-        foreach (var item in items) byId.TryAdd(IdOfRecord(item), item);
+        foreach (var item in items) byId.TryAdd(item.Id, item);
         return byId;
     }
 
@@ -316,7 +313,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         if (!_idByModel.TryGetValue(model, out var id)) return null;
         var current = _current();
         for (var i = 0; i < current.Count; i++)
-            if (IdOfRecord(current[i]) == id) return current[i];
+            if (current[i].Id == id) return current[i];
         return null;
     }
 
@@ -332,7 +329,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         foreach (var binding in _bindings)
             if (!gestures.Contains(binding.Path) && !Equals(binding.Value(before), binding.Value(after)))
                 target = binding.Copy(target, after);
-        if (!Equals(DataOf(before), DataOf(after))) target = WithData(target, DataOf(after));
+        if (!Equals(before.Data, after.Data)) target = WithData(target, after.Data);
         return target;
     }
 
@@ -348,7 +345,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
         Flush();
         var current = _current();
         var previous = new Dictionary<string, T>(current.Count);
-        foreach (var item in current) previous.TryAdd(IdOfRecord(item), item);
+        foreach (var item in current) previous.TryAdd(item.Id, item);
 
         var models = new List<object>();
         foreach (var model in _source)
@@ -489,7 +486,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     /// </summary>
     private protected void Align(object model, T item, bool everything)
     {
-        var blank = everything ? null : NewRecord(IdOfRecord(item));
+        var blank = everything ? null : NewRecord(item.Id);
         foreach (var binding in _bindings)
             if ((blank == null || binding.Always || !Equals(binding.Value(item), binding.Value(blank))) && binding.WriteDirect?.Invoke(model, item) != true)
                 Reflect.Set(model, binding.Path, binding.ToModel is { } toModel
@@ -501,7 +498,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     private protected void Replace(object model, T item)
     {
         Align(model, item, everything: true);
-        if (_dataPath != null) Reflect.Set(model, _dataPath, DataOf(item));
+        if (_dataPath != null) Reflect.Set(model, _dataPath, item.Data);
     }
 
     /// <summary>Removes these ViewModels from the source collection (if it is modifiable), then resynchronizes once.</summary>
@@ -552,7 +549,7 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
                 if (create(item) is { } model)
                 {
                     Align(model, item, everything: false);
-                    AdoptId(model, IdOfRecord(item));
+                    AdoptId(model, item.Id);
                     list.Add(model);
                 }
         });
@@ -567,13 +564,13 @@ public abstract class SourceAdapter<T> : IDisposable where T : class
     private protected void AddModel(T item, Func<object?> create)
     {
         if (_source is not IList { IsReadOnly: false, IsFixedSize: false } list) return;
-        var restored = _removed.Remove(IdOfRecord(item), out var kept);
+        var restored = _removed.Remove(item.Id, out var kept);
         var model = restored ? kept : create();
         if (model == null) return;
         Write(() =>
         {
             Align(model, item, everything: restored);
-            AdoptId(model, IdOfRecord(item));
+            AdoptId(model, item.Id);
             list.Add(model);
         });
         Rebuild();
