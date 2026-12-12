@@ -442,6 +442,17 @@ public abstract class SourceAdapter<T> : IDisposable where T : class, IFlowEleme
         }
     }
 
+    /// <summary>Writes a selection back: through <see cref="IFlowSelectable" /> when the mapping keeps its name (<paramref name="direct" />), else by reflection.</summary>
+    private protected static void WriteSelected(object model, bool selected, bool direct, string? path)
+    {
+        if (direct && model is IFlowSelectable selectable)
+        {
+            if (selectable.IsSelected != selected) selectable.IsSelected = selected;
+        }
+        else
+            Reflect.Set(model, path, selected);
+    }
+
     /// <summary>
     ///     Like <see cref="Write" />, for writing back the changes applied by the view: a ViewModel that notifies during
     ///     that time is re-read afterwards, because it may have adjusted or refused the value (a setter that clamps, a locked
@@ -685,13 +696,7 @@ public sealed class NodeSourceAdapter : SourceAdapter<Node>
 
                         break;
                     case NodeSelectChange s when ModelOf(s.Id) is { } m:
-                        if (_directSelected && m is IFlowSelectable selectable)
-                        {
-                            if (selectable.IsSelected != s.Selected) selectable.IsSelected = s.Selected;
-                        }
-                        else
-                            Reflect.Set(m, _mapping.SelectedPath, s.Selected);
-
+                        WriteSelected(m, s.Selected, _directSelected, _mapping.SelectedPath);
                         break;
                     case NodeReplaceChange r when ModelOf(r.Id) is { } m:
                         Replace(m, r.Item);
@@ -807,13 +812,7 @@ public sealed class EdgeSourceAdapter : SourceAdapter<Edge>
                 switch (change)
                 {
                     case EdgeSelectChange s when ModelOf(s.Id) is { } m:
-                        if (_directSelected && m is IFlowSelectable selectable)
-                        {
-                            if (selectable.IsSelected != s.Selected) selectable.IsSelected = s.Selected;
-                        }
-                        else
-                            Reflect.Set(m, _mapping.SelectedPath, s.Selected);
-
+                        WriteSelected(m, s.Selected, _directSelected, _mapping.SelectedPath);
                         break;
                     case EdgeReplaceChange r when ModelOf(r.Id) is { } m:
                         Replace(m, r.Item);

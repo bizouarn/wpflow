@@ -123,13 +123,6 @@ public static class DragSelection
         }
 
         return result;
-
-        static Dictionary<string, Node> Index(IReadOnlyList<Node> all)
-        {
-            var map = new Dictionary<string, Node>(all.Count);
-            foreach (var n in all) map[n.Id] = n;
-            return map;
-        }
     }
 
     /// <summary>
@@ -177,13 +170,13 @@ public static class DragSelection
 
             if (!covered) start[n.Id] = n.Position;
         }
+    }
 
-        static Dictionary<string, Node> Index(IReadOnlyList<Node> all)
-        {
-            var map = new Dictionary<string, Node>(all.Count);
-            foreach (var n in all) map[n.Id] = n;
-            return map;
-        }
+    private static Dictionary<string, Node> Index(IReadOnlyList<Node> all)
+    {
+        var map = new Dictionary<string, Node>(all.Count);
+        foreach (var n in all) map[n.Id] = n;
+        return map;
     }
 }
 

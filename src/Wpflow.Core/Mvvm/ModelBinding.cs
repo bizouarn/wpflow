@@ -56,7 +56,7 @@ internal static class ModelBindings
         EqualityComparer<TValue>.Default.Equals(get(item), value) ? item : set(item, value);
 
     // The optional interfaces stand for the properties of these names: a mapping that names another property ignores them.
-    private const string IdName = "Id", XName = "X", YName = "Y", SelectedName = "IsSelected";
+    private const string XName = "X", YName = "Y", SelectedName = "IsSelected";
 
     public static List<ModelBinding<Node>> For(NodeMappingBase m)
     {

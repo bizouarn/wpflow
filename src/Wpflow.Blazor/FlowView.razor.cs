@@ -595,9 +595,6 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
     /// <summary>Converts page coordinates (<c>clientX</c>/<c>clientY</c>) into flow coordinates.</summary>
     public XYPosition ClientToFlow(double clientX, double clientY) => ScreenToFlow(Rel(clientX, clientY));
 
-    internal double ContainerWidth => _width;
-    internal double ContainerHeight => _height;
-
     private FlowPointer MakePointer(XYPosition screen, bool shift = false, bool ctrl = false, bool alt = false, bool meta = false) =>
         new(screen, ScreenToFlow(screen), shift, ctrl, alt, meta);
 
@@ -1368,8 +1365,6 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
 
     private HandleExtras? Extras(string nodeId, string? handleId, HandleType type) =>
         _handleExtras.TryGetValue((nodeId, handleId ?? "", type), out var e) ? e : null;
-
-    internal Node? GetNodeInternal(string id) => _nodeIndex.TryGetValue(id, out var n) ? n : null;
 
     internal XYPosition AbsolutePosition(string id) =>
         _useAbs ? _abs.TryGetValue(id, out var p) ? p : XYPosition.Zero

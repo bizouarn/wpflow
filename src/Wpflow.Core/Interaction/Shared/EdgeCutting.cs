@@ -139,22 +139,13 @@ internal static class EdgeCutting
             control = c2;
         }
 
+        // The same curve as a cubic one (degree elevation: each control point two thirds of the way to the quadratic one).
         void Quadratic(XYPosition c, XYPosition to)
         {
-            if (!reader.Ok) return;
             var from = current;
-            var last = from;
-            for (var i = 1; i <= CurveSteps; i++)
-            {
-                var t = (double)i / CurveSteps;
-                var u = 1 - t;
-                var p = new XYPosition(u * u * from.X + 2 * u * t * c.X + t * t * to.X, u * u * from.Y + 2 * u * t * c.Y + t * t * to.Y);
-                segment(last, p);
-                last = p;
-            }
-
-            current = to;
-            control = c;
+            Cubic(new XYPosition(from.X + 2 * (c.X - from.X) / 3, from.Y + 2 * (c.Y - from.Y) / 3),
+                new XYPosition(to.X + 2 * (c.X - to.X) / 3, to.Y + 2 * (c.Y - to.Y) / 3), to);
+            control = c; // a following T command reflects the quadratic control point
         }
     }
 
