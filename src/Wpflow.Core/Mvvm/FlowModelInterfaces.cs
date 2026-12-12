@@ -23,3 +23,20 @@ public interface IFlowSelectable
 {
     bool IsSelected { get; set; }
 }
+
+/// <summary>
+///     The application's history, in place of the view's own (<c>FlowView.History</c>, WPF and Blazor): the view calls
+///     <see cref="Checkpoint" /> before each change made by a gesture (move, deletion, connection) and delegates undo and redo
+///     (Ctrl+Z / Ctrl+Y) to <see cref="Undo" /> / <see cref="Redo" />.
+/// </summary>
+public interface IFlowHistory
+{
+    bool CanUndo { get; }
+    bool CanRedo { get; }
+
+    /// <summary>The state is about to change: record what is needed to be able to go back.</summary>
+    void Checkpoint();
+
+    void Undo();
+    void Redo();
+}

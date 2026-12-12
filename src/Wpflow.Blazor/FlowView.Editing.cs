@@ -7,9 +7,9 @@ namespace Wpflow.Blazor;
 /// <summary>Changes, selection, deletion, clipboard, history and keyboard.</summary>
 public partial class FlowView
 {
-    private GraphHistory? _history;
-    private ClipboardData? _clipboard;
-    private int _pasteCount;
+    private readonly GraphEditor _editor;
+
+    public FlowView() => _editor = new GraphEditor(this, new ClipboardSlot()); // one clipboard per view: per user on a server
     private string? _focusedNode;
     private string? _focusedEdge;
     // The edges drawn, and those of the previous render: the two are swapped rather than copied.
@@ -117,14 +117,13 @@ public partial class FlowView
     public async Task<bool> DeleteElements(IEnumerable<string>? nodeIds, IEnumerable<string>? edgeIds = null)
     {
         if (GraphDeletion.Plan(Nodes, Edges, nodeIds, edgeIds) is not { } plan) return false;
-        var nodeSet = plan.Nodes;
-        var edges = Edges.Where(e => plan.Edges.Contains(e.Id) || plan.EdgesOfNodes.Contains(e.Id)).ToList();
-        var request = new DeleteRequest(Nodes.Where(n => nodeSet.Contains(n.Id)).ToList(), edges);
+        var (nodes, edges) = _editor.Deleted(plan);
+        var request = new DeleteRequest(nodes, edges);
         if (OnBeforeDelete != null && !await OnBeforeDelete(request)) return false;
 
         PushHistory();
         await ApplyEdgeChanges(edges.Select(EdgeChange (e) => new EdgeRemoveChange(e.Id)).ToList());
-        await ApplyNodeChanges(nodeSet.Select(NodeChange (id) => new NodeRemoveChange(id)).ToList());
+        await ApplyNodeChanges(plan.Nodes.Select(NodeChange (id) => new NodeRemoveChange(id)).ToList());
         // Controlled mode: during a browser event, Blazor defers the render of the parent; we let it happen,
         // so that the new selection is announced before OnDelete, as in WPF.
         if (!AutoApplyChanges) await Task.Yield();
@@ -151,12 +150,11 @@ public partial class FlowView
     /// </summary>
     public async Task<string?> SplitEdge(string edgeId, XYPosition at)
     {
-        if (IsLocked || Edges.FindById(edgeId) is not { } edge) return null;
-        var (knot, into, outOf) = EdgeSplitting.Split(edge, at, Nodes, Edges);
+        if (_editor.Split(edgeId, at) is not var (nodes, edges, knotId)) return null;
         PushHistory();
-        await ApplyNodeChanges([new NodeAddChange(knot)]);
-        await ApplyEdgeChanges([new EdgeReplaceChange(edge.Id, into), new EdgeAddChange(outOf)]);
-        return knot.Id;
+        await ApplyNodeChanges(nodes);
+        await ApplyEdgeChanges(edges);
+        return knotId;
     }
 
     /// <summary>
@@ -175,9 +173,10 @@ public partial class FlowView
 
     // ---------- Addition and update ----------
 
-    public Task AddNodes(IEnumerable<Node> nodes) => ApplyNodeChanges(nodes.Select(NodeChange (n) => new NodeAddChange(n)).ToList());
+    public Task AddNodes(IEnumerable<Node> nodes) => ApplyNodeChanges(GraphEditor.Additions(nodes.ToList()));
 
-    public Task AddEdges(IEnumerable<Edge> edges) => ApplyEdgeChanges(edges.Select(EdgeChange (e) => new EdgeAddChange(e)).ToList());
+    /// <summary>Adds edges without duplicates (<c>addEdges</c> + <c>addEdge</c>): an id or a connection that already exists is skipped.</summary>
+    public Task AddEdges(IEnumerable<Edge> edges) => ApplyEdgeChanges(_editor.AdditionsWithoutDuplicates(edges));
 
     public async Task UpdateNode(string id, Func<Node, Node> update)
     {
@@ -200,53 +199,36 @@ public partial class FlowView
 
     // ---------- Presse-papier ----------
 
-    /// <summary>Copies the selection (nodes, descendants, internal edges) into the component's clipboard.</summary>
-    public bool Copy()
-    {
-        _clipboard = GraphClipboard.Copy(Nodes, Edges);
-        _pasteCount = 0;
-        return _clipboard != null;
-    }
+    /// <summary>Copies the selection (nodes, descendants, internal edges) into the component's clipboard; an empty selection keeps it.</summary>
+    public bool Copy() => _editor.Copy();
 
+    /// <summary>Copies then deletes the selection; nothing on a locked view.</summary>
     public async Task<bool> Cut()
     {
-        if (!Copy()) return false;
-        return await DeleteSelected();
+        if (IsLocked || !Copy()) return false;
+        await DeleteSelected();
+        return true;
     }
 
-    /// <summary>Pastes the clipboard: selected copies, offset by 20 px at each paste.</summary>
+    /// <summary>Pastes the clipboard, offset by 20 px at each paste; the pasted elements become the selection.</summary>
     public async Task<bool> Paste()
     {
-        if (_clipboard == null || IsLocked) return false;
-        _pasteCount++;
-        var offset = GraphClipboard.PasteOffset(_pasteCount);
-        var pasted = GraphClipboard.Paste(_clipboard, Nodes, Edges, offset);
+        if (_editor.NextPaste() is not { } pasted) return false;
         PushHistory();
-        var deselect = Nodes.Where(n => n.Selected).Select(NodeChange (n) => new NodeSelectChange(n.Id, false));
-        await ApplyNodeChanges(deselect.Concat(pasted.Nodes.Select(NodeChange (n) => new NodeAddChange(n))).ToList());
-        await ApplyEdgeChanges(Edges.Where(e => e.Selected).Select(EdgeChange (e) => new EdgeSelectChange(e.Id, false))
-            .Concat(pasted.Edges.Select(EdgeChange (e) => new EdgeAddChange(e))).ToList());
+        await SelectElements([], [], false); // the deselection is its own change, before the additions
+        await ApplyNodeChanges(GraphEditor.Additions(pasted.Nodes));
+        await ApplyEdgeChanges(GraphEditor.Additions(pasted.Edges));
         return true;
     }
 
     // ---------- Historique ----------
 
-    public bool CanUndo => History?.CanUndo ?? _history?.CanUndo == true;
+    public bool CanUndo => _editor.CanUndo;
 
-    public bool CanRedo => History?.CanRedo ?? _history?.CanRedo == true;
+    public bool CanRedo => _editor.CanRedo;
 
     /// <summary>Records the current state before a undoable change.</summary>
-    private void PushHistory()
-    {
-        if (History is { } own) // the application's history records what it wants
-        {
-            own.Checkpoint();
-            return;
-        }
-
-        if (!HistoryEnabled || !AutoApplyChanges) return; // in controlled mode, the history belongs to the application
-        (_history ??= new GraphHistory(HistoryLimit)).Push(Nodes, Edges);
-    }
+    private void PushHistory() => _editor.Checkpoint();
 
     public Task<bool> Undo() => StepHistory(undo: true);
 
@@ -254,19 +236,9 @@ public partial class FlowView
 
     private async Task<bool> StepHistory(bool undo)
     {
-        if (History is { } own)
-        {
-            if (!(undo ? own.CanUndo : own.CanRedo)) return false;
-            if (undo) own.Undo();
-            else own.Redo();
-            return true;
-        }
-
-        if (!AutoApplyChanges || _history == null) return false; // in controlled mode, the history belongs to the application
-        GraphHistory.Snapshot snapshot;
-        if (!(undo ? _history.TryUndo(Nodes, Edges, out snapshot) : _history.TryRedo(Nodes, Edges, out snapshot))) return false;
-        await Restore(snapshot);
-        return true;
+        var step = _editor.Step(undo, out var snapshot);
+        if (step == HistoryStep.Restore) await Restore(snapshot);
+        return step != HistoryStep.None;
     }
 
     private async Task Restore(GraphHistory.Snapshot snapshot)
@@ -281,7 +253,7 @@ public partial class FlowView
     /// <summary>Clears the history (after a load, for example).</summary>
     public void ClearHistory()
     {
-        _history?.Clear();
+        _editor.History.Clear();
     }
 
     // ---------- Clavier ----------

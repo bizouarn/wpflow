@@ -767,4 +767,133 @@ public sealed class InteractionTests
         Assert.Equal(["e2"], HandleLinks.EdgesAt(edges, "n", "b", HandleType.Target, handles));
         Assert.Equal(["e4"], HandleLinks.EdgesAt(edges, "n", "a", HandleType.Source, null));
     }
+
+    // ---------- Editing shared by the views ----------
+
+    private sealed class EditHost : IEditHost
+    {
+        public IReadOnlyList<Node> Nodes { get; set; } = [];
+        public IReadOnlyList<Edge> Edges { get; set; } = [];
+        public bool IsLocked { get; set; }
+        public bool AutoApplyChanges { get; set; } = true;
+        public bool HistoryEnabled { get; set; } = true;
+        public int HistoryLimit { get; set; } = 100;
+        public IFlowHistory? History { get; set; }
+    }
+
+    private sealed class AppHistory : IFlowHistory
+    {
+        public int Checkpoints, Undos, Redos;
+        public bool CanUndo => false;
+        public bool CanRedo => false;
+        public void Checkpoint() => Checkpoints++;
+        public void Undo() => Undos++;
+        public void Redo() => Redos++;
+    }
+
+    [Fact]
+    public void The_editor_records_and_steps_its_own_history_but_not_in_controlled_mode_and_delegates_to_the_application()
+    {
+        var host = new EditHost { Nodes = [N("a", 0, 0)], HistoryLimit = 1 };
+        var editor = new GraphEditor(host, new ClipboardSlot());
+
+        Assert.True(editor.Checkpoint());
+        host.Nodes = [N("a", 50, 0)];
+        Assert.True(editor.Checkpoint()); // the limit of 1 keeps only this state
+        Assert.Equal(HistoryStep.Restore, editor.Step(undo: true, out var snapshot));
+        Assert.Equal(50, snapshot.Nodes[0].Position.X);
+        Assert.Equal(HistoryStep.None, editor.Step(undo: true, out _));
+        Assert.True(editor.CanRedo);
+
+        host.AutoApplyChanges = false;
+        Assert.False(editor.Checkpoint());
+        Assert.Equal(HistoryStep.None, editor.Step(undo: false, out _));
+
+        var app = new AppHistory();
+        host.History = app;
+        Assert.True(editor.Checkpoint());
+        Assert.Equal(HistoryStep.ByApplication, editor.Step(undo: true, out _)); // delegated even with CanUndo false
+        Assert.Equal(HistoryStep.ByApplication, editor.Step(undo: false, out _));
+        Assert.Equal((1, 1, 1), (app.Checkpoints, app.Undos, app.Redos));
+        Assert.False(editor.CanUndo);
+    }
+
+    [Fact]
+    public void The_editor_keeps_its_clipboard_on_an_empty_copy_and_offsets_each_paste_unless_locked()
+    {
+        var host = new EditHost { Nodes = [N("a", 0, 0) with { Selected = true }, N("b", 200, 0)], Edges = [new Edge("e", "a", "b")] };
+        var slot = new ClipboardSlot();
+        var editor = new GraphEditor(host, slot);
+        Assert.False(editor.CanPaste);
+        Assert.Null(editor.NextPaste());
+
+        Assert.True(editor.Copy());
+        host.Nodes = [N("a", 0, 0), N("b", 200, 0)];
+        Assert.False(editor.Copy()); // nothing selected: the copy of "a" stays
+        Assert.Equal(20, editor.NextPaste()!.Nodes[0].Position.X);
+        Assert.Equal(40, editor.NextPaste()!.Nodes[0].Position.X);
+        Assert.True(new GraphEditor(new EditHost(), slot).CanPaste); // another view on the same slot pastes it too
+
+        host.IsLocked = true;
+        Assert.False(editor.CanPaste);
+        Assert.Null(editor.NextPaste());
+    }
+
+    [Fact]
+    public void The_editor_lists_what_a_deletion_takes_splits_an_edge_and_adds_edges_without_duplicates()
+    {
+        var host = new EditHost
+        {
+            Nodes = [N("p", 0, 0), N("c", 10, 10, parent: "p"), N("x", 300, 0)],
+            Edges = [new Edge("e1", "c", "x"), new Edge("e2", "x", "p"), new Edge("e3", "x", "x")]
+        };
+        var editor = new GraphEditor(host, new ClipboardSlot());
+
+        var (nodes, edges) = editor.Deleted(GraphDeletion.Plan(host.Nodes, host.Edges, ["p"], ["e3"])!);
+        Assert.Equal(["p", "c"], nodes.Select(n => n.Id));
+        Assert.Equal(["e1", "e2", "e3"], edges.Select(e => e.Id));
+
+        var (knotChanges, edgeChanges, knotId) = editor.Split("e2", new XYPosition(100, 0))!.Value;
+        Assert.Equal(knotId, Assert.IsType<NodeAddChange>(Assert.Single(knotChanges)).Item.Id);
+        Assert.Collection(edgeChanges, c => Assert.IsType<EdgeReplaceChange>(c), c => Assert.IsType<EdgeAddChange>(c));
+        Assert.Null(editor.Split("missing", XYPosition.Zero));
+
+        var added = editor.AdditionsWithoutDuplicates([new Edge("dup", "c", "x"), new Edge("e1", "p", "x"), new Edge("n", "p", "x"), new Edge("n2", "p", "x")]);
+        Assert.Equal(["n"], added.Select(c => ((EdgeAddChange)c).Item.Id));
+        Assert.Equal(["a", "b"], GraphEditor.Additions([N("a", 0, 0), N("b", 0, 0)]).Select(c => ((NodeAddChange)c).Item.Id));
+
+        host.IsLocked = true;
+        Assert.Null(editor.Split("e1", XYPosition.Zero));
+    }
+    // ---------- Tree index ----------
+
+    [Fact]
+    public void The_tree_index_matches_the_public_depths_and_absolute_positions_and_reuses_its_collections()
+    {
+        var nodes = new[]
+        {
+            N("a", 10, 20, w: 200, h: 100),
+            N("b", 5, 5, w: 80, h: 40, parent: "a"),
+            N("c", 1, 2, w: 20, h: 10, parent: "b"),
+            N("d", 300, 0),
+            N("orphan", 7, 7, parent: "missing")
+        };
+        var index = new TreeIndex();
+        var origin = new XYPosition(0.5, 0.5);
+
+        index.Compute(nodes, XYPosition.Zero, hasTree: true, shifted: false);
+        Assert.Equal(NodeTree.Depths(nodes), index.Depths);
+        Assert.Equal(NodeConstraints.Absolute(nodes, XYPosition.Zero), index.Absolute);
+        var depths = index.Depths;
+        var absolute = index.Absolute;
+
+        index.Compute(nodes, origin, hasTree: true, shifted: true);
+        Assert.Equal(NodeConstraints.Absolute(nodes, origin), index.Absolute);
+        Assert.Same(depths, index.Depths);
+        Assert.Same(absolute, index.Absolute);
+
+        index.Clear();
+        Assert.Empty(index.Depths);
+        Assert.Empty(index.Absolute);
+    }
 }

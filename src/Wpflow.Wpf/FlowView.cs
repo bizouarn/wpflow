@@ -33,7 +33,7 @@ public sealed class ConnectEventArgs(Connection connection) : EventArgs
 ///     By default (<see cref="AutoApplyChanges" />) the changes requested by the UI are applied to
 ///     <see cref="Nodes" /> / <see cref="Edges" />; set it to <c>false</c> for a "controlled" mode.
 /// </summary>
-public partial class FlowView : ContentControl
+public partial class FlowView : ContentControl, IEditHost
 {
     private enum Mode
     {
@@ -380,7 +380,8 @@ public partial class FlowView : ContentControl
     private bool _pressedPane;
     private bool _flushQueued;
     private readonly Dictionary<string, (double W, double H)> _measured = new();
-    private readonly GraphHistory _history = new();
+    private readonly GraphEditor _editor;
+    private static readonly ClipboardSlot SharedClipboard = new(); // one can paste into another FlowView
     private readonly MatrixTransform _viewportTransform = new();
     private Func<string, Node?>? _nodeLookup;
     private Func<string, IReadOnlyList<HandleInfo>?>? _handleLookup;
@@ -422,6 +423,7 @@ public partial class FlowView : ContentControl
 
     public FlowView()
     {
+        _editor = new GraphEditor(this, SharedClipboard);
         Focusable = true;
         AllowDrop = true;
         InitCommands();
@@ -516,17 +518,7 @@ public partial class FlowView : ContentControl
     /// <summary>Records the current state before a structural change (move, deletion, connection).</summary>
     internal void PushHistory()
     {
-        if (History is { } history) // the ViewModel's history: it records what it wants
-        {
-            history.Checkpoint();
-            UpdateHistoryState();
-            return;
-        }
-
-        // No history in controlled mode: it belongs to the application, and the view could not apply it.
-        if (!HistoryEnabled || !AutoApplyChanges) return;
-        _history.Push(Nodes, Edges);
-        UpdateHistoryState();
+        if (_editor.Checkpoint()) UpdateHistoryState();
     }
 
     public void Undo() => StepHistory(undo: true);
@@ -535,19 +527,9 @@ public partial class FlowView : ContentControl
 
     private void StepHistory(bool undo)
     {
-        if (History is { } history)
-        {
-            if (undo) history.Undo();
-            else history.Redo();
-            UpdateHistoryState();
-            return;
-        }
-
-        if (!AutoApplyChanges) return; // in controlled mode, the history belongs to the caller
-        GraphHistory.Snapshot snapshot;
-        if (!(undo ? _history.TryUndo(Nodes, Edges, out snapshot) : _history.TryRedo(Nodes, Edges, out snapshot))) return;
-        Restore(snapshot);
-        UpdateHistoryState();
+        var step = _editor.Step(undo, out var snapshot);
+        if (step == HistoryStep.Restore) Restore(snapshot);
+        if (step != HistoryStep.None) UpdateHistoryState();
     }
 
     private void Restore(GraphHistory.Snapshot state)
@@ -578,7 +560,7 @@ public partial class FlowView : ContentControl
     // Two indexes swapped on each update (no reallocation): the current and the previous one (to detect additions,
     // removals and modified nodes without a temporary HashSet).
     private Dictionary<string, Node> _previousIndex = new();
-    private Dictionary<string, int>? _depths;
+    private readonly TreeIndex _tree = new(); // depths and absolute positions, refilled in place
     private bool _hasTree;
     private Core.Rect _showRect, _keepRect;
     private readonly HashSet<string> _changedNodes = new();
@@ -610,10 +592,11 @@ public partial class FlowView : ContentControl
         }
 
         _hasTree = hasTree;
-        _depths = _hasTree ? NodeTree.Depths(nodes) : null;
         _elevated = NodeZOrder.ElevatedSet(nodes, ZIndexMode);
         // With an origin, the top-left corner of a child starts from the top-left corner (already shifted) of its parent.
-        var abs = !_hasTree ? null : shifted ? NodeConstraints.AbsoluteWithOrigin(nodes, origin) : NodeTree.AbsolutePositions(nodes);
+        if (_hasTree) _tree.Compute(nodes, origin, true, shifted);
+        else _tree.Clear();
+        var abs = _hasTree ? _tree.Absolute : null;
         _virtualized = OnlyRenderVisibleElements;
         ComputeViewRects();
 
@@ -876,7 +859,7 @@ public partial class FlowView : ContentControl
         if (host.Visibility != want) host.Visibility = want;
         var elevated = _elevated?.Contains(raw.Id) == true;
         if (ReferenceEquals(host.Node, raw) && host.AbsolutePosition == absolute.Position && host.Elevated == elevated) return;
-        host.SetNode(raw, absolute.Position, _depths?.GetValueOrDefault(raw.Id) ?? 0, elevated);
+        host.SetNode(raw, absolute.Position, _tree.Depths.GetValueOrDefault(raw.Id), elevated);
     }
 
     /// <summary>
@@ -905,8 +888,6 @@ public partial class FlowView : ContentControl
 
     /// <summary>Nodes in absolute coordinates (for MiniMap and external components).</summary>
     public IEnumerable<Node> AbsoluteNodes => _nodeIndex.Values.Where(n => !n.Hidden);
-
-    internal Core.Rect? NodeRectOf(string id) => _nodeIndex.TryGetValue(id, out var n) ? n.Rect : null;
 
     /// <summary>Rectangle of a node for the virtualization of the edges: measured, otherwise assumed.</summary>
     internal Core.Rect? ViewRectOf(string id) => _nodeIndex.TryGetValue(id, out var n) ? n.Rect ?? Virtualization.AssumedRect(n) : null;

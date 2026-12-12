@@ -104,7 +104,7 @@ public partial class FlowView
                 items => SetCurrentValue(NodesProperty, items), () => NodeFactory);
             adapter.Defer = RunLater;
             // A change made by the application must not be undone by the cancellation of a gesture.
-            adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
+            adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_editor.History, adapter, before, after);
             ReportMappingWarnings(adapter);
             ClearHistory();
         }
@@ -126,7 +126,7 @@ public partial class FlowView
         var adapter = _edgeSource = new EdgeSourceAdapter(source, EdgeMapping ?? Wpflow.Wpf.EdgeMapping.Default, () => Edges,
             items => SetCurrentValue(EdgesProperty, items), () => EdgeFactory, () => _nodeSource);
         adapter.Defer = RunLater;
-        adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
+        adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_editor.History, adapter, before, after);
         ReportMappingWarnings(adapter);
         ClearHistory();
     }
@@ -152,7 +152,7 @@ public partial class FlowView
     /// <summary>Clears the view's history (after loading another document, for example).</summary>
     public void ClearHistory()
     {
-        _history.Clear();
+        _editor.History.Clear();
         UpdateHistoryState();
     }
 

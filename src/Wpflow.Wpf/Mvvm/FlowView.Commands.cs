@@ -203,7 +203,7 @@ public partial class FlowView
     /// <summary>Recomputes <see cref="CanUndo" /> / <see cref="CanRedo" /> (own history or the ViewModel's one).</summary>
     private void UpdateHistoryState()
     {
-        var (undo, redo) = History is { } h ? (h.CanUndo, h.CanRedo) : (_history.CanUndo, _history.CanRedo);
+        var (undo, redo) = (_editor.CanUndo, _editor.CanRedo);
         if (CanUndo != undo) SetValue(CanUndoKey, undo);
         if (CanRedo != redo) SetValue(CanRedoKey, redo);
         CommandManager.InvalidateRequerySuggested();

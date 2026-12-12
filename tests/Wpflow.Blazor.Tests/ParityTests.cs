@@ -33,6 +33,40 @@ public sealed class ParityTests : FlowViewTestContext
     }
 
     [Fact]
+    public async Task Adding_edges_skips_an_existing_id_or_connection()
+    {
+        var cut = Render([A, B, new Node("c", new XYPosition(600, 0))], [Link]);
+
+        await cut.InvokeAsync(() => cut.Instance.AddEdges([new Edge("x", "a", "b"), new Edge("e", "b", "c"), new Edge("e2", "b", "c")]));
+
+        Assert.Equal(["e", "e2"], cut.Instance.Edges.Select(e => e.Id));
+    }
+
+    [Fact]
+    public async Task Paste_deselects_in_its_own_change_before_adding_and_an_empty_copy_keeps_the_clipboard()
+    {
+        var batches = new List<IReadOnlyList<NodeChange>>();
+        var cut = Render([A, B with { Selected = false }], [], p =>
+            p.Add(f => f.OnNodesChange, EventCallback.Factory.Create<IReadOnlyList<NodeChange>>(this, batches.Add)));
+        Assert.True(cut.Instance.Copy());
+        await cut.InvokeAsync(() => cut.Instance.SelectOnly(null, null));
+        Assert.False(cut.Instance.Copy()); // nothing selected: the copy of "a" stays
+        await cut.InvokeAsync(() => cut.Instance.SelectOnly("b", null));
+        batches.Clear();
+
+        Assert.True(await cut.InvokeAsync(() => cut.Instance.Paste()));
+
+        Assert.Equal(2, batches.Count);
+        Assert.All(batches[0], c => Assert.IsType<NodeSelectChange>(c));
+        var added = Assert.IsType<NodeAddChange>(Assert.Single(batches[1])).Item;
+        Assert.Equal([added.Id], cut.Instance.SelectedNodes.Select(n => n.Id));
+        Assert.NotEqual("b", added.Id);
+
+        await cut.InvokeAsync(() => cut.Instance.SetLocked(true));
+        Assert.False(await cut.InvokeAsync(() => cut.Instance.Cut()));
+    }
+
+    [Fact]
     public async Task In_controlled_mode_the_view_keeps_no_history()
     {
         var changes = new List<NodeChange>();

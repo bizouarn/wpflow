@@ -229,7 +229,7 @@ Do not give `Nodes` / `Edges` at the same time as a source.
 | `NodeFactory`, `EdgeFactory` | Create the ViewModel of an element added by the view (connection, paste, `LoadJson`). |
 | `SelectedNodeItems`, `SelectedEdgeItems`, `SelectedNode` (+ `…Changed`) | Selection as ViewModels. A **new** value selects; the same one, given again at each render without a binding, is ignored. `SelectedNodes` remains the list of `record`s. |
 | `ControllerChanged` | Hands an `IFlowController` (asynchronous) to your ViewModel. |
-| `History` | Your history (`Wpflow.Blazor.IFlowHistory`) instead of the view's own. |
+| `History` | Your history (`Wpflow.Core.IFlowHistory`, the same interface as in WPF) instead of the view's own. |
 
 `NodeModel(id)` and `EdgeModel(id)` give the ViewModel of an element from an event.
 
