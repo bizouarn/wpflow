@@ -616,6 +616,15 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
 
     internal static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
 
+    /// <summary>The CSS that puts a toolbar (<see cref="NodeToolbar" />, <see cref="EdgeToolbar" />) outside its anchor, on one side, at a distance.</summary>
+    internal static string ToolbarOffset(Position side, double offset) => side switch
+    {
+        Position.Top => $"bottom:calc(100% + {F(offset)}px);",
+        Position.Bottom => $"top:calc(100% + {F(offset)}px);",
+        Position.Left => $"right:calc(100% + {F(offset)}px);",
+        _ => $"left:calc(100% + {F(offset)}px);"
+    };
+
     // The transform of the content: one string per pan or zoom step, not one per number and per part.
     private (Viewport For, string Style) _viewportStyle;
 
