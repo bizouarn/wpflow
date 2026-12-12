@@ -548,18 +548,21 @@ public partial class FlowView
             // A node dragged without a prior selection (SelectNodesOnDrag false) stays unselected.
         }
 
-        var changes = new List<NodeChange>(first ? _dragStart.Count * 2 : _dragStart.Count);
+        // One array of the right size: this runs at every mouse move.
+        var changes = new NodeChange[first ? _dragStart.Count * 2 : _dragStart.Count];
+        var i = 0;
         foreach (var (id, start) in _dragStart)
         {
-            if (first) changes.Add(new NodeInteractionChange(id, true));
+            if (first) changes[i++] = new NodeInteractionChange(id, true);
             var pos = new XYPosition(start.X + dx, start.Y + dy);
             if (SnapGrid is { } g and > 0) pos = ViewportMath.SnapPosition(pos, g, g);
             pos = ConstrainPosition(_nodeIndex[id], pos);
-            changes.Add(new NodePositionChange(id, pos));
+            changes[i++] = new NodePositionChange(id, pos);
         }
 
         await ApplyNodeChanges(changes);
         await ExpandParents();
+        if (!OnNodeDrag.HasDelegate && !OnSelectionDrag.HasDelegate) return; // arguments only when listened to, as in WPF
         var moved = DraggedNodes();
         var drag = new NodeDragEventArgs(_nodeIndex[_pressedNode ?? moved[0].Id], moved, MakePointer(_pointer));
         await OnNodeDrag.InvokeAsync(drag);
@@ -569,7 +572,7 @@ public partial class FlowView
     /// <summary>Enlarges the parents that the moved children overflow (<see cref="ParentExpansion" />).</summary>
     private async Task ExpandParents()
     {
-        if (_depth.Count == 0) return;
+        if (_tree.Depths.Count == 0) return;
         _rawLookup ??= id => _nodeIndex.GetValueOrDefault(id);
         var moved = ViewLogic.KeysOf(_dragStart);
         foreach (var parentId in ParentExpansion.Parents(moved, _rawLookup))

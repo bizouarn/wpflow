@@ -865,4 +865,35 @@ public sealed class InteractionTests
         host.IsLocked = true;
         Assert.Null(editor.Split("e1", XYPosition.Zero));
     }
+    // ---------- Tree index ----------
+
+    [Fact]
+    public void The_tree_index_matches_the_public_depths_and_absolute_positions_and_reuses_its_collections()
+    {
+        var nodes = new[]
+        {
+            N("a", 10, 20, w: 200, h: 100),
+            N("b", 5, 5, w: 80, h: 40, parent: "a"),
+            N("c", 1, 2, w: 20, h: 10, parent: "b"),
+            N("d", 300, 0),
+            N("orphan", 7, 7, parent: "missing")
+        };
+        var index = new TreeIndex();
+        var origin = new XYPosition(0.5, 0.5);
+
+        index.Compute(nodes, XYPosition.Zero, hasTree: true, shifted: false);
+        Assert.Equal(NodeTree.Depths(nodes), index.Depths);
+        Assert.Equal(NodeConstraints.Absolute(nodes, XYPosition.Zero), index.Absolute);
+        var depths = index.Depths;
+        var absolute = index.Absolute;
+
+        index.Compute(nodes, origin, hasTree: true, shifted: true);
+        Assert.Equal(NodeConstraints.Absolute(nodes, origin), index.Absolute);
+        Assert.Same(depths, index.Depths);
+        Assert.Same(absolute, index.Absolute);
+
+        index.Clear();
+        Assert.Empty(index.Depths);
+        Assert.Empty(index.Absolute);
+    }
 }

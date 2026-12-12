@@ -560,7 +560,7 @@ public partial class FlowView : ContentControl, IEditHost
     // Two indexes swapped on each update (no reallocation): the current and the previous one (to detect additions,
     // removals and modified nodes without a temporary HashSet).
     private Dictionary<string, Node> _previousIndex = new();
-    private Dictionary<string, int>? _depths;
+    private readonly TreeIndex _tree = new(); // depths and absolute positions, refilled in place
     private bool _hasTree;
     private Core.Rect _showRect, _keepRect;
     private readonly HashSet<string> _changedNodes = new();
@@ -592,10 +592,11 @@ public partial class FlowView : ContentControl, IEditHost
         }
 
         _hasTree = hasTree;
-        _depths = _hasTree ? NodeTree.Depths(nodes) : null;
         _elevated = NodeZOrder.ElevatedSet(nodes, ZIndexMode);
         // With an origin, the top-left corner of a child starts from the top-left corner (already shifted) of its parent.
-        var abs = !_hasTree ? null : shifted ? NodeConstraints.AbsoluteWithOrigin(nodes, origin) : NodeTree.AbsolutePositions(nodes);
+        if (_hasTree) _tree.Compute(nodes, origin, true, shifted);
+        else _tree.Clear();
+        var abs = _hasTree ? _tree.Absolute : null;
         _virtualized = OnlyRenderVisibleElements;
         ComputeViewRects();
 
@@ -858,7 +859,7 @@ public partial class FlowView : ContentControl, IEditHost
         if (host.Visibility != want) host.Visibility = want;
         var elevated = _elevated?.Contains(raw.Id) == true;
         if (ReferenceEquals(host.Node, raw) && host.AbsolutePosition == absolute.Position && host.Elevated == elevated) return;
-        host.SetNode(raw, absolute.Position, _depths?.GetValueOrDefault(raw.Id) ?? 0, elevated);
+        host.SetNode(raw, absolute.Position, _tree.Depths.GetValueOrDefault(raw.Id), elevated);
     }
 
     /// <summary>
