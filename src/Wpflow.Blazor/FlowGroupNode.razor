@@ -1,0 +1,57 @@
+@namespace Wpflow.Blazor
+@implements IDisposable
+
+@* A ready-made grouping node: a header above a translucent area that holds other nodes, as the GroupingNode of Nodify. The nodes
+   that lie entirely inside it follow when it is dragged (or moved with the arrow keys), without being its children; it stays behind
+   the nodes of its level, even selected, and it can be resized when selected. Give the node a size (FixedWidth / FixedHeight). *@
+<div class="wf-group-node">
+    @if (CanResize)
+    {
+        <NodeResizer NodeMinWidth="MinWidth" NodeMinHeight="MinHeight" />
+    }
+    @if (HeaderContent != null || Header != null)
+    {
+        <div class="wf-group-node-header">@if (HeaderContent != null) { @HeaderContent } else { @Header }</div>
+    }
+    <div class="wf-group-node-body">@ChildContent</div>
+</div>
+
+@code {
+    [CascadingParameter] private FlowView? Flow { get; set; }
+    [CascadingParameter(Name = "WfNode")] private Node? Node { get; set; }
+
+    /// <summary>Text of the header; no header when it and <see cref="HeaderContent" /> are <c>null</c>.</summary>
+    [Parameter] public object? Header { get; set; }
+
+    /// <summary>Content of the header, instead of <see cref="Header" />.</summary>
+    [Parameter] public RenderFragment? HeaderContent { get; set; }
+
+    /// <summary>Content drawn in the area, under the nodes it holds.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The nodes entirely inside the group follow it when it moves (default <c>true</c>); <c>false</c> moves it alone.</summary>
+    [Parameter] public bool MovesContent { get; set; } = true;
+
+    /// <summary>Shows resize handles when the group is selected (default <c>true</c>).</summary>
+    [Parameter] public bool CanResize { get; set; } = true;
+
+    /// <summary>The smallest size the resize handles allow.</summary>
+    [Parameter] public double MinWidth { get; set; } = 120;
+
+    [Parameter] public double MinHeight { get; set; } = 80;
+
+    private string? _registered;
+
+    protected override void OnParametersSet()
+    {
+        if (Node?.Id == _registered) return;
+        if (_registered != null) Flow?.SetGrouping(_registered, this, false);
+        _registered = Node?.Id;
+        if (_registered != null) Flow?.SetGrouping(_registered, this, true);
+    }
+
+    public void Dispose()
+    {
+        if (_registered != null) Flow?.SetGrouping(_registered, this, false);
+    }
+}

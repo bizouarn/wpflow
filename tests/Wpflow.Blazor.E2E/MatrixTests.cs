@@ -241,6 +241,15 @@ public abstract class MatrixTests(DemoFixture app)
             await page.WaitForTimeoutAsync(300);
         }
 
+        /// <summary>Alt + drag across the middle of r-lines, from the background above it to the background below it.</summary>
+        private async Task CutAcrossLines()
+        {
+            var on = await OnEdge(0.5);
+            await page.Keyboard.DownAsync("Alt");
+            await Drag((on.X, on.Y - 50), (on.X, on.Y + 50));
+            await page.Keyboard.UpAsync("Alt");
+        }
+
         private async Task ClickWith(string key, (double X, double Y) p)
         {
             await page.Keyboard.DownAsync(key);
@@ -325,6 +334,7 @@ public abstract class MatrixTests(DemoFixture app)
                 "pane.middle-click" => P(async () => await Middle(await Blank())),
                 "pane.drag-under-threshold" => P(async () => await DragBy(await Blank(), 6, 0)),
                 "pane.drag" => DragPane(),
+                "pane.alt-drag-cut" or "locked.pane.alt-drag" => P(CutAcrossLines),
                 "pane.drag-with-selection" => P(async () => await DragBy(await Blank(), 80, 40), () => Select("orders")),
                 "pane.click-after-drag-back" => P(async () => await ThereAndBack(await Blank())),
                 "pane.middle-drag" => P(async () => await DragBy(await Blank(), 80, 40, MouseButton.Middle)),
@@ -339,7 +349,7 @@ public abstract class MatrixTests(DemoFixture app)
 
                 "edge.click" or "background.edge-click" or "locked.edge.click" or "edge-not-selectable.click" => ClickEdge(),
                 "edge.click-near-end" => P(async () => await Click(await OnEdge(pixels: 14))),
-                "edge.double-click" => P(async () => await DoubleClick(await OnEdge())),
+                "edge.double-click" or "edge.double-click-split" => P(async () => await DoubleClick(await OnEdge())),
                 "edge.right-click" => P(async () => await Right(await OnEdge())),
                 "edge.middle-click" => P(async () => await Middle(await OnEdge())),
                 "edge.ctrl-click-adds" => P(async () => await ClickWith("Control", await OnEdge()), () => Select("orders")),

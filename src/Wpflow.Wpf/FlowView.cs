@@ -43,6 +43,9 @@ public partial class FlowView : ContentControl
         Connect,
         Select,
 
+        /// <summary>Alt + drag on the background: a cutting line, the edges it crosses are deleted on release.</summary>
+        Cut,
+
         /// <summary>Press near an end of an edge: it is a reconnection if the mouse moves away from it, otherwise a click.</summary>
         ReconnectPending
     }
@@ -363,6 +366,7 @@ public partial class FlowView : ContentControl
     private Grid? _viewportGrid;
     private Path? _connectionPath;
     private Border? _selectionBox;
+    private System.Windows.Shapes.Line? _cutLine;
 
     private Mode _mode;
     private Point _mouseStart;
@@ -485,6 +489,7 @@ public partial class FlowView : ContentControl
         _nodeCanvas = GetTemplateChild("PART_Nodes") as Canvas;
         _connectionPath = GetTemplateChild("PART_Connection") as Path;
         _selectionBox = GetTemplateChild("PART_Selection") as Border;
+        _cutLine = GetTemplateChild("PART_CutLine") as System.Windows.Shapes.Line;
         _portal = GetTemplateChild("PART_Portal") as Canvas;
 
         // A new template starts from an empty canvas: the hosts of the old one are no longer in the tree.
@@ -1097,8 +1102,14 @@ public partial class FlowView : ContentControl
     }
 
     /// <summary>Selected draggable nodes; a child whose ancestor is also selected already follows its parent.</summary>
-    private Dictionary<string, XYPosition> CollectDragStart(string? pressedId = null, bool additive = false) =>
-        DragSelection.CollectStart(Nodes, NodesDraggable, ElementsSelectable, SelectNodesOnDrag, pressedId, additive);
+    private Dictionary<string, XYPosition> CollectDragStart(string? pressedId = null, bool additive = false)
+    {
+        var start = DragSelection.CollectStart(Nodes, NodesDraggable, ElementsSelectable, SelectNodesOnDrag, pressedId, additive);
+        // A dragged grouping node (GroupNode) carries the nodes that lie inside it.
+        DragSelection.AddGroupContents(start, Nodes, id => _nodeIndex.TryGetValue(id, out var n) ? n : null,
+            id => _hosts.TryGetValue(id, out var host) && host.Grouping is { MovesContent: true });
+        return start;
+    }
 
     internal void DeleteSelection()
     {

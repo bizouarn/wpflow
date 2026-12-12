@@ -160,6 +160,80 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
     }
 
     [Fact]
+    public async Task A_double_click_on_an_edge_puts_a_knot_that_both_halves_go_through()
+    {
+        var h = Render(configure: p => p.Add(f => f.SplitEdgeOnDoubleClick, true));
+        await Measure(h);
+
+        await h.Cut.Find(Css.EdgeHit).TriggerEventAsync("ondblclick", new MouseEventArgs { ClientX = 200, ClientY = 70 });
+        h.Cut.Render(); // as the parent does through @bind-Nodes / @bind-Edges
+
+        var knot = h.Node("knot-1");
+        Assert.Equal((EdgeSplitting.KnotType, new XYPosition(200, 70)), (knot.Type, knot.Position));
+        Assert.Equal([("e-ab", "a", "knot-1"), ("e-ab-2", "knot-1", "b")], h.Edges.Select(e => (e.Id, e.Source, e.Target)));
+        Assert.Single(h.Cut.FindAll($"{Css.OfNode("knot-1")} .wf-knot"));
+
+        h.Cut.Render(p => p.Add(f => f.IsLocked, true));
+        string? none = "";
+        await h.Cut.InvokeAsync(async () => none = await h.Flow.SplitEdge("e-ab", new XYPosition(0, 0)));
+        Assert.Null(none);
+    }
+
+    [Fact]
+    public async Task A_group_node_carries_the_nodes_inside_it_and_stays_behind_them()
+    {
+        var inside = new Node("in", new XYPosition(40, 60));
+        var group = new Node("g", new XYPosition(0, 0), "frame", "Group", Selected: true);
+        var outside = new Node("out", new XYPosition(400, 60));
+        var h = Render([inside, group, outside], [], p => p.Add(f => f.NodeTemplate, n => b =>
+        {
+            if (n.Type != "frame") return;
+            b.OpenComponent<FlowGroupNode>(0);
+            b.AddAttribute(1, nameof(FlowGroupNode.Header), n.Data);
+            b.AddAttribute(2, nameof(FlowGroupNode.MovesContent), !Equals(n.Data, "alone"));
+            b.CloseComponent();
+        }));
+        await Measure(h, "in", "out");
+        await h.Cut.InvokeAsync(() => h.Flow.OnMeasured([Measured("g", 300, 200)]));
+
+        int ZIndex(string id) => int.Parse(System.Text.RegularExpressions.Regex.Match(
+            h.Cut.Find(Css.OfNode(id)).GetAttribute("style")!, @"z-index:(-?\d+)").Groups[1].Value);
+        Assert.True(ZIndex("g") < ZIndex("in"), "the selected group comes in front of what it holds");
+        Assert.Equal("Group", h.Cut.Find(".wf-group-node-header").TextContent);
+
+        await Key(h, "ArrowRight");
+        Assert.Equal(5, h.Node("g").Position.X);
+        Assert.Equal(45, h.Node("in").Position.X);
+        Assert.Equal(400, h.Node("out").Position.X);
+
+        await h.Cut.InvokeAsync(() => h.Flow.UpdateNodeData("g", "alone"));
+        h.Cut.Render(); // as the parent does through @bind-Nodes
+        Assert.Equal("alone", h.Cut.Find(".wf-group-node-header").TextContent);
+        await Key(h, "ArrowRight");
+        Assert.Equal(10, h.Node("g").Position.X);
+        Assert.Equal(45, h.Node("in").Position.X);
+    }
+
+    [Fact]
+    public async Task Alt_drag_on_the_background_draws_a_cutting_line_that_deletes_the_edges_it_crosses()
+    {
+        var h = Render();
+        await Measure(h);
+        var cut = true;
+        await h.Cut.InvokeAsync(async () => cut = await h.Flow.CutEdges(new XYPosition(500, 0), new XYPosition(500, 200)));
+        Assert.False(cut); // beside the edge
+
+        // Across the edge, which goes from a (top left) to b (bottom right).
+        await h.Cut.Find(Css.Flow).TriggerEventAsync("onpointerdown", new PointerEventArgs { ClientX = 200, ClientY = 0, AltKey = true });
+        await Move(h, 200, 80);
+        Assert.Single(h.Cut.FindAll(".wf-cut-line"));
+        await Move(h, 200, 160);
+        await Up(h, 200, 160);
+        Assert.Empty(h.Edges);
+        Assert.Empty(h.Cut.FindAll(".wf-cut-line"));
+    }
+
+    [Fact]
     public async Task DeleteKeys_are_configurable()
     {
         var h = Render(configure: p => p.Add(f => f.DeleteKeys, ["x"]));

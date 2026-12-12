@@ -14,6 +14,7 @@ public partial class FlowView
         DragNodes,
         Connect,
         Box,
+        Cut,
         Resize,
         Rotate,
         Reconnect
@@ -146,7 +147,13 @@ public partial class FlowView
         var panKey = _space && PanActivationKey == "Space" || Held(PanActivationKey, e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey);
         var selKey = Held(SelectionKey, e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey);
         _threshold = PaneDragThreshold;
-        if (button == 0 && CanSelect && !panKey && !flags.NoPan && (SelectionOnDrag || selKey))
+        if (button == 0 && e.AltKey && !IsLocked && !panKey)
+        {
+            // Alt + drag on the background: a cutting line, as in Nodify. Without a move, it stays a click on the background.
+            _mode = Mode.Cut;
+            _cutEnd = _startPointer;
+        }
+        else if (button == 0 && CanSelect && !panKey && !flags.NoPan && (SelectionOnDrag || selKey))
         {
             _mode = Mode.Box;
             _boxEnd = _startPointer;
@@ -203,7 +210,7 @@ public partial class FlowView
         }
 
         if (flags.NoDrag || !CanDrag || !n.Draggable) return;
-        _dragStart = DragSelection.CollectStart(Nodes, CanDrag, CanSelect, SelectNodesOnDrag, n.Id, _pressedMulti);
+        _dragStart = WithGroupContents(DragSelection.CollectStart(Nodes, CanDrag, CanSelect, SelectNodesOnDrag, n.Id, _pressedMulti));
         // Controlled mode: the requested selection is not applied yet, only the grabbed node follows the pointer.
         if (_dragStart.Count == 0) _dragStart[n.Id] = n.Position;
         _mode = Mode.DragNodes;
@@ -380,6 +387,11 @@ public partial class FlowView
                 _keepsNextRender = true; // the rectangle is outside the layer; a changed selection is reported by its changes
                 StateHasChanged();
                 break;
+            case Mode.Cut:
+                _cutEnd = _pointer;
+                _keepsNextRender = true; // the line is outside the layer
+                StateHasChanged();
+                break;
             case Mode.Resize:
                 await ResizeTo(flow.X - _startFlow.X, flow.Y - _startFlow.Y);
                 break;
@@ -441,6 +453,9 @@ public partial class FlowView
             case Mode.Box when _moved:
                 await OnSelectionEnd.InvokeAsync();
                 break;
+            case Mode.Cut when !clicked && !cancelled:
+                await CutEdges(_startFlow, ScreenToFlow(_pointer));
+                break;
             case Mode.Resize:
                 await FinishResize();
                 break;
@@ -486,7 +501,7 @@ public partial class FlowView
             var edge = Edges.FindById(_pressedEdge);
             if (edge != null) await RaiseClick(() => OnEdgeClick.InvokeAsync(new EdgeEventArgs(edge, pointer)), OnEdgeDoubleClick.HasDelegate);
         }
-        else if (mode is Mode.Pan or Mode.None or Mode.Box)
+        else if (mode is Mode.Pan or Mode.None or Mode.Box or Mode.Cut)
         {
             if (!_pressedMulti && !(_clickMode && mode == Mode.None)) await ClearSelection();
             await OnPaneClick.InvokeAsync(new PaneEventArgs(pointer));
@@ -822,6 +837,12 @@ public partial class FlowView
             IsValidating = _candidate != null && _candidatePending
         };
     }
+
+    // ---------- Cutting line ----------
+
+    private XYPosition _cutEnd; // pixels, relative to the container
+
+    private (XYPosition From, XYPosition To) CutLine() => (FlowToScreen(_startFlow), _cutEnd); // the start follows the background
 
     // ---------- Selection rectangle ----------
 

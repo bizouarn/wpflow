@@ -311,3 +311,49 @@ public static class SelectionOps
     public static string AnnounceEdge(Edge edge, Func<Edge, string?>? ariaLabel) =>
         (edge.AriaLabel ?? ariaLabel?.Invoke(edge)) is { } name ? $"{name} selected" : $"Edge {edge.Id} selected";
 }
+
+/// <summary>
+///     Splitting an edge with a reroute point, the <c>KnotNode</c> of Nodify: a small node of type <see cref="KnotType" /> through which
+///     the edge passes, to bend it where the user wants.
+/// </summary>
+public static class EdgeSplitting
+{
+    /// <summary>The type of a reroute node, drawn by the views as a small dot (WPF <c>KnotNode</c>, Blazor <c>FlowKnotNode</c>).</summary>
+    public const string KnotType = "knot";
+
+    /// <summary>
+    ///     The reroute node centered on <paramref name="at" /> (flow coordinates) and the two edges that replace <paramref name="edge" />:
+    ///     <c>Into</c> keeps its id, its source, its label and its selection and ends at the knot; <c>OutOf</c> is a copy that starts at the knot and keeps
+    ///     its target. The end marker goes to <c>OutOf</c> and the start marker stays on <c>Into</c>. Ids that <paramref name="nodes" /> and
+    ///     <paramref name="edges" /> already use are avoided.
+    /// </summary>
+    public static (Node Knot, Edge Into, Edge OutOf) Split(Edge edge, XYPosition at, IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges)
+    {
+        var nodeIds = new HashSet<string>();
+        foreach (var n in nodes) nodeIds.Add(n.Id);
+        var edgeIds = new HashSet<string>();
+        foreach (var e in edges) edgeIds.Add(e.Id);
+
+        var knot = new Node(Free(KnotType, nodeIds, 1), at, KnotType, Origin: new XYPosition(0.5, 0.5));
+        var into = edge with
+        {
+            Target = knot.Id, TargetHandle = null,
+            MarkerEnd = EdgeMarker.None, MarkerEndKey = null, MarkerEndOptions = null
+        };
+        var outOf = edge with
+        {
+            Id = Free(edge.Id, edgeIds, 2), Source = knot.Id, SourceHandle = null, Selected = false, Label = null, AriaLabel = null,
+            LabelStyle = null, MarkerStart = EdgeMarker.None, MarkerStartKey = null, MarkerStartOptions = null
+        };
+        return (knot, into, outOf);
+
+        static string Free(string id, HashSet<string> used, int first)
+        {
+            for (var i = first; ; i++)
+            {
+                var candidate = id + "-" + i.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                if (!used.Contains(candidate)) return candidate;
+            }
+        }
+    }
+}

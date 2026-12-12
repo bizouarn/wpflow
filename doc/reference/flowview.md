@@ -135,6 +135,7 @@ On the command side, `CommandsReceiveEventArgs="True"` makes `NodeClickCommand`,
 | `SelectNodesOnDrag` | `bool` | `true` | Pressing a node selects it; false: it moves without being selected (selection on click). |
 | `PanOnScroll` / `PanOnScrollSpeed` / `PanOnScrollMode` | `bool` / `double` / `Free`, `Vertical`, `Horizontal` | `false` / 0.5 / `Free` | The mouse wheel pans the view (Shift: horizontally); `ZoomActivationKey` forces zoom. |
 | `ZoomOnScroll` / `ZoomOnPinch` / `ZoomOnDoubleClick` | `bool` | `true` | Zoom with the wheel, with pinch, on double click on the background (×2, animated). |
+| `SplitEdgeOnDoubleClick` | `bool` | `false` | A double-click on an edge puts a reroute point there (`SplitEdge`), as in Nodify. |
 | `DeleteKeys` | `IReadOnlyList<Key>` | `Delete`, `Back` | Deletion keys; empty = no keyboard deletion. |
 | `SelectionKey` / `MultiSelectionKey` / `ZoomActivationKey` | `ModifierKeys` | `Shift` / `Control` / `Control` | Modifiers: selection rectangle, adding to the selection, forced zoom. |
 | `PanActivationKey` | `Key` | `Space` | While held, dragging pans the view even over a node. |
@@ -208,6 +209,8 @@ The same events exist in Blazor, and the same gestures raise them in the same or
 | `void UpdateNodeInternals(id)` | Measures a node and its handles again (`useUpdateNodeInternals`). Not needed when the node changes size or when a handle appears, disappears or changes property; necessary after only **moving** handles (margin changed by a style trigger, animation). |
 | `bool DeleteElements(nodeIds, edgeIds)` / `Task<bool> DeleteElementsAsync(...)` | Deletion by identifiers (descendants and linked edges included; `Deletable`, `BeforeDelete` and, for the asynchronous version, `BeforeDeleteAsync` are respected). |
 | `Task<bool> DisconnectHandle(nodeId, handleId, type)` | Deletes the edges that end at a handle, like `DeleteElementsAsync` (the Alt+click on a handle); `handleId` `null` = the handle without id. |
+| `Task<bool> CutEdges(from, to)` | Deletes the edges that the straight line from `from` to `to` (flow coordinates) crosses, as their path provider draws them, like `DeleteElementsAsync` (the cutting line, Alt + drag on the background). |
+| `string? SplitEdge(edgeId, at)` | Puts a reroute point on an edge, the `KnotNode` of Nodify: adds a node of type `knot` centred on `at` (flow coordinates) and replaces the edge with one that ends at it (same id, source, label and selection) and one that starts from it (id `<edge>-2`, same target, the end marker), as one step of the history. With sources, `NodeFactory` and `EdgeFactory` make the new ViewModels. Returns the id of the node, or `null` (unknown edge, locked view). |
 | `GetIntersectingNodes(Node` or `Rect, bool partially = true)` / `IsNodeIntersecting(...)` | Intersections, in absolute coordinates. |
 | `GetNodeConnections(nodeId, HandleType? type, handleId)` | Edges of a node. |
 | `Rect? GetNodesBounds(IEnumerable<string>? ids)` | Bounding rectangle. |

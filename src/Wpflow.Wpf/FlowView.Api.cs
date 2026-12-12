@@ -313,6 +313,43 @@ public partial class FlowView
         return edges.Count == 0 ? Task.FromResult(false) : DeleteElementsAsync(null, edges);
     }
 
+    /// <summary>
+    ///     Puts a reroute point on an edge, as the <c>KnotNode</c> of Nodify: adds a node of type <c>knot</c> centered on <paramref name="at" />
+    ///     (flow coordinates, drawn by <see cref="KnotNode" />) and replaces the edge with one that ends at it and one that starts from it
+    ///     (<see cref="EdgeSplitting.Split" />), as one step of the history. With sources, <see cref="NodeFactory" /> and
+    ///     <see cref="EdgeFactory" /> make the new ViewModels. Returns the id of the new node, or <c>null</c> (unknown edge, locked view).
+    /// </summary>
+    public string? SplitEdge(string edgeId, XYPosition at)
+    {
+        FlushSources();
+        if (IsLocked || Edges.FindById(edgeId) is not { } edge) return null;
+        var (knot, into, outOf) = EdgeSplitting.Split(edge, at, Nodes, Edges);
+        PushHistory();
+        ApplyNodeChanges([new NodeAddChange(knot)]);
+        ApplyEdgeChanges([new EdgeReplaceChange(edge.Id, into), new EdgeAddChange(outOf)]);
+        return knot.Id;
+    }
+
+    /// <summary>
+    ///     Deletes the edges that the straight line from <paramref name="from" /> to <paramref name="to" /> (flow coordinates) crosses, as
+    ///     drawn by their path provider: the cutting line of Nodify, drawn with Alt + drag on the background. It deletes like
+    ///     <see cref="DeleteElementsAsync" /> (non-deletable edges stay, <see cref="BeforeDelete" /> can cancel). Returns <c>false</c> if
+    ///     nothing is deleted.
+    /// </summary>
+    public Task<bool> CutEdges(XYPosition from, XYPosition to)
+    {
+        FlushSources();
+        var crossed = new List<string>();
+        foreach (var edge in Edges)
+        {
+            if (edge.Hidden || GetEdgeEnds(edge) is not var (s, sp, t, tp)) continue;
+            var provider = TryFindResource("wpflow-edge-" + edge.Type) as IEdgePathProvider ?? EdgePathProviders.ForType(edge.Type);
+            if (EdgeCutting.Crosses(provider.GetPath(new EdgeGeometry(s, sp, t, tp, edge)).Path, from, to)) crossed.Add(edge.Id);
+        }
+
+        return crossed.Count == 0 ? Task.FromResult(false) : DeleteElementsAsync(null, crossed);
+    }
+
     private bool ExecuteDelete(DeletePlan plan)
     {
         var (nodeSet, edgeSet, byNode) = (plan.Nodes, plan.Edges, plan.EdgesOfNodes);

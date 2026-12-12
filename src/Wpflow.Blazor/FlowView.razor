@@ -118,6 +118,12 @@
             <div class="wf-selection-box" style="@BoxStyle()"></div>
         }
 
+        @if (_mode == Mode.Cut && _moved)
+        {
+            var (cutFrom, cutTo) = CutLine();
+            <svg class="wf-cut-line"><line x1="@F(cutFrom.X)" y1="@F(cutFrom.Y)" x2="@F(cutTo.X)" y2="@F(cutTo.Y)" /></svg>
+        }
+
         @ChildContent
 
         <div class="wf-sr-only" role="status" aria-live="polite">@_announce</div>

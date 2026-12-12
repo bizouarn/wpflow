@@ -131,6 +131,60 @@ public static class DragSelection
             return map;
         }
     }
+
+    /// <summary>
+    ///     Adds to a drag the nodes that lie entirely inside a dragged grouping node (<c>GroupNode</c>, <c>FlowGroupNode</c>), as the
+    ///     grouping node of Nodify carries what it holds without being its parent. Hidden and non-draggable nodes stay; a node whose
+    ///     ancestor moves already follows it. Runs once at the start of a drag.
+    /// </summary>
+    /// <param name="start">The nodes the drag moves (start positions), completed in place.</param>
+    /// <param name="nodes">All the nodes.</param>
+    /// <param name="absolute">A node with its absolute position and its measured size, or <c>null</c>.</param>
+    /// <param name="isGroup">Is this node a grouping node?</param>
+    public static void AddGroupContents(Dictionary<string, XYPosition> start, IReadOnlyList<Node> nodes, Func<string, Node?> absolute,
+        Func<string, bool> isGroup)
+    {
+        List<Rect>? areas = null;
+        foreach (var id in start.Keys)
+            if (isGroup(id) && absolute(id)?.Rect is { } area)
+                (areas ??= []).Add(area);
+        if (areas == null) return;
+
+        var inside = new Dictionary<string, Node>();
+        for (var i = 0; i < nodes.Count; i++)
+        {
+            var n = nodes[i];
+            if (n.Hidden || !n.Draggable || start.ContainsKey(n.Id) || absolute(n.Id)?.Rect is not { } r) continue;
+            foreach (var a in areas)
+                if (r.X >= a.X && r.Y >= a.Y && r.Right <= a.Right && r.Bottom <= a.Bottom)
+                {
+                    inside[n.Id] = n;
+                    break;
+                }
+        }
+
+        if (inside.Count == 0) return;
+        Dictionary<string, Node>? byId = null;
+        foreach (var n in inside.Values)
+        {
+            var covered = false;
+            if (n.ParentId != null)
+            {
+                byId ??= Index(nodes);
+                for (var p = n.ParentId; p != null && byId.TryGetValue(p, out var parent); p = parent.ParentId)
+                    if (start.ContainsKey(p) || inside.ContainsKey(p)) { covered = true; break; }
+            }
+
+            if (!covered) start[n.Id] = n.Position;
+        }
+
+        static Dictionary<string, Node> Index(IReadOnlyList<Node> all)
+        {
+            var map = new Dictionary<string, Node>(all.Count);
+            foreach (var n in all) map[n.Id] = n;
+            return map;
+        }
+    }
 }
 
 /// <summary>Stacking of nodes (<c>zIndexMode</c>).</summary>
@@ -145,6 +199,15 @@ public static class NodeZOrder
             FlowZIndexMode.Manual => 0, // only Node.ZIndex counts
             _ => depth + ((node.Selected && elevateOnSelect && node.Type != "group") || elevated ? Elevation : 0)
         };
+
+    /// <summary>
+    ///     As the other overload; a grouping node (<paramref name="isGroup" />: <c>GroupNode</c>, <c>FlowGroupNode</c>) stays behind the nodes of
+    ///     its level, which it may hold without being their parent, and its selection does not bring it forward.
+    /// </summary>
+    public static int Compute(Node node, int depth, FlowZIndexMode mode, bool elevateOnSelect, bool elevated, bool isGroup) =>
+        !isGroup
+            ? Compute(node, depth, mode, elevateOnSelect, elevated)
+            : node.ZIndex ?? (mode == FlowZIndexMode.Manual ? 0 : depth - 1 + (elevated ? Elevation : 0));
 
     /// <summary>
     ///     In <see cref="FlowZIndexMode.Auto" />, the ancestors of a selected node and their descendants (otherwise the parent

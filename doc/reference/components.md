@@ -36,6 +36,26 @@ A ready-made node with ports, to place in a node template: a header, then one ro
 <flow:PortNode Header="{Binding Title}" Inputs="{Binding Inputs}" Outputs="{Binding Outputs}" />
 ```
 
+## KnotNode
+
+A reroute point, like the `KnotNode` of Nodify: the drawing of nodes of type `knot` (`EdgeSplitting.KnotType`), a 12 × 12 dot in the colour of the edges (`Flow.Edge`, `Flow.NodeBorderSelected` when selected) with a target and a source handle at its centre. The handles do not take the mouse: dragging the dot moves it, and a wire dropped on it ends there. `FlowView.SplitEdge` and `SplitEdgeOnDoubleClick` put one on an edge; restyle it with a `Style` targeting `flow:KnotNode`.
+
+## GroupNode
+
+A ready-made grouping node, to place in a node template, like the `GroupingNode` of Nodify: a header above a translucent area. The nodes that lie entirely inside it follow it when it is dragged or moved with the arrow keys, without being its children (`ParentId`): drop a node in it to put it in, drag it out to take it out. It stays behind the nodes of its level, even selected, and shows resize handles when selected (a `NodeResizer`). Give the node a size (`FixedWidth` / `FixedHeight`, or `WidthPath` / `HeightPath`). Colours from the theme (`Flow.GroupBackground`, `Flow.NodeBorder`, `Flow.NodeText`). Its `Content` is drawn in the area, under the nodes it holds.
+
+| Property | Type | Default | Description |
+|---|---|---|---|
+| `Header` / `HeaderTemplate` | `object?` / `DataTemplate?` | `null` | Content of the header; no header when `null`. |
+| `MovesContent` | `bool` | `true` | The nodes inside follow the group; `false` moves it alone. |
+| `CanResize` | `bool` | `true` | Resize handles when selected; `MinWidth` / `MinHeight` (120 / 80) bound them. |
+
+```xml
+<DataTemplate x:Key="wpflow-node-frame">
+    <flow:GroupNode Header="{Binding Data}" />
+</DataTemplate>
+```
+
 ## MiniMap
 
 Overview of the graph; clicking or dragging recentres the viewport. Place it in the `Content` of `FlowView`, or elsewhere with `Flow="{Binding ElementName=Flow}"`.

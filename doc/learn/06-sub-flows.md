@@ -36,6 +36,22 @@ Flow.Edges = [ new Edge("e1", "c1", "c2"), new Edge("e2", "c2", "free") ];
 
 The built-in `group` type is a translucent area with a thin border (keys `Flow.GroupBackground` and `Flow.NodeBorder`), with `Data` displayed as its title at the top left. For a custom group, define a `DataTemplate` keyed `wpflow-node-group`, or use another type: any node can have children as long as it has a size.
 
+## Grouping without parenting
+
+`GroupNode` (WPF) and `FlowGroupNode` (Blazor) draw a group that holds nodes without being their parent, like the `GroupingNode` of Nodify: the nodes that lie entirely inside it follow when it is dragged (or moved with the arrow keys), and a node joins or leaves it just by being dropped in or out of it. Their positions stay absolute, and nothing keeps them inside. Use it in a node template, and give the node a size:
+
+```xml
+<DataTemplate x:Key="wpflow-node-frame">
+    <flow:GroupNode Header="{Binding Data}" />
+</DataTemplate>
+```
+
+```razor
+<FlowView @bind-Nodes="_nodes" NodeTemplates="@(new Dictionary<string, RenderFragment<Node>> { ["frame"] = n => @<FlowGroupNode Header="@n.Data" /> })" />
+```
+
+It stays behind the nodes of its level, even selected, and can be resized when selected. `MovesContent="False"` moves it alone. See [Components](../reference/components.md#groupnode).
+
 ## Core side
 
 `NodeTree` exposes the calculations, usable without any UI:

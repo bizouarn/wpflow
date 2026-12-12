@@ -401,6 +401,7 @@ public partial class FlowView
             case (FlowElementKind.Edge, true):
                 EdgeDoubleClick?.Invoke(this, args);
                 RunElementCommand(EdgeDoubleClickCommand, args, element);
+                if (SplitEdgeOnDoubleClick && id != null) SplitEdge(id, position);
                 break;
             case (FlowElementKind.Node, false):
                 NodeContextMenuRequested?.Invoke(this, args);

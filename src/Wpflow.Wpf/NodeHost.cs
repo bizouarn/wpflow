@@ -98,6 +98,24 @@ public sealed class NodeHost : ContentControl
     /// <summary>True if the node was elevated because one of its descendants is selected (<see cref="FlowZIndexMode.Auto" />).</summary>
     internal bool Elevated { get; private set; }
 
+    /// <summary>The <see cref="GroupNode" /> shown in this node, if any: the node then stays behind its level and carries what it holds.</summary>
+    internal GroupNode? Grouping { get; private set; }
+
+    private int _depth;
+
+    internal void SetGrouping(GroupNode? grouping)
+    {
+        if (Grouping == grouping) return;
+        Grouping = grouping;
+        if (Node != null) ApplyZIndex(Node);
+    }
+
+    private void ApplyZIndex(Node node)
+    {
+        var z = NodeZOrder.Compute(node, _depth, _flow.ZIndexMode, _flow.ElevateNodesOnSelect, Elevated, Grouping != null);
+        if (Panel.GetZIndex(this) != z) Panel.SetZIndex(this, z);
+    }
+
     internal void SetNode(Node node, XYPosition absolute, int depth, bool elevated = false)
     {
         var rebuild = Node?.Type != node.Type || node.Data?.GetType() != _dataType;
@@ -113,8 +131,8 @@ public sealed class NodeHost : ContentControl
         }
         // A parent is below its children; a selected node comes in front (except groups, which would hide their children).
         Elevated = elevated;
-        var z = NodeZOrder.Compute(node, depth, _flow.ZIndexMode, _flow.ElevateNodesOnSelect, elevated);
-        if (Panel.GetZIndex(this) != z) Panel.SetZIndex(this, z);
+        _depth = depth;
+        ApplyZIndex(node);
         if (IsSelected != node.Selected) IsSelected = node.Selected;
         if (_rotation != node.Rotation)
         {
@@ -184,7 +202,12 @@ public sealed class NodeHost : ContentControl
 
         _contentKind = "default";
         ContentTemplate = null;
-        Content = node.Type == "group" ? BuildGroup(node) : BuildDefault(node);
+        Content = node.Type switch
+        {
+            "group" => BuildGroup(node),
+            EdgeSplitting.KnotType => new KnotNode(),
+            _ => BuildDefault(node)
+        };
         UpdateDefaultVisual(node);
     }
 

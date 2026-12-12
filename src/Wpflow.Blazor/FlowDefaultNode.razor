@@ -1,9 +1,14 @@
 @namespace Wpflow.Blazor
 
-@* Built-in nodes as in React Flow: input = source only, output = target only, default = both, group = area without handles. *@
+@* Built-in nodes as in React Flow: input = source only, output = target only, default = both, group = area without handles.
+   knot = a reroute point (FlowKnotNode). *@
 @if (Node.Type == "group")
 {
     <div class="wf-node-group">@Node.Data</div>
+}
+else if (Node.Type == EdgeSplitting.KnotType)
+{
+    <FlowKnotNode />
 }
 else
 {

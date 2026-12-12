@@ -164,6 +164,12 @@ public partial class FlowView
             if (edge is { Selectable: true }) Select([], [edgeId], additive);
             if (edge is { Reconnectable: true } && EdgesReconnectable) PrepareReconnect(edgeId, ScreenToFlow(pos));
         }
+        else if (Has(ModifierKeys.Alt) && !IsLocked)
+        {
+            // Alt + drag on the background: a cutting line, as in Nodify. Without a move, it stays a click on the background (which
+            // deselects on release, as in Blazor).
+            _mode = Mode.Cut;
+        }
         else if ((Has(SelectionKey) || SelectionOnDrag) && !IsLocked && ElementsSelectable)
         {
             _mode = Mode.Select;
@@ -262,6 +268,10 @@ public partial class FlowView
 
             case Mode.Select:
                 UpdateSelectionBox(pos);
+                break;
+
+            case Mode.Cut:
+                UpdateCutLine(pos);
                 break;
         }
     }
@@ -416,6 +426,7 @@ public partial class FlowView
         var source = _pressedSource;
         var wasConnect = _mode == Mode.Connect;
         var wasSelect = _mode == Mode.Select;
+        var wasCut = _mode == Mode.Cut;
         var wasPan = _mode == Mode.Pan && _panMoved;
         var flow = ScreenToFlow(pos);
 
@@ -458,6 +469,7 @@ public partial class FlowView
             ClickConnectStarted?.Invoke(this, StartArgs(armed, false));
         }
 
+        if (wasCut && moved) _ = CutEdges(_mouseStartFlow, flow);
         if (wasPan) ViewportMoveEnded?.Invoke(this, new ViewportMoveEventArgs(Viewport));
         if (box is { } area) SelectionEnded?.Invoke(this, new SelectionBoxEventArgs(area));
 
@@ -480,6 +492,7 @@ public partial class FlowView
         }
         else if (pane)
         {
+            if (wasCut) Select([], [], false);
             var args = PressArgs(FlowElementKind.Pane, null, flow, source);
             PaneClick?.Invoke(this, args);
             RunElementCommand(PaneClickCommand, args, flow);
@@ -548,6 +561,7 @@ public partial class FlowView
         CancelAsyncValidation();
         ClearConnectionLine();
         if (_selectionBox != null) _selectionBox.Visibility = Visibility.Collapsed;
+        if (_cutLine != null) _cutLine.Visibility = Visibility.Collapsed;
         if (IsMouseCaptured) ReleaseMouseCapture();
     }
 
@@ -676,7 +690,7 @@ public partial class FlowView
     }
 
     /// <summary>Arrows: moves the selected nodes by 5 px (20 with Shift), as in React Flow.</summary>
-    private void MoveSelectionByKeyboard(Key key, bool shift)
+    internal void MoveSelectionByKeyboard(Key key, bool shift)
     {
         if (IsLocked) return;
         var (dx, dy) = KeyboardMove.Delta(key switch
