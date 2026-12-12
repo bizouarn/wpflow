@@ -162,7 +162,7 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
     [Fact]
     public async Task A_double_click_on_an_edge_puts_a_knot_that_both_halves_go_through()
     {
-        var h = Render(configure: p => p.Add(f => f.SplitEdgeOnDoubleClick, true));
+        var h = Render(configure: p => p.Add(f => f.Gestures, FlowGestureMap.Default with { SplitEdge = FlowGesture.DoubleClick }));
         await Measure(h);
 
         await h.Cut.Find(Css.EdgeHit).TriggerEventAsync("ondblclick", new MouseEventArgs { ClientX = 200, ClientY = 70 });
@@ -231,6 +231,26 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
         await Up(h, 200, 160);
         Assert.Empty(h.Edges);
         Assert.Empty(h.Cut.FindAll(".wf-cut-line"));
+    }
+
+    [Fact]
+    public async Task The_gesture_table_remaps_the_cutting_line_and_splits_an_edge_on_a_single_click()
+    {
+        var h = Render(configure: p => p.Add(f => f.Gestures, FlowGestureMap.Parse("CutEdges=Ctrl+Alt+Click; SplitEdge=Shift+Click")));
+        await Measure(h);
+
+        // Alt alone no longer cuts: the drag pans.
+        await h.Cut.Find(Css.Flow).TriggerEventAsync("onpointerdown", new PointerEventArgs { ClientX = 200, ClientY = 0, AltKey = true });
+        await Move(h, 200, 80);
+        Assert.Empty(h.Cut.FindAll(".wf-cut-line"));
+        await Up(h, 200, 160);
+        Assert.Single(h.Edges);
+
+        // Shift + click on the edge splits it, after the click.
+        await Down(h.Cut.Find(Css.EdgeHit), 200, 70, shift: true);
+        await Up(h, 200, 70, shift: true);
+        Assert.Equal(["e-ab", "e-ab-2"], h.Edges.Select(e => e.Id));
+        Assert.Contains(h.Nodes, n => n.Type == EdgeSplitting.KnotType);
     }
 
     [Fact]

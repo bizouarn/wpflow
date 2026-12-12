@@ -582,6 +582,40 @@ public sealed class InteractionTests
         Assert.Equal(new FitViewOptions(0.2), new FitViewOptions(0.2));
     }
 
+    // ---------- Gesture table ----------
+
+    [Fact]
+    public void A_gesture_matches_its_exact_modifiers_and_clicks_and_reads_back_its_text()
+    {
+        var cut = FlowGesture.Parse(" ctrl + Alt+click ");
+        Assert.Equal(new FlowGesture(FlowModifiers.Control | FlowModifiers.Alt), cut);
+        Assert.True(cut.Matches(FlowModifiers.Control | FlowModifiers.Alt));
+        Assert.False(cut.Matches(FlowModifiers.Alt)); // exactly these keys
+        Assert.False(cut.Matches(FlowModifiers.Control | FlowModifiers.Alt | FlowModifiers.Shift));
+        Assert.False(cut.Matches(FlowModifiers.Control | FlowModifiers.Alt, clicks: 2));
+        Assert.Equal("Ctrl+Alt+Click", cut.ToString());
+        Assert.Equal(FlowGesture.DoubleClick, FlowGesture.Parse("DoubleClick"));
+        Assert.Equal(new FlowGesture(FlowModifiers.Meta, 2), FlowGesture.Parse("Cmd+DoubleClick"));
+        Assert.Throws<FormatException>(() => FlowGesture.Parse("Alt+Drag"));
+        Assert.Throws<FormatException>(() => FlowGesture.Parse("Hyper+Click"));
+    }
+
+    [Fact]
+    public void The_gesture_table_keeps_the_defaults_it_does_not_name_and_turns_off_with_None()
+    {
+        Assert.Equal("CutEdges=Alt+Click; DisconnectHandle=Alt+Click; SplitEdge=None", FlowGestureMap.Default.ToString());
+
+        var map = FlowGestureMap.Parse("SplitEdge=DoubleClick; cutedges=None;");
+        Assert.Equal(FlowGesture.DoubleClick, map.SplitEdge);
+        Assert.Null(map.CutEdges);
+        Assert.Equal(FlowGestureMap.Default.DisconnectHandle, map.DisconnectHandle);
+        Assert.Equal(map, FlowGestureMap.Parse(map.ToString())); // round trip
+
+        var converted = System.ComponentModel.TypeDescriptor.GetConverter(typeof(FlowGestureMap)).ConvertFromInvariantString("SplitEdge=Alt+Click");
+        Assert.Equal(FlowGestureMap.Default with { SplitEdge = new FlowGesture(FlowModifiers.Alt) }, converted);
+        Assert.Throws<FormatException>(() => FlowGestureMap.Parse("Teleport=Click"));
+    }
+
     // ---------- Reroute points ----------
 
     [Fact]

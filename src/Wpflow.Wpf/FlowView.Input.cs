@@ -19,6 +19,17 @@ public partial class FlowView
 
     private static bool Has(ModifierKeys key) => key != ModifierKeys.None && Keyboard.Modifiers.HasFlag(key);
 
+    /// <summary>The modifier keys held now, as a <see cref="FlowGesture" /> reads them.</summary>
+    private static FlowModifiers HeldModifiers()
+    {
+        var keys = Keyboard.Modifiers;
+        return (keys.HasFlag(ModifierKeys.Shift) ? FlowModifiers.Shift : 0) | (keys.HasFlag(ModifierKeys.Control) ? FlowModifiers.Control : 0)
+               | (keys.HasFlag(ModifierKeys.Alt) ? FlowModifiers.Alt : 0) | (keys.HasFlag(ModifierKeys.Windows) ? FlowModifiers.Meta : 0);
+    }
+
+    /// <summary>Do the keys held now and this click count make <paramref name="gesture" /> (one of <see cref="Gestures" />)?</summary>
+    private static bool Makes(FlowGesture? gesture, int clicks = 1) => gesture != null && gesture.Matches(HeldModifiers(), clicks);
+
     /// <summary>True if the clicked point is on the declared drag handle area (<see cref="NodeHost.DragHandleProperty" />) of the node.</summary>
     private static bool IsOnDragHandle(DependencyObject? source, NodeHost host)
     {
@@ -109,8 +120,8 @@ public partial class FlowView
             return;
         }
 
-        // Alt+click on a handle deletes its edges (as Nodify disconnects a connector); it is not a click on the node.
-        if (handle != null && host?.Node is { } owner && !IsLocked && Has(ModifierKeys.Alt))
+        // Alt+click on a handle (Gestures.DisconnectHandle) deletes its edges, as Nodify disconnects a connector; it is not a click on the node.
+        if (handle != null && host?.Node is { } owner && !IsLocked && Makes(Gestures?.DisconnectHandle, e.ClickCount))
         {
             _pressedNode = null;
             _ = DisconnectHandle(owner.Id, handle.Id, handle.Type);
@@ -164,9 +175,9 @@ public partial class FlowView
             if (edge is { Selectable: true }) Select([], [edgeId], additive);
             if (edge is { Reconnectable: true } && EdgesReconnectable) PrepareReconnect(edgeId, ScreenToFlow(pos));
         }
-        else if (Has(ModifierKeys.Alt) && !IsLocked)
+        else if (Makes(Gestures?.CutEdges, e.ClickCount) && !IsLocked)
         {
-            // Alt + drag on the background: a cutting line, as in Nodify. Without a move, it stays a click on the background (which
+            // Alt + drag on the background (Gestures.CutEdges): a cutting line, as in Nodify. Without a move, it stays a click on the background (which
             // deselects on release, as in Blazor).
             _mode = Mode.Cut;
         }
@@ -489,6 +500,7 @@ public partial class FlowView
             var args = PressArgs(FlowElementKind.Edge, edgeId, flow, source);
             EdgeClick?.Invoke(this, args);
             RunElementCommand(EdgeClickCommand, args, EdgeElement(edgeId));
+            if (Gestures?.SplitEdge is { Clicks: 1 } split && Makes(split)) SplitEdge(edgeId, flow); // after the click, as in Blazor
         }
         else if (pane)
         {

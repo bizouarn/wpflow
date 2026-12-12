@@ -41,8 +41,12 @@ public partial class FlowView
     [Parameter] public bool ZoomOnPinch { get; set; } = true;
     [Parameter] public bool ZoomOnDoubleClick { get; set; } = true;
 
-    /// <summary>A double-click on an edge puts a reroute point there (<see cref="SplitEdge" />), as in Nodify. Default <c>false</c>.</summary>
-    [Parameter] public bool SplitEdgeOnDoubleClick { get; set; }
+    /// <summary>
+    ///     The table of the gestures that are not settings of their own (<see cref="FlowGestureMap" />, like <c>EditorGestures.Mappings</c>
+    ///     of Nodify): cutting edges, disconnecting a handle, splitting an edge. Default <see cref="FlowGestureMap.Default" />; <c>null</c>
+    ///     turns them all off.
+    /// </summary>
+    [Parameter] public FlowGestureMap? Gestures { get; set; } = FlowGestureMap.Default;
 
     /// <summary>False: the wheel is left to the page when it neither zooms nor scrolls the view.</summary>
     [Parameter] public bool PreventScrolling { get; set; } = true;

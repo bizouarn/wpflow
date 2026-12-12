@@ -48,6 +48,7 @@
     private static object Typed(string name, string value)
     {
         if (name == "DeleteKeys") return Array.Empty<string>();
+        if (name == "Gestures") return FlowGestureMap.Parse(value);
         if (name == "PanOnDragButtons") return (IReadOnlyList<int>)[value == "Right" ? 2 : value == "Middle" ? 1 : 0];
         var type = typeof(FlowView).GetProperty(name)!.PropertyType;
         return Convert.ChangeType(value, Nullable.GetUnderlyingType(type) ?? type, CultureInfo.InvariantCulture);
