@@ -89,6 +89,31 @@ public class PortNodeTests
     }));
 
     [Fact]
+    public void Handles_show_whether_an_edge_ends_at_them_and_disconnecting_one_deletes_its_edges() => Sta.Run(() => Shown(flow =>
+    {
+        var a = new OperationVm("a", 0);
+        var b = new OperationVm("b", 400);
+        var links = new ObservableCollection<LinkVm> { new(a.Outputs[0], b.Inputs[1]) };
+        flow.NodesSource = new ObservableCollection<OperationVm> { a, b };
+        flow.EdgesSource = links;
+        Flush(flow);
+
+        string Connected() => string.Join(",", FlowView.FindDescendants<Handle>(flow).Where(h => h.IsConnected).Select(h => ((PortVm)h.Port!).Title));
+        Assert.Equal("out,in 2", Connected());
+
+        Assert.False(flow.DisconnectHandle("b", FlowPorts.IdOf(b.Inputs[0]), HandleType.Target).Result); // no edge there
+        Assert.True(flow.DisconnectHandle("b", FlowPorts.IdOf(b.Inputs[1]), HandleType.Target).Result);
+        Flush(flow);
+        Assert.Empty(links);
+        Assert.Empty(flow.Edges);
+        Assert.Equal("", Connected());
+
+        links.Add(new LinkVm(a.Outputs[0], b.Inputs[0]));
+        Flush(flow);
+        Assert.Equal("out,in 1", Connected());
+    }));
+
+    [Fact]
     public void A_port_node_shows_the_header_and_a_label_per_port() => Sta.Run(() => Shown(flow =>
     {
         flow.NodesSource = new ObservableCollection<OperationVm> { new("a", 0) };

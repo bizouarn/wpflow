@@ -53,6 +53,13 @@ public class Handle : Control
         nameof(ConnectionStatus), typeof(HandleConnectionStatus), typeof(Handle),
         new FrameworkPropertyMetadata(HandleConnectionStatus.None, FrameworkPropertyMetadataOptions.AffectsRender));
 
+    /// <summary>
+    ///     An edge ends at this handle (the <c>IsConnected</c> of a Nodify connector). Kept up to date by the view; usable in a Style or a
+    ///     Template, and a binding <c>Mode=OneWayToSource</c> copies it into the port ViewModel.
+    /// </summary>
+    public static readonly DependencyProperty IsConnectedProperty = DependencyProperty.Register(
+        nameof(IsConnected), typeof(bool), typeof(Handle), new FrameworkPropertyMetadata(false, FrameworkPropertyMetadataOptions.AffectsRender));
+
     internal const double Size = 8;
 
     private static readonly Brush DefaultFill = Freeze(new SolidColorBrush(Color.FromRgb(0x9c, 0xa3, 0xaf)));
@@ -169,6 +176,12 @@ public class Handle : Control
     {
         get => (HandleConnectionStatus)GetValue(ConnectionStatusProperty);
         set => SetValue(ConnectionStatusProperty, value);
+    }
+
+    public bool IsConnected
+    {
+        get => (bool)GetValue(IsConnectedProperty);
+        set => SetValue(IsConnectedProperty, value);
     }
 
     /// <summary>A connection has just ended at this handle or started from it (<c>onConnect</c> of a handle).</summary>

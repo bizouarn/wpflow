@@ -267,6 +267,14 @@ public partial class FlowView
             return;
         }
 
+        // Alt+click on a handle deletes its edges (as Nodify disconnects a connector); it is not a click on the node or the pane.
+        if (e.AltKey && !IsLocked)
+        {
+            _noClick = true;
+            await DisconnectHandle(nodeId, handle.Id, handle.Type);
+            return;
+        }
+
         // A handle from which no connection can start: dragging it moves nothing; a click remains a click on the node.
         if (!CanConnect || !handle.Connectable || !handle.ConnectableStart ||
             Extras(nodeId, handle.Id, handle.Type) is { ConnectableStart: false } or { Connectable: false } ||
@@ -279,10 +287,17 @@ public partial class FlowView
         _cursorFlow = _startFlow;
         _mode = Mode.Connect;
         _threshold = ConnectionDragThreshold;
-        _connectArgs = new ConnectStartEventArgs(nodeId, handle.Id, handle.Type);
+        _connectArgs = StartArgs(nodeId, handle);
         if (AutoPanOnConnect) StartAutoPan();
         await OnConnectStart.InvokeAsync(_connectArgs);
     }
+
+    // The start of a wire, with the ViewModels of its end (with NodesSource): its node and its port.
+    private ConnectStartEventArgs StartArgs(string nodeId, HandleInfo handle) =>
+        new(nodeId, handle.Id, handle.Type)
+        {
+            Model = _nodeSource?.ModelOf(nodeId), Port = handle.Id is { } id ? _nodeSource?.PortAt(nodeId, id) : null
+        };
 
     internal void StartResize(string nodeId, ResizeDirection direction, ResizeOptions options, PointerEventArgs e)
     {
@@ -347,7 +362,7 @@ public partial class FlowView
                 if (first && _mode == Mode.Reconnect && _reconnect is { } started && _from is { } anchor)
                 {
                     // The reconnection starts at the first movement, with the same events as in WPF.
-                    _connectArgs = new ConnectStartEventArgs(anchor.NodeId, anchor.Handle.Id, anchor.Handle.Type) { IsReconnection = true };
+                    _connectArgs = StartArgs(anchor.NodeId, anchor.Handle) with { IsReconnection = true };
                     if (AutoPanOnConnect) StartAutoPan();
                     await OnConnectStart.InvokeAsync(_connectArgs);
                     await OnReconnectStart.InvokeAsync(started.Edge);
@@ -676,7 +691,7 @@ public partial class FlowView
     {
         var from = _from;
         var candidate = _candidate;
-        var args = _connectArgs ?? (from is { } f ? new ConnectStartEventArgs(f.NodeId, f.Handle.Id, f.Handle.Type) : null);
+        var args = _connectArgs ?? (from is { } f ? StartArgs(f.NodeId, f.Handle) : null);
         Connection? connection = null;
         var wasClick = _clickMode;
         _clickMode = false;
@@ -713,13 +728,13 @@ public partial class FlowView
         if (_from is not { } f) return;
         _clickMode = true;
         _forceLayer = true;
-        await OnClickConnectStart.InvokeAsync(new ConnectStartEventArgs(f.NodeId, f.Handle.Id, f.Handle.Type));
+        await OnClickConnectStart.InvokeAsync(StartArgs(f.NodeId, f.Handle));
     }
 
     private async Task CancelClickConnect()
     {
         if (!_clickMode) return;
-        var args = _from is { } f ? new ConnectStartEventArgs(f.NodeId, f.Handle.Id, f.Handle.Type) : null;
+        var args = _from is { } f ? StartArgs(f.NodeId, f.Handle) : null;
         _clickMode = false;
         _from = null;
         _candidate = null;

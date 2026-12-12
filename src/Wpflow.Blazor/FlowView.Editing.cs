@@ -132,6 +132,17 @@ public partial class FlowView
         return true;
     }
 
+    /// <summary>
+    ///     Deletes the edges that end at a handle (as Nodify disconnects a connector; the gesture is Alt+click on the handle), like
+    ///     <see cref="DeleteElements" />: non-deletable edges stay and <see cref="OnBeforeDelete" /> can refuse. A <c>null</c>
+    ///     <paramref name="handleId" /> is the handle without id. Returns <c>false</c> if nothing is deleted.
+    /// </summary>
+    public Task<bool> DisconnectHandle(string nodeId, string? handleId, HandleType type)
+    {
+        var edges = HandleLinks.EdgesAt(Edges, nodeId, handleId, type, HandlesOf(nodeId));
+        return edges.Count == 0 ? Task.FromResult(false) : DeleteElements(null, edges);
+    }
+
     // ---------- Addition and update ----------
 
     public Task AddNodes(IEnumerable<Node> nodes) => ApplyNodeChanges(nodes.Select(NodeChange (n) => new NodeAddChange(n)).ToList());

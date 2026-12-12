@@ -89,6 +89,9 @@ public sealed class NodeHost : ContentControl
     /// <summary>Measured handles, relative to the corner of the node.</summary>
     internal IReadOnlyList<HandleInfo> Handles { get; private set; } = Array.Empty<HandleInfo>();
 
+    /// <summary>The <see cref="Handle" /> elements measured with <see cref="Handles" /> (to show <see cref="Handle.IsConnected" />).</summary>
+    internal IReadOnlyList<Handle> HandleElements { get; private set; } = Array.Empty<Handle>();
+
     /// <summary>Absolute position (flow coordinates) currently applied; differs from <see cref="Node.Position" /> for a child.</summary>
     internal XYPosition AbsolutePosition { get; private set; }
 
@@ -307,10 +310,15 @@ public sealed class NodeHost : ContentControl
         if (Node == null || !IsLoaded || ActualWidth <= 0) return;
 
         var handles = new List<HandleInfo>();
+        var elements = new List<Handle>();
         foreach (var h in FlowView.FindDescendants<Handle>(this))
             if (h.Measure(this) is { } info)
+            {
                 handles.Add(info);
+                elements.Add(h);
+            }
         Handles = handles;
+        HandleElements = elements;
         _flow.OnNodeMeasured(this, ActualWidth, ActualHeight);
     }
 }

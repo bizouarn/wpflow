@@ -760,6 +760,7 @@ public partial class FlowView : ContentControl
     private void OnEdgesChanged()
     {
         RefreshEdges(null);
+        if (_handleLinks.Update(Edges)) ShowHandleLinks();
         RaiseStateChanged();
     }
 
@@ -984,6 +985,7 @@ public partial class FlowView : ContentControl
     {
         if (host.Node is not { } node) return;
         _handleMap[node.Id] = host.Handles;
+        ShowHandleLinks(host);
         _measured[node.Id] = (width, height);
 
         // Measurements are grouped: a single update for N nodes (otherwise a quadratic cost on loading).

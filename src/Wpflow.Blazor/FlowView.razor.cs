@@ -276,7 +276,10 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     private void CheckHandles()
     {
         var showing = ShowsConnection;
-        if (!showing && !_checkedConnection) return;
+        UpdateHandleLinks();
+        var linksChanged = _handleLinksChanged;
+        _handleLinksChanged = false;
+        if (!showing && !_checkedConnection && !linksChanged) return;
         _checkedConnection = showing;
         // A copy: a handle that redraws could have others created or disposed meanwhile.
         _handlesToCheck.AddRange(_handleFollowers);
@@ -457,6 +460,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
 
             if (_partialHandles.Remove(m.Id, out var first)) m.Handles.InsertRange(0, first);
             _handlesVersion++;
+            _handleLinksChanged = true; // an edge end without handle id lands on a handle known from now on
             _handles[m.Id] = m.Handles.Select(h =>
             {
                 var type = h.Type == "target" ? HandleType.Target : HandleType.Source;
@@ -1227,8 +1231,28 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     /// <summary>True when a wire is drawn (drag, reconnection or click-to-connect).</summary>
     internal bool ShowsConnection => _from != null && (_mode is Mode.Connect or Mode.Reconnect && _moved || _clickMode);
 
-    /// <summary>CSS class of the handle according to the wire in progress (for the style).</summary>
-    internal string? HandleState(string nodeId, HandleInfo? handle)
+    /// <summary>CSS classes of a handle: <c>wf-connected</c> when an edge ends at it, and its state in the wire in progress.</summary>
+    internal string? HandleState(string nodeId, string? handleId, HandleType type)
+    {
+        UpdateHandleLinks();
+        var connected = _handleLinks.IsConnected(nodeId, handleId, type, HandlesOf(nodeId));
+        // Without a wire in progress, no need to look for the measured handle (done by each handle after each render, pan included).
+        var wire = ShowsConnection ? WireState(nodeId, FindHandle(nodeId, handleId, type)) : null;
+        return connected ? wire == null ? "wf-connected" : "wf-connected " + wire : wire;
+    }
+
+    private readonly HandleLinks _handleLinks = new();
+    private bool _handleLinksChanged; // edges came or went: every handle looks at its state again after the render
+
+    private void UpdateHandleLinks()
+    {
+        if (_handleLinks.Update(Edges)) _handleLinksChanged = true;
+    }
+
+    private IReadOnlyList<HandleInfo>? HandlesOf(string nodeId) =>
+        _handles.TryGetValue(nodeId, out var h) ? h : _nodeIndex.TryGetValue(nodeId, out var node) ? node.Handles : null;
+
+    private string? WireState(string nodeId, HandleInfo? handle)
     {
         if (!ShowsConnection || _from is not { } f || handle == null) return null;
         if (f.NodeId == nodeId && f.Handle.Id == handle.Id && f.Handle.Type == handle.Type) return "wf-connecting";

@@ -140,6 +140,7 @@ public static class GestureMatrix
         With("handle.drag-released-outside", "AutoPanOnConnect=false", Dropped),
         G("handle.drag-interrupted", Dropped),
         G("handle.right-click", "NodeContextMenu customers.id"),
+        G("handle.alt-click", "BeforeDelete |r-orders", "Delete |r-orders"),
         G("handle.connected", "ConnectStart box.out", "Connect box.out>grip.in", "HandleConnected box.out>grip.in",
             "ConnectEnd box.out box.out>grip.in"),
 
@@ -191,6 +192,7 @@ public static class GestureMatrix
         With("locked.node.drag", "IsLocked=true", Pan),
         With("locked.edge.click", "IsLocked=true", "EdgeClick r-lines"),
         With("locked.handle.drag", "IsLocked=true"),
+        With("locked.handle.alt-click", "IsLocked=true", "NodeClick customers.id"), // locked: only a click on the node
         With("locked.delete.key", "IsLocked=true"),
         With("no-nodes-draggable.node.drag", "NodesDraggable=false", Orders),
         With("node-not-draggable.drag", "node:orders:Draggable=false", Orders),

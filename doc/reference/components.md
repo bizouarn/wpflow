@@ -14,6 +14,7 @@ Connection point, to place in a node template (child of the root `Grid`). Equiva
 | `Port` | `object?` | `null` | The port this handle shows (an item of the node's `Inputs` or `Outputs`, see [MVVM](../learn/13-mvvm.md#mappings)): an edge ViewModel that holds it ends here. |
 | `Offset` | `double` | `NaN` | Offset along the side from the top (left/right) or from the left (top/bottom); `NaN` = centred. |
 | `ConnectionStatus` | `HandleConnectionStatus` | `None` | Driven by the view during a wire: `Origin`, `Valid`, `Invalid`, `Pending` (asynchronous validation not answered yet); the default drawing changes colour, a `Template` can use it. |
+| `IsConnected` | `bool` | `false` | Driven by the view: a visible edge ends at this handle (as the `IsConnected` of a Nodify connector). A `Style` or a `Template` can use it; a binding `Mode=OneWayToSource` copies it into the port ViewModel. |
 | `IsConnectable` | `bool` | `true` | The handle accepts connections. |
 | `IsConnectableStart` / `IsConnectableEnd` | `bool` | `true` | A connection can start from / end at this handle. |
 | `IsValidConnection` | `Func<Connection,bool>?` | `null` | Validator specific to the handle, in addition to the view's. |
@@ -23,7 +24,7 @@ The handle is 8 × 8 by default (`Width` / `Height` can be changed) and overflow
 
 ## PortNode
 
-A ready-made node with ports, to place in a node template: a header, then one row per port, the inputs on the left (target handles) and the outputs on the right (source handles), each with a `Handle` whose `Port` is the port. Colours from the theme (`Flow.NodeBackground`, `Flow.NodeBorder`, `Flow.NodeText`).
+A ready-made node with ports, to place in a node template: a header, then one row per port, the inputs on the left (target handles) and the outputs on the right (source handles), each with a `Handle` whose `Port` is the port. A port is drawn hollow while no edge ends at it and filled once connected (`Handle.IsConnected`). Colours from the theme (`Flow.NodeBackground`, `Flow.NodeBorder`, `Flow.NodeText`).
 
 | Property | Type | Default | Description |
 |---|---|---|---|

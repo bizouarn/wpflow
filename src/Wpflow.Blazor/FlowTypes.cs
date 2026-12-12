@@ -35,6 +35,12 @@ public sealed record ConnectStartEventArgs(string NodeId, string? HandleId, Hand
 {
     /// <summary>True when the end of an existing edge is caught (reconnection) rather than a new wire.</summary>
     public bool IsReconnection { get; init; }
+
+    /// <summary>The ViewModel of the node the wire leaves (with <c>NodesSource</c>), else <c>null</c>.</summary>
+    public object? Model { get; init; }
+
+    /// <summary>The port the wire leaves (<see cref="FlowPorts" />), else <c>null</c>: the pending connection of Nodify.</summary>
+    public object? Port { get; init; }
 }
 
 public sealed record ConnectEndEventArgs(ConnectStartEventArgs From, Connection? Connection, bool IsValid, FlowPointer Pointer);

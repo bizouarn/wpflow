@@ -11,11 +11,11 @@
     private (string NodeId, string? HandleId, HandleType Type)? _key;
     private string? _lastState;
 
-    // The state (origin, valid or refused target) changes while a wire is dragged, without the node being redone.
+    // The state (origin, valid or refused target, connected) changes while a wire is dragged or edges come and go, without the node
+    // being redone.
     private string? State => _lastState = CurrentState();
 
-    // Without a wire in progress, no need to look for the measured handle (done by each handle after each render, pan included).
-    private string? CurrentState() => Flow is { ShowsConnection: true } flow ? flow.HandleState(Node?.Id ?? "", Info) : null;
+    private string? CurrentState() => Flow is { } flow && Node != null ? flow.HandleState(Node.Id, Id, Type) : null;
 
     private IDisposable? _following;
 
@@ -90,7 +90,7 @@
     private async Task OnDown(PointerEventArgs e)
     {
         if (Flow == null || Node == null) return;
-        var info = Info ?? new HandleInfo(HandleId, Type, Position, 0, 0, 8, 8);
+        var info = Info ?? new HandleInfo(Id, Type, Position, 0, 0, 8, 8);
         // The view is notified even if nothing can start from this handle: the release remains a click on the node.
         await Flow.StartConnect(Node.Id, IsConnectable ? info : info with { Connectable = false }, e);
     }

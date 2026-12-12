@@ -15,6 +15,7 @@
 | Undo / redo | Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) |
 | Connect | Drag from one handle to another |
 | Reconnect | Grab an edge near its end and drop it on another handle |
+| Disconnect a handle | **Alt + click** on the handle: deletes the edges that end at it (`DisconnectHandle`; not when the view is locked) |
 
 ## Keyboard
 

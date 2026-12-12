@@ -581,4 +581,53 @@ public sealed class InteractionTests
         Assert.Equal(ResizeDirection.Left, info.Direction);
         Assert.Equal(new FitViewOptions(0.2), new FitViewOptions(0.2));
     }
+
+    // ---------- Connected handles ----------
+
+    private static HandleInfo H(string? id, HandleType type) => new(id, type, Position.Left, 0, 0, 8, 8);
+
+    [Fact]
+    public void HandleLinks_tell_which_handles_have_an_edge_and_only_report_real_changes()
+    {
+        var links = new HandleLinks();
+        var handles = new[] { H("a", HandleType.Target), H("b", HandleType.Target), H("out", HandleType.Source) };
+        var edges = new[] { new Edge("e1", "n", "m", "out", "a"), new Edge("e2", "m", "n", null, "b") { Hidden = true } };
+        Assert.True(links.Update(edges));
+        Assert.True(links.IsConnected("n", "out", HandleType.Source, handles));
+        Assert.True(links.IsConnected("m", "a", HandleType.Target, handles));
+        Assert.False(links.IsConnected("n", "b", HandleType.Target, handles)); // its edge is hidden
+        Assert.False(links.IsConnected("n", "out", HandleType.Target, handles)); // same id, other type
+
+        Assert.False(links.Update(edges)); // the same list
+        Assert.False(links.Update([edges[0] with { Selected = true }, edges[1]])); // a new list, the same ends
+        Assert.True(links.Update([]));
+        Assert.False(links.IsConnected("n", "out", HandleType.Source, handles));
+    }
+
+    [Fact]
+    public void An_edge_end_without_handle_id_lands_on_the_handle_without_id_else_on_the_first_of_its_type()
+    {
+        var links = new HandleLinks();
+        links.Update([new Edge("e", "s", "n")]);
+        var named = new[] { H("x", HandleType.Target), H("y", HandleType.Target) };
+        Assert.True(links.IsConnected("n", "x", HandleType.Target, named));
+        Assert.False(links.IsConnected("n", "y", HandleType.Target, named));
+        var withAnonymous = new[] { H("x", HandleType.Target), H(null, HandleType.Target) };
+        Assert.False(links.IsConnected("n", "x", HandleType.Target, withAnonymous));
+        Assert.True(links.IsConnected("n", null, HandleType.Target, withAnonymous));
+    }
+
+    [Fact]
+    public void EdgesAt_lists_the_edges_of_one_handle()
+    {
+        var handles = new[] { H("a", HandleType.Target), H("b", HandleType.Target) };
+        Edge[] edges =
+        [
+            new("e1", "s", "n", null, "a"), new("e2", "s", "n", null, "b"), new("e3", "t", "n"),
+            new("e4", "n", "s", "a")
+        ];
+        Assert.Equal(["e1", "e3"], HandleLinks.EdgesAt(edges, "n", "a", HandleType.Target, handles));
+        Assert.Equal(["e2"], HandleLinks.EdgesAt(edges, "n", "b", HandleType.Target, handles));
+        Assert.Equal(["e4"], HandleLinks.EdgesAt(edges, "n", "a", HandleType.Source, null));
+    }
 }

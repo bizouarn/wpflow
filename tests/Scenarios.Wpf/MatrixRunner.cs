@@ -151,7 +151,7 @@ internal static class MatrixRunner
 
     private static async Task Reset(Gesture gesture)
     {
-        foreach (var key in new[] { VkControl, VkShiftKey }) KeyRelease(key);
+        foreach (var key in new[] { VkControl, VkShiftKey, VkAlt }) KeyRelease(key);
         MoveTo(Screen(F, new Point(F.ActualWidth - 30, 30)));
         Key(VkEscape);
         await Task.Delay(80);
@@ -448,6 +448,7 @@ internal static class MatrixRunner
             ["handle.drag-released-outside"] = P(() => DragTo(HandlePoint("customers", "id", HandleType.Source), Outside())),
             ["handle.drag-interrupted"] = P(() => Interrupted(HandlePoint("customers", "id", HandleType.Source), Blank)),
             ["handle.right-click"] = P(() => RightAt(HandlePoint("customers", "id", HandleType.Source))),
+            ["handle.alt-click"] = P(() => ClickWith(VkAlt, HandlePoint("customers", "id", HandleType.Source))),
             ["handle.connected"] = P(() => DragTo(NodeHandle("box"), NodeHandle("grip"))),
 
             ["reconnect.to-handle"] = Reconnect(),
@@ -502,6 +503,7 @@ internal static class MatrixRunner
             ["locked.node.drag"] = DragOrders(),
             ["locked.edge.click"] = ClickEdge(),
             ["locked.handle.drag"] = DragHandle(),
+            ["locked.handle.alt-click"] = P(() => ClickWith(VkAlt, HandlePoint("customers", "id", HandleType.Source))),
             ["locked.delete.key"] = P(async () => { Key(VkDelete); await Task.Delay(200); }),
             ["no-nodes-draggable.node.drag"] = DragOrders(),
             ["node-not-draggable.drag"] = DragOrders(),

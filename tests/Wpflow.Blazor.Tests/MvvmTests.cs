@@ -230,6 +230,60 @@ public sealed class MvvmTests : FlowViewTestContext
     }
 
     [Fact]
+    public async Task Ports_show_whether_they_are_connected_alt_click_disconnects_one_and_a_wire_carries_its_port()
+    {
+        var a = new OperationVm("a", 0);
+        var b = new OperationVm("b", 400);
+        var links = new ObservableCollection<PortLinkVm> { new(a.Outputs[0], b.Inputs[1]) };
+        ConnectStartEventArgs? started = null;
+        var cut = Render<FlowView>(p =>
+        {
+            p.Add(f => f.NodesSource, new ObservableCollection<OperationVm> { a, b });
+            p.Add(f => f.EdgesSource, links);
+            p.Add(f => f.OnConnectStart, args => started = args);
+            p.Add(f => f.ConnectOnClick, false);
+            p.Add(f => f.NodeTemplate, node => builder =>
+            {
+                var op = (OperationVm)node.Data!;
+                builder.OpenComponent<FlowPortNode>(0);
+                builder.AddAttribute(1, nameof(FlowPortNode.Inputs), op.Inputs);
+                builder.AddAttribute(2, nameof(FlowPortNode.Outputs), op.Outputs);
+                builder.CloseComponent();
+            });
+        });
+        // Measured as the browser does: one handle per port, with the port's id.
+        static MeasuredNode WithPorts(OperationVm op) => new()
+        {
+            Id = op.Id, Width = 150, Height = 80,
+            Handles =
+            [
+                .. op.Inputs.Select(p => new MeasuredHandle { Id = FlowPorts.IdOf(p), Type = "target", Position = "left", X = -5, Y = 30, Width = 10, Height = 10 }),
+                .. op.Outputs.Select(p => new MeasuredHandle { Id = FlowPorts.IdOf(p), Type = "source", Position = "right", X = 145, Y = 30, Width = 10, Height = 10 })
+            ]
+        };
+        await cut.InvokeAsync(() => cut.Instance.OnRootRect(0, 0, 800, 600));
+        await cut.InvokeAsync(() => cut.Instance.OnMeasured([WithPorts(a), WithPorts(b)]));
+
+        AngleSharp.Dom.IElement Port(PortVm port) =>
+            cut.FindAll(".wf-port .wf-handle").Single(h => h.GetAttribute("data-handleid") == FlowPorts.IdOf(port));
+        string Connected() => string.Join(",", cut.FindAll(".wf-handle.wf-connected").Select(h => h.GetAttribute("data-handleid")));
+        cut.WaitForAssertion(() => Assert.Equal($"{FlowPorts.IdOf(a.Outputs[0])},{FlowPorts.IdOf(b.Inputs[1])}", Connected()));
+
+        // A wire leaving a port carries the port and its node.
+        await Port(a.Outputs[0]).TriggerEventAsync("onpointerdown", new PointerEventArgs { ClientX = 1, ClientY = 1 });
+        await cut.InvokeAsync(() => cut.Instance.OnPointerUp(1, 1, false, false));
+        Assert.NotNull(started);
+        Assert.Same(a.Outputs[0], started?.Port);
+        Assert.Same(a, started?.Model);
+
+        await Port(b.Inputs[1]).TriggerEventAsync("onpointerdown", new PointerEventArgs { ClientX = 5, ClientY = 5, AltKey = true });
+        await cut.InvokeAsync(() => cut.Instance.OnPointerUp(5, 5, false, false));
+        Assert.Empty(links);
+        Assert.Empty(cut.Instance.Edges);
+        cut.WaitForAssertion(() => Assert.Equal("", Connected()));
+    }
+
+    [Fact]
     public async Task An_edge_template_gets_the_link_view_model_as_its_model()
     {
         var places = new ObservableCollection<PlacedVm> { new("a", 0, 0), new("b", 300, 100) };
