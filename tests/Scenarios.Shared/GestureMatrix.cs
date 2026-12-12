@@ -108,6 +108,7 @@ public static class GestureMatrix
         With("pane.drag-under-threshold", "PaneDragThreshold=10", "PaneClick"),
         G("pane.click-after-drag-back", Pan),
         G("pane.drag", Pan),
+        G("pane.alt-drag-cut", "BeforeDelete |r-lines", "Delete |r-lines"), // the cutting line crosses r-lines only
         new("pane.drag-with-selection", Cleared, "MoveStart", "Move", "MoveEnd")
         {
             Blazor = Pan,
@@ -123,6 +124,7 @@ public static class GestureMatrix
         G("edge.click", Lines, "EdgeClick r-lines"),
         G("edge.click-near-end", Lines, "EdgeClick r-lines"),
         G("edge.double-click", Lines, "EdgeClick r-lines", "EdgeDoubleClick r-lines", "EdgeClick r-lines"),
+        With("edge.double-click-split", "SplitEdgeOnDoubleClick=true", Lines, "EdgeClick r-lines", "EdgeDoubleClick r-lines", "EdgeClick r-lines"),
         G("edge.right-click", "EdgeContextMenu r-lines"),
         G("edge.middle-click"),
         G("edge.ctrl-click-adds", "SelectionChange orders|r-lines", "EdgeClick r-lines"),
@@ -193,6 +195,7 @@ public static class GestureMatrix
         With("locked.edge.click", "IsLocked=true", "EdgeClick r-lines"),
         With("locked.handle.drag", "IsLocked=true"),
         With("locked.handle.alt-click", "IsLocked=true", "NodeClick customers.id"), // locked: only a click on the node
+        With("locked.pane.alt-drag", "IsLocked=true", Pan), // locked: no cutting line, the view pans
         With("locked.delete.key", "IsLocked=true"),
         With("no-nodes-draggable.node.drag", "NodesDraggable=false", Orders),
         With("node-not-draggable.drag", "node:orders:Draggable=false", Orders),

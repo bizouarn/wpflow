@@ -174,6 +174,10 @@ public partial class FlowView
     public static readonly DependencyProperty ZoomOnDoubleClickProperty = DependencyProperty.Register(
         nameof(ZoomOnDoubleClick), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
+    /// <summary>A double-click on an edge puts a reroute point there (<see cref="SplitEdge" />), as in Nodify. Default <c>false</c>.</summary>
+    public static readonly DependencyProperty SplitEdgeOnDoubleClickProperty = DependencyProperty.Register(
+        nameof(SplitEdgeOnDoubleClick), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
+
     /// <summary>Distance (pixels) to cross before a node follows the mouse (<c>nodeDragThreshold</c>).</summary>
     public static readonly DependencyProperty NodeDragThresholdProperty = DependencyProperty.Register(
         nameof(NodeDragThreshold), typeof(double), typeof(FlowView), new PropertyMetadata(1.0));
@@ -423,6 +427,12 @@ public partial class FlowView
     {
         get => (bool)GetValue(ZoomOnDoubleClickProperty);
         set => SetValue(ZoomOnDoubleClickProperty, value);
+    }
+
+    public bool SplitEdgeOnDoubleClick
+    {
+        get => (bool)GetValue(SplitEdgeOnDoubleClickProperty);
+        set => SetValue(SplitEdgeOnDoubleClickProperty, value);
     }
 
     public double NodeDragThreshold

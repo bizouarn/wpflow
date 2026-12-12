@@ -143,6 +143,36 @@ public partial class FlowView
         return edges.Count == 0 ? Task.FromResult(false) : DeleteElements(null, edges);
     }
 
+    /// <summary>
+    ///     Puts a reroute point on an edge, as the <c>KnotNode</c> of Nodify: adds a node of type <c>knot</c> centered on <paramref name="at" />
+    ///     (flow coordinates, drawn by <see cref="FlowKnotNode" />) and replaces the edge with one that ends at it and one that starts from
+    ///     it (<see cref="EdgeSplitting.Split" />), as one step of the history. With sources, <see cref="NodeFactory" /> and
+    ///     <see cref="EdgeFactory" /> make the new ViewModels. Returns the id of the new node, or <c>null</c> (unknown edge, locked view).
+    /// </summary>
+    public async Task<string?> SplitEdge(string edgeId, XYPosition at)
+    {
+        if (IsLocked || Edges.FindById(edgeId) is not { } edge) return null;
+        var (knot, into, outOf) = EdgeSplitting.Split(edge, at, Nodes, Edges);
+        PushHistory();
+        await ApplyNodeChanges([new NodeAddChange(knot)]);
+        await ApplyEdgeChanges([new EdgeReplaceChange(edge.Id, into), new EdgeAddChange(outOf)]);
+        return knot.Id;
+    }
+
+    /// <summary>
+    ///     Deletes the edges that the straight line from <paramref name="from" /> to <paramref name="to" /> (flow coordinates) crosses, as
+    ///     they are drawn: the cutting line of Nodify, drawn with Alt + drag on the background. It deletes like <see cref="DeleteElements" />
+    ///     (non-deletable edges stay, <see cref="OnBeforeDelete" /> can refuse). Returns <c>false</c> if nothing is deleted.
+    /// </summary>
+    public Task<bool> CutEdges(XYPosition from, XYPosition to)
+    {
+        var crossed = new List<string>();
+        foreach (var drawn in EdgeViews())
+            if (EdgeCutting.Crosses(drawn.View.Context.Path.Path, from, to))
+                crossed.Add(drawn.View.Edge.Id);
+        return crossed.Count == 0 ? Task.FromResult(false) : DeleteElements(null, crossed);
+    }
+
     // ---------- Addition and update ----------
 
     public Task AddNodes(IEnumerable<Node> nodes) => ApplyNodeChanges(nodes.Select(NodeChange (n) => new NodeAddChange(n)).ToList());
@@ -354,7 +384,7 @@ public partial class FlowView
             "ArrowUp" => KeyboardMove.Arrow.Up,
             _ => KeyboardMove.Arrow.Down
         }, fast);
-        var start = DragSelection.CollectStart(Nodes, CanDrag, CanSelect, SelectNodesOnDrag);
+        var start = WithGroupContents(DragSelection.CollectStart(Nodes, CanDrag, CanSelect, SelectNodesOnDrag));
         if (start.Count == 0) return;
         PushHistory();
         await ApplyNodeChanges(ViewLogic.MovesBy(start, dx, dy, (id, to) => ConstrainPosition(_nodeIndex[id], to)));
@@ -384,6 +414,7 @@ public partial class FlowView
     {
         if (_lastPressUntracked) return;
         await OnEdgeDoubleClick.InvokeAsync(new EdgeEventArgs(edge, MakePointer(Rel(e.ClientX, e.ClientY), e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey)));
+        if (SplitEdgeOnDoubleClick) await SplitEdge(edge.Id, ScreenToFlow(Rel(e.ClientX, e.ClientY)));
         await ReleaseHeldClick();
     }
 

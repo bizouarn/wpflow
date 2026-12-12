@@ -382,6 +382,14 @@ public partial class FlowView
         Select(_boxNodes, _boxEdges, false);
     }
 
+    private void UpdateCutLine(Point pos)
+    {
+        if (_cutLine == null) return;
+        var origin = FlowToScreen(_mouseStartFlow); // the start point follows the background when the view scrolls
+        (_cutLine.X1, _cutLine.Y1, _cutLine.X2, _cutLine.Y2) = (origin.X, origin.Y, pos.X, pos.Y);
+        _cutLine.Visibility = Visibility.Visible;
+    }
+
     // Reused at each move of the selection rectangle.
     private readonly HashSet<string> _boxNodes = new(), _boxEdges = new();
 }

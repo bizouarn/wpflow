@@ -58,7 +58,8 @@ public partial class FlowView
     private void UpdateNodeBlocks()
     {
         var flags = NodeFlags();
-        var all = flags != _slotFlags;
+        var all = flags != _slotFlags || _groupingsChanged; // a grouping node came or went: its stacking changed
+        _groupingsChanged = false;
         _slotFlags = flags;
         var blockCount = (Nodes.Count + NodeBlockSize - 1) / NodeBlockSize;
         while (_nodeBlocks.Count < blockCount) _nodeBlocks.Add(new NodeBlock(_nodeBlocks.Count));
@@ -156,7 +157,7 @@ public partial class FlowView
     /// </summary>
     private bool RedrawChangedNodesOnly()
     {
-        if (!_preparedFlat || WaitsForViewSize || Virtualizes || _retaining || _held.Count > 0 || _useAbs
+        if (!_preparedFlat || _groupingsChanged || WaitsForViewSize || Virtualizes || _retaining || _held.Count > 0 || _useAbs
             || NodeAriaLabelProvider != null || Nodes.Count != _prepared.Length || NodeFlags() != _slotFlags || !SameTemplates())
             return false;
         _changedSlots.Clear();

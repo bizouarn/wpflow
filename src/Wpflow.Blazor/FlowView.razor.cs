@@ -786,7 +786,29 @@ public partial class FlowView : ComponentBase, IAsyncDisposable
     }
 
     private int NodeZIndex(Node n) =>
-        NodeZOrder.Compute(n, _depth.GetValueOrDefault(n.Id), ZIndexMode, ElevateNodesOnSelect, _elevated?.Contains(n.Id) == true);
+        NodeZOrder.Compute(n, _depth.GetValueOrDefault(n.Id), ZIndexMode, ElevateNodesOnSelect, _elevated?.Contains(n.Id) == true,
+            _groupings.Count > 0 && _groupings.ContainsKey(n.Id));
+
+    // The FlowGroupNode shown in each node that has one: such a node stays behind its level and carries what it holds.
+    private readonly Dictionary<string, FlowGroupNode> _groupings = new();
+    private bool _groupingsChanged;
+
+    internal void SetGrouping(string nodeId, FlowGroupNode grouping, bool shown)
+    {
+        if (shown) _groupings[nodeId] = grouping;
+        else if (!_groupings.TryGetValue(nodeId, out var known) || known != grouping || !_groupings.Remove(nodeId)) return;
+        _groupingsChanged = true;
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    /// <summary>The start positions of a drag, completed with what the dragged grouping nodes hold.</summary>
+    private Dictionary<string, XYPosition> WithGroupContents(Dictionary<string, XYPosition> start)
+    {
+        if (_groupings.Count > 0)
+            DragSelection.AddGroupContents(start, Nodes, id => _absNodes.TryGetValue(id, out var n) ? n : null,
+                id => _groupings.TryGetValue(id, out var g) && g.MovesContent);
+        return start;
+    }
 
     internal string? NodeLabel(Node n) => n.AriaLabel ?? NodeAriaLabelProvider?.Invoke(n) ?? n.Id;
 

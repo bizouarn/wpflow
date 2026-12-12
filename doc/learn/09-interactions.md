@@ -16,6 +16,8 @@
 | Connect | Drag from one handle to another |
 | Reconnect | Grab an edge near its end and drop it on another handle |
 | Disconnect a handle | **Alt + click** on the handle: deletes the edges that end at it (`DisconnectHandle`; not when the view is locked) |
+| Cut edges | **Alt + drag** on the background: a red dashed line; the edges it crosses are deleted on release (`CutEdges`; not when the view is locked, where the view pans) |
+| Reroute an edge | **Double-click** on an edge with `SplitEdgeOnDoubleClick`: a reroute point (a node of type `knot`) is put there, and the edge passes through it; drag it to bend the edge (`SplitEdge`) |
 
 ## Keyboard
 

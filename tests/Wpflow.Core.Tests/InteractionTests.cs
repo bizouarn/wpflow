@@ -582,6 +582,109 @@ public sealed class InteractionTests
         Assert.Equal(new FitViewOptions(0.2), new FitViewOptions(0.2));
     }
 
+    // ---------- Reroute points ----------
+
+    [Fact]
+    public void Splitting_an_edge_puts_a_knot_centered_on_the_point_between_its_two_halves()
+    {
+        var edge = new Edge("e", "a", "b", "out", "in", Label: "flow", Selected: true, MarkerEnd: EdgeMarker.Arrow,
+            MarkerStart: EdgeMarker.ArrowClosed, Animated: true);
+        Node[] nodes = [N("a", 0, 0), N("b", 300, 0), new Node("knot-1", new XYPosition(0, 0))];
+        Edge[] edges = [edge, new Edge("e-2", "a", "b")];
+
+        var (knot, into, outOf) = EdgeSplitting.Split(edge, new XYPosition(150, 80), nodes, edges);
+
+        Assert.Equal(("knot-2", EdgeSplitting.KnotType), (knot.Id, knot.Type));
+        Assert.Equal(new XYPosition(150, 80), knot.Position);
+        Assert.Equal(new XYPosition(0.5, 0.5), knot.Origin);
+        Assert.Equal(("e", "a", "out", "knot-2", (string?)null), (into.Id, into.Source, into.SourceHandle, into.Target, into.TargetHandle));
+        Assert.Equal(("e-3", "knot-2", (string?)null, "b", "in"), (outOf.Id, outOf.Source, outOf.SourceHandle, outOf.Target, outOf.TargetHandle));
+        Assert.Equal(("flow", (string?)null), (into.Label, outOf.Label));
+        Assert.Equal((EdgeMarker.ArrowClosed, EdgeMarker.None), (into.MarkerStart, into.MarkerEnd));
+        Assert.Equal((EdgeMarker.None, EdgeMarker.Arrow), (outOf.MarkerStart, outOf.MarkerEnd));
+        Assert.True(into.Selected); // the selection stays as it was
+        Assert.False(outOf.Selected);
+        Assert.True(into.Animated && outOf.Animated);
+    }
+
+    // ---------- Grouping nodes ----------
+
+    [Fact]
+    public void A_dragged_grouping_node_carries_the_nodes_entirely_inside_it_once()
+    {
+        Node[] nodes =
+        [
+            N("g", 0, 0, 400, 300),
+            N("in", 20, 50), // inside
+            N("half", 350, 50), // overflows the right side
+            N("out", 500, 50),
+            N("hidden", 20, 150) with { Hidden = true },
+            N("fixed", 150, 150) with { Draggable = false },
+            N("inner", 200, 100, 150, 120), N("child", 10, 30, 50, 20, parent: "inner") // a group in the group, and its child
+        ];
+        var byId = nodes.ToDictionary(n => n.Id);
+        Node? Absolute(string id) => byId[id] is { ParentId: { } p } n ? n with { Position = n.Position + byId[p].Position } : byId[id];
+        var start = new Dictionary<string, XYPosition> { ["g"] = new(0, 0) };
+
+        DragSelection.AddGroupContents(start, nodes, Absolute, id => id == "g");
+        Assert.Equal(["g", "in", "inner"], start.Keys.OrderBy(k => k)); // the child follows its parent, it is not moved twice
+
+        var alone = new Dictionary<string, XYPosition> { ["in"] = new(20, 50) };
+        DragSelection.AddGroupContents(alone, nodes, Absolute, id => id == "g");
+        Assert.Equal(["in"], alone.Keys); // dragging a node inside the group does not move the group
+    }
+
+    [Fact]
+    public void A_grouping_node_stays_behind_the_nodes_of_its_level_even_selected()
+    {
+        var group = N("g", 0, 0) with { Selected = true };
+        Assert.Equal(-1, NodeZOrder.Compute(group, 0, FlowZIndexMode.Basic, true, false, isGroup: true));
+        Assert.Equal(1000, NodeZOrder.Compute(group, 0, FlowZIndexMode.Basic, true, false, isGroup: false));
+        Assert.Equal(1, NodeZOrder.Compute(group, 2, FlowZIndexMode.Basic, true, false, isGroup: true));
+        Assert.Equal(5, NodeZOrder.Compute(group with { ZIndex = 5 }, 0, FlowZIndexMode.Basic, true, false, isGroup: true));
+    }
+
+    // ---------- Cutting line ----------
+
+    [Fact]
+    public void A_cutting_line_crosses_the_built_in_edge_paths_it_goes_through()
+    {
+        var s = new XYPosition(0, 0);
+        var t = new XYPosition(200, 100);
+        var cut = (new XYPosition(100, -50), new XYPosition(100, 150)); // vertical line through the middle
+        var beside = (new XYPosition(250, -50), new XYPosition(250, 150));
+        foreach (var path in new[]
+                 {
+                     EdgePaths.Straight(s, t).Path, EdgePaths.Bezier(s, Position.Right, t, Position.Left).Path,
+                     EdgePaths.SmoothStep(s, Position.Right, t, Position.Left).Path, EdgePaths.Step(s, Position.Right, t, Position.Left).Path,
+                     EdgePaths.SimpleBezier(s, Position.Right, t, Position.Left).Path
+                 })
+        {
+            Assert.True(EdgeCutting.Crosses(path, cut.Item1, cut.Item2), path);
+            Assert.False(EdgeCutting.Crosses(path, beside.Item1, beside.Item2), path);
+        }
+    }
+
+    [Fact]
+    public void The_cutting_line_reads_relative_commands_omitted_letters_and_closed_paths()
+    {
+        var points = new List<(XYPosition, XYPosition)>();
+        EdgeCutting.Walk("m10,10 l10 0 20,0 h5 v-5 z", (a, b) => points.Add((a, b)));
+        Assert.Equal(
+        [
+            (new XYPosition(10, 10), new XYPosition(20, 10)), (new XYPosition(20, 10), new XYPosition(40, 10)),
+            (new XYPosition(40, 10), new XYPosition(45, 10)), (new XYPosition(45, 10), new XYPosition(45, 5)),
+            (new XYPosition(45, 5), new XYPosition(10, 10))
+        ], points);
+
+        // A curve that bulges away from its chord is cut where it is drawn, not along the chord.
+        const string arch = "M0,0 Q50,100 100,0";
+        Assert.True(EdgeCutting.Crosses(arch, new XYPosition(50, 40), new XYPosition(50, 60)));
+        Assert.False(EdgeCutting.Crosses(arch, new XYPosition(50, -10), new XYPosition(50, 10)));
+        Assert.False(EdgeCutting.Crosses("garbage", new XYPosition(0, 0), new XYPosition(1, 1)));
+        Assert.False(EdgeCutting.Crosses(null, new XYPosition(0, 0), new XYPosition(1, 1)));
+    }
+
     // ---------- Connected handles ----------
 
     private static HandleInfo H(string? id, HandleType type) => new(id, type, Position.Left, 0, 0, 8, 8);

@@ -248,6 +248,17 @@ internal static class MatrixRunner
         await Task.Delay(120);
     }
 
+    /// <summary>Alt + drag across the middle of r-lines, from the background above it to the background below it.</summary>
+    private static async Task CutAcrossLines()
+    {
+        var p = PointOn(PathOf("r-lines"), 0.5);
+        KeyDown(VkAlt);
+        await Task.Delay(120);
+        await DragTo(Flow(p.X, p.Y - 50), Flow(p.X, p.Y + 50));
+        KeyRelease(VkAlt);
+        await Task.Delay(120);
+    }
+
     private static Task RightAt(Point p) => RightClick(p);
 
     private static Task MiddleAt(Point p) => DragWith(MouseButton.Middle, p, p);
@@ -397,6 +408,7 @@ internal static class MatrixRunner
             ["pane.middle-click"] = P(() => MiddleAt(Blank)),
             ["pane.drag-under-threshold"] = P(() => DragBy(Blank, 6, 0)),
             ["pane.drag"] = DragPane(),
+            ["pane.alt-drag-cut"] = P(CutAcrossLines),
             ["pane.drag-with-selection"] = P(() => DragBy(Blank, 80, 40), () => Select("orders")),
             ["pane.click-after-drag-back"] = P(() => ThereAndBack(Blank)),
             ["selection.box-interrupted"] = P(async () =>
@@ -419,6 +431,7 @@ internal static class MatrixRunner
                 return Click(Flow(start.X + 14, start.Y));
             }),
             ["edge.double-click"] = P(() => DoubleClick(OnEdge("r-lines"))),
+            ["edge.double-click-split"] = P(() => DoubleClick(OnEdge("r-lines"))),
             ["edge.right-click"] = P(() => RightAt(OnEdge("r-lines"))),
             ["edge.middle-click"] = P(() => MiddleAt(OnEdge("r-lines"))),
             ["edge.ctrl-click-adds"] = P(() => ClickWith(VkControl, OnEdge("r-lines")), () => Select("orders")),
@@ -504,6 +517,7 @@ internal static class MatrixRunner
             ["locked.edge.click"] = ClickEdge(),
             ["locked.handle.drag"] = DragHandle(),
             ["locked.handle.alt-click"] = P(() => ClickWith(VkAlt, HandlePoint("customers", "id", HandleType.Source))),
+            ["locked.pane.alt-drag"] = P(CutAcrossLines),
             ["locked.delete.key"] = P(async () => { Key(VkDelete); await Task.Delay(200); }),
             ["no-nodes-draggable.node.drag"] = DragOrders(),
             ["node-not-draggable.drag"] = DragOrders(),

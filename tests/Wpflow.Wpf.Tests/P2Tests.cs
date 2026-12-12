@@ -49,6 +49,23 @@ public class P2Tests
     }
 
     [Fact]
+    public void CutEdges_deletes_the_edges_a_line_crosses_as_they_are_drawn()
+    {
+        Sta.Run(() =>
+        {
+            // e1 goes from a (top left) to b (bottom right), e2 from b to c (top right).
+            var flow = Flow(null, [new Edge("e1", "a", "b"), new Edge("e2", "b", "c")]);
+            Assert.False(flow.CutEdges(new XYPosition(-50, 200), new XYPosition(800, 200)).Result); // below everything
+            Assert.True(flow.CutEdges(new XYPosition(200, -50), new XYPosition(200, 200)).Result); // between a and b
+            Assert.Equal(["e2"], flow.Edges.Select(e => e.Id));
+
+            flow.UpdateEdge("e2", e => e with { Deletable = false });
+            Assert.False(flow.CutEdges(new XYPosition(500, -50), new XYPosition(500, 200)).Result);
+            Assert.Equal(["e2"], flow.Edges.Select(e => e.Id));
+        });
+    }
+
+    [Fact]
     public void Non_deletable_elements_survive_and_BeforeDelete_can_cancel()
     {
         Sta.Run(() =>

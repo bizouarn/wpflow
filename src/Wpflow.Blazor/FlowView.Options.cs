@@ -41,6 +41,9 @@ public partial class FlowView
     [Parameter] public bool ZoomOnPinch { get; set; } = true;
     [Parameter] public bool ZoomOnDoubleClick { get; set; } = true;
 
+    /// <summary>A double-click on an edge puts a reroute point there (<see cref="SplitEdge" />), as in Nodify. Default <c>false</c>.</summary>
+    [Parameter] public bool SplitEdgeOnDoubleClick { get; set; }
+
     /// <summary>False: the wheel is left to the page when it neither zooms nor scrolls the view.</summary>
     [Parameter] public bool PreventScrolling { get; set; } = true;
 

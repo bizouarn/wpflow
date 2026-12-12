@@ -17,6 +17,14 @@ new Edge("e1", "a", "b", Type: "smoothstep")
 
 The path takes into account the side of each handle (`Left`, `Right`, `Top`, `Bottom`): an edge that leaves the bottom of one node and arrives at the left of another is routed correctly.
 
+## Reroute points
+
+A node of type `knot` is a small dot that edges pass through, like the `KnotNode` of Nodify: drag it to bend an edge. `SplitEdge(edgeId, at)` puts one on an edge (the edge then ends at it, and a copy starts from it), and `SplitEdgeOnDoubleClick = true` does it on a double-click. Its two handles sit at its centre and leave the mouse to the dot: dragging it moves it, and a wire dropped on it ends there, but no wire starts from it (drag the end of an edge to reconnect it). WPF draws it with `KnotNode`, Blazor with `FlowKnotNode`; the core computes the split with `EdgeSplitting.Split`. With an `EdgesSource`, the link ViewModel of the edge is given the knot as its new target, and `EdgeFactory` makes the second one; links that hold ports are not supported, since the knot has none.
+
+```csharp
+var knotId = flow.SplitEdge("e1", new XYPosition(240, 120));
+```
+
 ## Precise handles
 
 When a node has several handles, refer to them by their `HandleId`:

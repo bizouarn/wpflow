@@ -24,6 +24,8 @@
                             <Border x:Name="PART_Selection" Visibility="Collapsed" HorizontalAlignment="Left"
                                     VerticalAlignment="Top" Background="#140059DC" BorderBrush="#0059DC"
                                     BorderThickness="1" IsHitTestVisible="False" />
+                            <Line x:Name="PART_CutLine" Visibility="Collapsed" Stroke="#EF4444" StrokeThickness="1.5"
+                                  StrokeDashArray="4 3" IsHitTestVisible="False" />
                             <ContentPresenter />
                         </Grid>
                     </Border>
@@ -199,6 +201,66 @@
                             </Grid>
                         </StackPanel>
                     </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="Header" Value="{x:Null}">
+                            <Setter TargetName="HeaderArea" Property="Visibility" Value="Collapsed" />
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- KnotNode: a reroute dot; its two handles sit at its center and leave the mouse to the dot, which moves the node -->
+    <Style TargetType="{x:Type local:KnotNode}">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Height" Value="12" />
+        <Setter Property="Background" Value="{DynamicResource Flow.Edge}" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type local:KnotNode}">
+                    <Grid Background="Transparent">
+                        <Ellipse x:Name="Dot" Fill="{TemplateBinding Background}" />
+                        <!-- A grid without width: a handle on its left side and one on its right side are both at the center -->
+                        <Grid Width="0" Height="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                            <local:Handle Type="Target" Position="Left" Width="2" Height="2" Opacity="0" IsHitTestVisible="False" />
+                            <local:Handle Type="Source" Position="Right" Width="2" Height="2" Opacity="0" IsHitTestVisible="False" />
+                        </Grid>
+                    </Grid>
+                    <ControlTemplate.Triggers>
+                        <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=local:NodeHost}}" Value="True">
+                            <Setter TargetName="Dot" Property="Fill" Value="{DynamicResource Flow.NodeBorderSelected}" />
+                        </DataTrigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+    <!-- GroupNode: a header above a translucent area that holds other nodes; resizable when selected -->
+    <Style TargetType="{x:Type local:GroupNode}">
+        <Setter Property="Background" Value="{DynamicResource Flow.GroupBackground}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Flow.NodeBorder}" />
+        <Setter Property="Foreground" Value="{DynamicResource Flow.NodeText}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="FontSize" Value="12" />
+        <Setter Property="MinWidth" Value="120" />
+        <Setter Property="MinHeight" Value="80" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="{x:Type local:GroupNode}">
+                    <Grid>
+                        <local:NodeResizer ShowResizer="{TemplateBinding CanResize}" NodeMinWidth="{TemplateBinding MinWidth}"
+                                           NodeMinHeight="{TemplateBinding MinHeight}" />
+                        <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="3">
+                            <DockPanel>
+                                <Border x:Name="HeaderArea" DockPanel.Dock="Top" BorderBrush="{TemplateBinding BorderBrush}"
+                                        BorderThickness="0,0,0,1" Padding="10,6">
+                                    <ContentPresenter ContentSource="Header" TextElement.FontWeight="SemiBold" />
+                                </Border>
+                                <ContentPresenter Margin="{TemplateBinding Padding}" />
+                            </DockPanel>
+                        </Border>
+                    </Grid>
                     <ControlTemplate.Triggers>
                         <Trigger Property="Header" Value="{x:Null}">
                             <Setter TargetName="HeaderArea" Property="Visibility" Value="Collapsed" />

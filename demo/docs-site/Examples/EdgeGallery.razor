@@ -1,10 +1,11 @@
 <div class="ex-flow">
-    <FlowView @bind-Nodes="_nodes" @bind-Edges="_edges" EdgeTypes="_types">
+    <FlowView @bind-Nodes="_nodes" @bind-Edges="_edges" EdgeTypes="_types" SplitEdgeOnDoubleClick="true">
         <FlowControls />
     </FlowView>
 </div>
 
 @code {
+    // SplitEdgeOnDoubleClick: a double-click on an edge puts a reroute point (a "knot" node) there; drag it to bend the edge.
     // A custom edge type: an IEdgePathProvider that returns an SVG path and the position of the label.
     private readonly Dictionary<string, IEdgePathProvider> _types = new()
     {
