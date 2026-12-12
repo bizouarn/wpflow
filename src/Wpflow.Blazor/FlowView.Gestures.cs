@@ -138,6 +138,14 @@ public partial class FlowView
 
     // ---------- Presses (Blazor events) ----------
 
+    /// <summary>The modifier keys of an event, as a <see cref="FlowGesture" /> reads them.</summary>
+    private static FlowModifiers Modifiers(bool shift, bool ctrl, bool alt, bool meta) =>
+        (shift ? FlowModifiers.Shift : 0) | (ctrl ? FlowModifiers.Control : 0) | (alt ? FlowModifiers.Alt : 0) | (meta ? FlowModifiers.Meta : 0);
+
+    /// <summary>Does this press make <paramref name="gesture" /> (one of <see cref="Gestures" />)? A press of the left button only.</summary>
+    private static bool Makes(FlowGesture? gesture, MouseEventArgs e) =>
+        gesture != null && e.Button == 0 && gesture.Matches(Modifiers(e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey), (int)Math.Max(1, e.Detail));
+
     private async Task OnPanePointerDown(PointerEventArgs e)
     {
         var flags = BeginGesture(e);
@@ -147,9 +155,9 @@ public partial class FlowView
         var panKey = _space && PanActivationKey == "Space" || Held(PanActivationKey, e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey);
         var selKey = Held(SelectionKey, e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey);
         _threshold = PaneDragThreshold;
-        if (button == 0 && e.AltKey && !IsLocked && !panKey)
+        if (button == 0 && Makes(Gestures?.CutEdges, e) && !IsLocked && !panKey)
         {
-            // Alt + drag on the background: a cutting line, as in Nodify. Without a move, it stays a click on the background.
+            // Alt + drag on the background (Gestures.CutEdges): a cutting line, as in Nodify. Without a move, it stays a click on the background.
             _mode = Mode.Cut;
             _cutEnd = _startPointer;
         }
@@ -274,8 +282,9 @@ public partial class FlowView
             return;
         }
 
-        // Alt+click on a handle deletes its edges (as Nodify disconnects a connector); it is not a click on the node or the pane.
-        if (e.AltKey && !IsLocked)
+        // Alt+click on a handle (Gestures.DisconnectHandle) deletes its edges, as Nodify disconnects a connector; it is not a click on the node or
+        // the pane.
+        if (Makes(Gestures?.DisconnectHandle, e) && !IsLocked)
         {
             _noClick = true;
             await DisconnectHandle(nodeId, handle.Id, handle.Type);
@@ -499,7 +508,14 @@ public partial class FlowView
         else if (_pressedEdge != null)
         {
             var edge = Edges.FindById(_pressedEdge);
-            if (edge != null) await RaiseClick(() => OnEdgeClick.InvokeAsync(new EdgeEventArgs(edge, pointer)), OnEdgeDoubleClick.HasDelegate);
+            if (edge != null)
+                await RaiseClick(async () =>
+                {
+                    await OnEdgeClick.InvokeAsync(new EdgeEventArgs(edge, pointer));
+                    // After the click, as in WPF.
+                    if (Gestures?.SplitEdge is { Clicks: 1 } split && split.Matches(Modifiers(pointer.Shift, pointer.Ctrl, pointer.Alt, pointer.Meta)))
+                        await SplitEdge(edge.Id, pointer.Flow);
+                }, OnEdgeDoubleClick.HasDelegate);
         }
         else if (mode is Mode.Pan or Mode.None or Mode.Box or Mode.Cut)
         {

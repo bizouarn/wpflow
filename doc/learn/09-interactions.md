@@ -15,9 +15,29 @@
 | Undo / redo | Ctrl+Z / Ctrl+Y (or Ctrl+Shift+Z) |
 | Connect | Drag from one handle to another |
 | Reconnect | Grab an edge near its end and drop it on another handle |
-| Disconnect a handle | **Alt + click** on the handle: deletes the edges that end at it (`DisconnectHandle`; not when the view is locked) |
-| Cut edges | **Alt + drag** on the background: a red dashed line; the edges it crosses are deleted on release (`CutEdges`; not when the view is locked, where the view pans) |
-| Reroute an edge | **Double-click** on an edge with `SplitEdgeOnDoubleClick`: a reroute point (a node of type `knot`) is put there, and the edge passes through it; drag it to bend the edge (`SplitEdge`) |
+| Disconnect a handle | **Alt + click** on the handle (`Gestures.DisconnectHandle`): deletes the edges that end at it (`DisconnectHandle`; not when the view is locked) |
+| Cut edges | **Alt + drag** on the background (`Gestures.CutEdges`): a red dashed line; the edges it crosses are deleted on release (`CutEdges`; not when the view is locked, where the view pans) |
+| Reroute an edge | With `Gestures.SplitEdge` set (to `DoubleClick`, for example), that gesture on an edge: a reroute point (a node of type `knot`) is put there, and the edge passes through it; drag it to bend the edge (`SplitEdge`) |
+
+## The gesture table
+
+The gestures that come from Nodify are in one table, `FlowView.Gestures` (a `FlowGestureMap`, like `EditorGestures.Mappings` of Nodify), the same in WPF and Blazor. A gesture is a press of the left button with exactly some modifier keys held, after one or two clicks (`FlowGesture`, as text `"Alt+Click"`, `"Ctrl+Shift+Click"`, `"DoubleClick"`). A `null` gesture turns its action off.
+
+| Gesture | Default | Action |
+|---|---|---|
+| `CutEdges` | `Alt+Click` | Pressed on the background and dragged: the cutting line (`CutEdges`). |
+| `DisconnectHandle` | `Alt+Click` | On a handle: deletes its edges (`DisconnectHandle`). |
+| `SplitEdge` | off | On an edge: a reroute point under the pointer (`SplitEdge`). Nodify uses `DoubleClick`; a single click splits after the click events. |
+
+```csharp
+flow.Gestures = FlowGestureMap.Default with { CutEdges = FlowGesture.Parse("Ctrl+Alt+Click"), SplitEdge = FlowGesture.DoubleClick };
+```
+
+```xml
+<flow:FlowView Gestures="CutEdges=Ctrl+Alt+Click; SplitEdge=DoubleClick; DisconnectHandle=None" />
+```
+
+The text names only the gestures to change; the others keep their default. The other gestures have their own settings (`SelectionKey`, `MultiSelectionKey`, `PanActivationKey`, `ZoomActivationKey`, `DeleteKeys`, `PanOnDrag`, `ZoomOnDoubleClick`, `ConnectOnClick`). When a press makes several of them, the pan key wins, then disconnecting (on a handle) or cutting (on the background), then box selection.
 
 ## Keyboard
 

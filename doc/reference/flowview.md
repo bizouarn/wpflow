@@ -135,7 +135,7 @@ On the command side, `CommandsReceiveEventArgs="True"` makes `NodeClickCommand`,
 | `SelectNodesOnDrag` | `bool` | `true` | Pressing a node selects it; false: it moves without being selected (selection on click). |
 | `PanOnScroll` / `PanOnScrollSpeed` / `PanOnScrollMode` | `bool` / `double` / `Free`, `Vertical`, `Horizontal` | `false` / 0.5 / `Free` | The mouse wheel pans the view (Shift: horizontally); `ZoomActivationKey` forces zoom. |
 | `ZoomOnScroll` / `ZoomOnPinch` / `ZoomOnDoubleClick` | `bool` | `true` | Zoom with the wheel, with pinch, on double click on the background (×2, animated). |
-| `SplitEdgeOnDoubleClick` | `bool` | `false` | A double-click on an edge puts a reroute point there (`SplitEdge`), as in Nodify. |
+| `Gestures` | `FlowGestureMap?` | `FlowGestureMap.Default` | The table of the gestures that are not settings of their own, like `EditorGestures.Mappings` of Nodify: `CutEdges` (`Alt+Click`, then drag on the background), `DisconnectHandle` (`Alt+Click` on a handle), `SplitEdge` (off; `DoubleClick` in Nodify). A `null` gesture turns its action off, a `null` table all of them. In XAML: `Gestures="CutEdges=Ctrl+Alt+Click; SplitEdge=DoubleClick"`. See [Interactions](../learn/09-interactions.md#the-gesture-table). |
 | `DeleteKeys` | `IReadOnlyList<Key>` | `Delete`, `Back` | Deletion keys; empty = no keyboard deletion. |
 | `SelectionKey` / `MultiSelectionKey` / `ZoomActivationKey` | `ModifierKeys` | `Shift` / `Control` / `Control` | Modifiers: selection rectangle, adding to the selection, forced zoom. |
 | `PanActivationKey` | `Key` | `Space` | While held, dragging pans the view even over a node. |

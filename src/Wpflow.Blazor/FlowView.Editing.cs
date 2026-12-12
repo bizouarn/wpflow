@@ -414,7 +414,8 @@ public partial class FlowView
     {
         if (_lastPressUntracked) return;
         await OnEdgeDoubleClick.InvokeAsync(new EdgeEventArgs(edge, MakePointer(Rel(e.ClientX, e.ClientY), e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey)));
-        if (SplitEdgeOnDoubleClick) await SplitEdge(edge.Id, ScreenToFlow(Rel(e.ClientX, e.ClientY)));
+        if (Gestures?.SplitEdge is { } split && split.Matches(Modifiers(e.ShiftKey, e.CtrlKey, e.AltKey, e.MetaKey), 2))
+            await SplitEdge(edge.Id, ScreenToFlow(Rel(e.ClientX, e.ClientY)));
         await ReleaseHeldClick();
     }
 

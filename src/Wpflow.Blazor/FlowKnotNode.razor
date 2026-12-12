@@ -1,7 +1,7 @@
 @namespace Wpflow.Blazor
 
 @* A reroute point, the KnotNode of Nodify: a small dot through which an edge passes. Nodes of type "knot" are drawn with it; SplitEdge
-   (or a double-click on an edge with SplitEdgeOnDoubleClick) puts one on an edge. Its two handles, a target and a source, are at its
+   (or the SplitEdge gesture of Gestures, on an edge) puts one on an edge. Its two handles, a target and a source, are at its
    center and leave the pointer to the dot: dragging it moves it, and a wire dropped on it ends there. *@
 <div class="wf-knot">
     <FlowHandle Type="HandleType.Target" Position="Position.Left" />

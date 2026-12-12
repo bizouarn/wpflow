@@ -1,11 +1,13 @@
 <div class="ex-flow">
-    <FlowView @bind-Nodes="_nodes" @bind-Edges="_edges" EdgeTypes="_types" SplitEdgeOnDoubleClick="true">
+    <FlowView @bind-Nodes="_nodes" @bind-Edges="_edges" EdgeTypes="_types" Gestures="_gestures">
         <FlowControls />
     </FlowView>
 </div>
 
 @code {
-    // SplitEdgeOnDoubleClick: a double-click on an edge puts a reroute point (a "knot" node) there; drag it to bend the edge.
+    // The gesture table: a double-click on an edge puts a reroute point (a "knot" node) there; drag it to bend the edge.
+    private readonly FlowGestureMap _gestures = FlowGestureMap.Default with { SplitEdge = FlowGesture.DoubleClick };
+
     // A custom edge type: an IEdgePathProvider that returns an SVG path and the position of the label.
     private readonly Dictionary<string, IEdgePathProvider> _types = new()
     {

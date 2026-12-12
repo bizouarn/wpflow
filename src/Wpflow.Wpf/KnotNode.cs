@@ -7,7 +7,7 @@ namespace Wpflow.Wpf;
 /// <summary>
 ///     A reroute point, the <c>KnotNode</c> of Nodify: a small dot through which an edge passes, to bend it where the user wants. Nodes of
 ///     type <c>knot</c> (<see cref="EdgeSplitting.KnotType" />) are drawn with it; <see cref="FlowView.SplitEdge" /> (or a double-click on an
-///     edge with <see cref="FlowView.SplitEdgeOnDoubleClick" />) puts one on an edge.
+///     edge, with <see cref="FlowGestureMap.SplitEdge" /> of <see cref="FlowView.Gestures" />) puts one on an edge.
 /// </summary>
 /// <remarks>
 ///     Its two handles, a target and a source, are at its center and do not take the mouse: dragging the dot moves it, and a wire

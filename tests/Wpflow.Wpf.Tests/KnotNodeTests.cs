@@ -70,7 +70,7 @@ public class KnotNodeTests
         Assert.Null(flow.GetNode(id!));
         Assert.Equal("b", flow.Edges[0].Target);
 
-        flow.SplitEdgeOnDoubleClick = true;
+        flow.Gestures = FlowGestureMap.Default with { SplitEdge = FlowGesture.DoubleClick };
         flow.IsLocked = true;
         Assert.Null(flow.SplitEdge("e", at)); // a locked view does not change
     }));

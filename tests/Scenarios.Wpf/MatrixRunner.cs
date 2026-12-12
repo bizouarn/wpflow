@@ -177,6 +177,7 @@ internal static class MatrixRunner
                          ?? throw new ArgumentException("unknown setting: " + name);
         var type = descriptor.PropertyType;
         object typed = name == nameof(FlowView.DeleteKeys) ? Array.Empty<Key>()
+            : type == typeof(FlowGestureMap) ? FlowGestureMap.Parse(value)
             : type.IsEnum ? Enum.Parse(type, value)
             : Convert.ChangeType(value, type, CultureInfo.InvariantCulture);
         Changed.Add(descriptor.DependencyProperty);
@@ -462,6 +463,7 @@ internal static class MatrixRunner
             ["handle.drag-interrupted"] = P(() => Interrupted(HandlePoint("customers", "id", HandleType.Source), Blank)),
             ["handle.right-click"] = P(() => RightAt(HandlePoint("customers", "id", HandleType.Source))),
             ["handle.alt-click"] = P(() => ClickWith(VkAlt, HandlePoint("customers", "id", HandleType.Source))),
+            ["no-disconnect.handle.alt-click"] = P(() => ClickWith(VkAlt, HandlePoint("customers", "id", HandleType.Source))),
             ["handle.connected"] = P(() => DragTo(NodeHandle("box"), NodeHandle("grip"))),
 
             ["reconnect.to-handle"] = Reconnect(),
@@ -518,6 +520,7 @@ internal static class MatrixRunner
             ["locked.handle.drag"] = DragHandle(),
             ["locked.handle.alt-click"] = P(() => ClickWith(VkAlt, HandlePoint("customers", "id", HandleType.Source))),
             ["locked.pane.alt-drag"] = P(CutAcrossLines),
+            ["no-cut.pane.alt-drag"] = P(CutAcrossLines),
             ["locked.delete.key"] = P(async () => { Key(VkDelete); await Task.Delay(200); }),
             ["no-nodes-draggable.node.drag"] = DragOrders(),
             ["node-not-draggable.drag"] = DragOrders(),

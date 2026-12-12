@@ -109,6 +109,7 @@ public static class GestureMatrix
         G("pane.click-after-drag-back", Pan),
         G("pane.drag", Pan),
         G("pane.alt-drag-cut", "BeforeDelete |r-lines", "Delete |r-lines"), // the cutting line crosses r-lines only
+        With("no-cut.pane.alt-drag", "Gestures=CutEdges=None", Pan), // a plain drag on the background
         new("pane.drag-with-selection", Cleared, "MoveStart", "Move", "MoveEnd")
         {
             Blazor = Pan,
@@ -124,7 +125,7 @@ public static class GestureMatrix
         G("edge.click", Lines, "EdgeClick r-lines"),
         G("edge.click-near-end", Lines, "EdgeClick r-lines"),
         G("edge.double-click", Lines, "EdgeClick r-lines", "EdgeDoubleClick r-lines", "EdgeClick r-lines"),
-        With("edge.double-click-split", "SplitEdgeOnDoubleClick=true", Lines, "EdgeClick r-lines", "EdgeDoubleClick r-lines", "EdgeClick r-lines"),
+        With("edge.double-click-split", "Gestures=SplitEdge=DoubleClick", Lines, "EdgeClick r-lines", "EdgeDoubleClick r-lines", "EdgeClick r-lines"),
         G("edge.right-click", "EdgeContextMenu r-lines"),
         G("edge.middle-click"),
         G("edge.ctrl-click-adds", "SelectionChange orders|r-lines", "EdgeClick r-lines"),
@@ -143,6 +144,7 @@ public static class GestureMatrix
         G("handle.drag-interrupted", Dropped),
         G("handle.right-click", "NodeContextMenu customers.id"),
         G("handle.alt-click", "BeforeDelete |r-orders", "Delete |r-orders"),
+        With("no-disconnect.handle.alt-click", "Gestures=DisconnectHandle=None", Armed), // a plain click on the handle
         G("handle.connected", "ConnectStart box.out", "Connect box.out>grip.in", "HandleConnected box.out>grip.in",
             "ConnectEnd box.out box.out>grip.in"),
 

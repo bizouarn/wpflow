@@ -334,7 +334,7 @@ public abstract class MatrixTests(DemoFixture app)
                 "pane.middle-click" => P(async () => await Middle(await Blank())),
                 "pane.drag-under-threshold" => P(async () => await DragBy(await Blank(), 6, 0)),
                 "pane.drag" => DragPane(),
-                "pane.alt-drag-cut" or "locked.pane.alt-drag" => P(CutAcrossLines),
+                "pane.alt-drag-cut" or "locked.pane.alt-drag" or "no-cut.pane.alt-drag" => P(CutAcrossLines),
                 "pane.drag-with-selection" => P(async () => await DragBy(await Blank(), 80, 40), () => Select("orders")),
                 "pane.click-after-drag-back" => P(async () => await ThereAndBack(await Blank())),
                 "pane.middle-drag" => P(async () => await DragBy(await Blank(), 80, 40, MouseButton.Middle)),
@@ -379,7 +379,7 @@ public abstract class MatrixTests(DemoFixture app)
                 "handle.drag-released-outside" => P(async () => await Drag(await From(), (-60, 400))),
                 "handle.drag-interrupted" => P(async () => await Interrupted(await From(), await Blank())),
                 "handle.right-click" => P(async () => await Right(await From())),
-                "handle.alt-click" or "locked.handle.alt-click" => P(async () => await ClickWith("Alt", await From())),
+                "handle.alt-click" or "locked.handle.alt-click" or "no-disconnect.handle.alt-click" => P(async () => await ClickWith("Alt", await From())),
                 "handle.connected" => P(async () => await Drag(await NodeHandle("box"), await NodeHandle("grip"))),
 
                 "reconnect.to-handle" or "reconnect.nearest-end" or "no-edges-reconnectable.drag"

@@ -174,9 +174,13 @@ public partial class FlowView
     public static readonly DependencyProperty ZoomOnDoubleClickProperty = DependencyProperty.Register(
         nameof(ZoomOnDoubleClick), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>A double-click on an edge puts a reroute point there (<see cref="SplitEdge" />), as in Nodify. Default <c>false</c>.</summary>
-    public static readonly DependencyProperty SplitEdgeOnDoubleClickProperty = DependencyProperty.Register(
-        nameof(SplitEdgeOnDoubleClick), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
+    /// <summary>
+    ///     The table of the gestures that are not settings of their own (<see cref="FlowGestureMap" />, like <c>EditorGestures.Mappings</c>
+    ///     of Nodify): cutting edges, disconnecting a handle, splitting an edge. As text in XAML:
+    ///     <c>Gestures="CutEdges=Ctrl+Alt+Click; SplitEdge=DoubleClick"</c>. Default <see cref="FlowGestureMap.Default" />; <c>null</c> turns them all off.
+    /// </summary>
+    public static readonly DependencyProperty GesturesProperty = DependencyProperty.Register(
+        nameof(Gestures), typeof(FlowGestureMap), typeof(FlowView), new PropertyMetadata(FlowGestureMap.Default));
 
     /// <summary>Distance (pixels) to cross before a node follows the mouse (<c>nodeDragThreshold</c>).</summary>
     public static readonly DependencyProperty NodeDragThresholdProperty = DependencyProperty.Register(
@@ -429,10 +433,10 @@ public partial class FlowView
         set => SetValue(ZoomOnDoubleClickProperty, value);
     }
 
-    public bool SplitEdgeOnDoubleClick
+    public FlowGestureMap? Gestures
     {
-        get => (bool)GetValue(SplitEdgeOnDoubleClickProperty);
-        set => SetValue(SplitEdgeOnDoubleClickProperty, value);
+        get => (FlowGestureMap?)GetValue(GesturesProperty);
+        set => SetValue(GesturesProperty, value);
     }
 
     public double NodeDragThreshold

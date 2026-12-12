@@ -38,7 +38,7 @@ A ready-made node with ports, to place in a node template: a header, then one ro
 
 ## KnotNode
 
-A reroute point, like the `KnotNode` of Nodify: the drawing of nodes of type `knot` (`EdgeSplitting.KnotType`), a 12 × 12 dot in the colour of the edges (`Flow.Edge`, `Flow.NodeBorderSelected` when selected) with a target and a source handle at its centre. The handles do not take the mouse: dragging the dot moves it, and a wire dropped on it ends there. `FlowView.SplitEdge` and `SplitEdgeOnDoubleClick` put one on an edge; restyle it with a `Style` targeting `flow:KnotNode`.
+A reroute point, like the `KnotNode` of Nodify: the drawing of nodes of type `knot` (`EdgeSplitting.KnotType`), a 12 × 12 dot in the colour of the edges (`Flow.Edge`, `Flow.NodeBorderSelected` when selected) with a target and a source handle at its centre. The handles do not take the mouse: dragging the dot moves it, and a wire dropped on it ends there. `FlowView.SplitEdge` and the `SplitEdge` gesture of `FlowView.Gestures` put one on an edge; restyle it with a `Style` targeting `flow:KnotNode`.
 
 ## GroupNode
 
