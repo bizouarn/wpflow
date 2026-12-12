@@ -888,8 +888,6 @@ public partial class FlowView : ContentControl, IEditHost
     /// <summary>Nodes in absolute coordinates (for MiniMap and external components).</summary>
     public IEnumerable<Node> AbsoluteNodes => _nodeIndex.Values.Where(n => !n.Hidden);
 
-    internal Core.Rect? NodeRectOf(string id) => _nodeIndex.TryGetValue(id, out var n) ? n.Rect : null;
-
     /// <summary>Rectangle of a node for the virtualization of the edges: measured, otherwise assumed.</summary>
     internal Core.Rect? ViewRectOf(string id) => _nodeIndex.TryGetValue(id, out var n) ? n.Rect ?? Virtualization.AssumedRect(n) : null;
 
