@@ -21,9 +21,8 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
     private readonly HashSet<string> _observed = new();
     private Dictionary<string, Node> _nodeIndex = new();
     private Dictionary<string, Node> _previousIndex = new();
-    private Dictionary<string, XYPosition> _abs = new();
+    private readonly TreeIndex _tree = new(); // depths and absolute positions, refilled in place
     private bool _useAbs;
-    private Dictionary<string, int> _depth = new();
     private IReadOnlyList<Node>? _indexedNodes;
     private readonly List<Node> _renderNodes = [];
     private readonly HashSet<string> _renderedIds = [];
@@ -190,20 +189,19 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
         }
 
         _useAbs = hasTree || shifted;
-        _depth = hasTree ? NodeTree.Depths(Nodes) : NoDepth;
         if (!_useAbs)
         {
-            _abs.Clear();
+            _tree.Clear();
             foreach (var n in Nodes) _absNodes[n.Id] = n;
         }
         else
         {
-            _abs = NodeConstraints.Absolute(Nodes, origin);
+            _tree.Compute(Nodes, origin, hasTree, shifted);
             foreach (var n in Nodes)
             {
                 // Without a parent or an offset, the node is its own absolute version; unchanged at the same place, the previous copy
                 // is kept. Only the nodes that moved allocate a new one.
-                var position = _abs[n.Id];
+                var position = _tree.Absolute[n.Id];
                 _absNodes[n.Id] = n.ParentId == null && n.Position == position ? n
                     : _previousAbsNodes.GetValueOrDefault(n.Id) is { } was && was.Position == position
                                                                          && ReferenceEquals(_previousIndex.GetValueOrDefault(n.Id), n) ? was
@@ -234,8 +232,6 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
         _staleKeys.Clear();
         _edgeIdSet.Clear();
     }
-
-    private static readonly Dictionary<string, int> NoDepth = new();
 
     /// <summary>Raised after each render: the panels (minimap) refresh because Blazor skips the components without parameters.</summary>
     private event Action? Rendered;
@@ -750,7 +746,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
 
     internal string NodeStyle(Node n)
     {
-        var p = _useAbs && _abs.TryGetValue(n.Id, out var a) ? a : n.Position;
+        var p = _useAbs && _tree.Absolute.TryGetValue(n.Id, out var a) ? a : n.Position;
         var z = NodeZIndex(n);
         if (_styles.TryGetValue(n.Id, out var known) && ReferenceEquals(known.Node, n) && known.Position == p && known.ZIndex == z)
             return known.Style;
@@ -792,7 +788,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
     }
 
     private int NodeZIndex(Node n) =>
-        NodeZOrder.Compute(n, _depth.GetValueOrDefault(n.Id), ZIndexMode, ElevateNodesOnSelect, _elevated?.Contains(n.Id) == true,
+        NodeZOrder.Compute(n, _tree.Depths.GetValueOrDefault(n.Id), ZIndexMode, ElevateNodesOnSelect, _elevated?.Contains(n.Id) == true,
             _groupings.Count > 0 && _groupings.ContainsKey(n.Id));
 
     // The FlowGroupNode shown in each node that has one: such a node stays behind its level and carries what it holds.
@@ -1235,7 +1231,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
         foreach (var n in Nodes)
             if (!n.Hidden && n.Width is { } w && n.Height is { } h)
             {
-                var p = _useAbs ? _abs[n.Id] : n.Position;
+                var p = _useAbs ? _tree.Absolute[n.Id] : n.Position;
                 yield return (n, new Rect(p.X, p.Y, w, h));
             }
     }
@@ -1248,7 +1244,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
         {
             if (!n.Selected || n.Hidden || n.Width is not { } w || n.Height is not { } h) continue;
             if (ids != null && !ids.Contains(n.Id)) continue;
-            var p = _useAbs ? _abs[n.Id] : n.Position;
+            var p = _useAbs ? _tree.Absolute[n.Id] : n.Position;
             var r = new Rect(p.X * Viewport.Zoom + Viewport.X, p.Y * Viewport.Zoom + Viewport.Y, w * Viewport.Zoom, h * Viewport.Zoom);
             bounds = bounds is { } b ? Rect.Union(b, r) : r;
         }
@@ -1367,6 +1363,6 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
         _handleExtras.TryGetValue((nodeId, handleId ?? "", type), out var e) ? e : null;
 
     internal XYPosition AbsolutePosition(string id) =>
-        _useAbs ? _abs.TryGetValue(id, out var p) ? p : XYPosition.Zero
+        _useAbs ? _tree.Absolute.TryGetValue(id, out var p) ? p : XYPosition.Zero
         : _nodeIndex.TryGetValue(id, out var n) ? n.Position : XYPosition.Zero;
 }
