@@ -353,7 +353,7 @@ With a source, Ctrl+Z works for the changes made by the view: the history keeps 
 
 Changes made directly by your code are not in this history, and undoing a gesture does not revert them: a property changed by a background task keeps its new value. The **geometry** is an exception (position, size, selection, rotation, ends of an edge): it is restored even if your code adjusted it after the gesture, for example by aligning a node at the end of a drag.
 
-If the application has **its own** history, implement `IFlowHistory` (`Checkpoint()`, `Undo()`, `Redo()`, `CanUndo`, `CanRedo`) and bind it: `History="{Binding History}"`. The view then asks for `Checkpoint()` before each change made by a gesture (move, delete, connection) and delegates Ctrl+Z / Ctrl+Y; `CanUndo` / `CanRedo` follow the object (via `INotifyPropertyChanged` if it implements it).
+If the application has **its own** history, implement `IFlowHistory` (in `Wpflow.Core`, shared by WPF and Blazor: `Checkpoint()`, `Undo()`, `Redo()`, `CanUndo`, `CanRedo`) and bind it: `History="{Binding History}"`. The view then asks for `Checkpoint()` before each change made by a gesture (move, delete, connection) and delegates Ctrl+Z / Ctrl+Y; `CanUndo` / `CanRedo` follow the object (via `INotifyPropertyChanged` if it implements it).
 
 ## JSON
 
