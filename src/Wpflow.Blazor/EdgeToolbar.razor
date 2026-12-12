@@ -4,7 +4,7 @@
 @if (IsToolbarVisible ?? Edge?.Selected ?? false)
 {
     <div class="wf-toolbar wf-toolbar-@(ToolbarPosition.ToString().ToLowerInvariant()) wf-toolbar-center nodrag nopan @Class"
-         style="@OffsetStyle" @onpointerdown:stopPropagation>@ChildContent</div>
+         style="@FlowView.ToolbarOffset(ToolbarPosition, Offset)" @onpointerdown:stopPropagation>@ChildContent</div>
 }
 
 @code {
@@ -15,19 +15,4 @@
     [Parameter] public bool? IsToolbarVisible { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public string? Class { get; set; }
-
-    private string OffsetStyle
-    {
-        get
-        {
-            var o = FlowView.F(Offset);
-            return ToolbarPosition switch
-            {
-                Position.Top => $"bottom:calc(100% + {o}px);",
-                Position.Bottom => $"top:calc(100% + {o}px);",
-                Position.Left => $"right:calc(100% + {o}px);",
-                _ => $"left:calc(100% + {o}px);"
-            };
-        }
-    }
 }

@@ -71,15 +71,5 @@ public sealed class EdgeToolbar : ContentControl
         Visibility = IsToolbarVisible ?? selected ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    private void UpdatePlacement()
-    {
-        var gap = Offset;
-        (HorizontalAlignment, VerticalAlignment, RenderTransform) = ToolbarPosition switch
-        {
-            Position.Top => (HorizontalAlignment.Center, VerticalAlignment.Top, (Transform)new TranslateTransform(0, -(ActualHeight + gap))),
-            Position.Bottom => (HorizontalAlignment.Center, VerticalAlignment.Bottom, new TranslateTransform(0, ActualHeight + gap)),
-            Position.Left => (HorizontalAlignment.Left, VerticalAlignment.Center, new TranslateTransform(-(ActualWidth + gap), 0)),
-            _ => (HorizontalAlignment.Right, VerticalAlignment.Center, new TranslateTransform(ActualWidth + gap, 0))
-        };
-    }
+    private void UpdatePlacement() => ToolbarPlacement.Apply(this, ToolbarPosition, ToolbarAlign.Center, Offset);
 }

@@ -81,40 +81,23 @@ public sealed class NodeToolbar : ContentControl
         });
     }
 
-    private void UpdatePlacement()
+    private void UpdatePlacement() => ToolbarPlacement.Apply(this, ToolbarPosition, Align, Offset);
+}
+
+/// <summary>Places a toolbar (<see cref="NodeToolbar" />, <see cref="EdgeToolbar" />) outside its anchor, on one side, at a distance.</summary>
+internal static class ToolbarPlacement
+{
+    public static void Apply(FrameworkElement toolbar, Position side, ToolbarAlign align, double gap)
     {
-        var gap = Offset;
-        var h = Align switch
+        var (w, h) = (toolbar.ActualWidth + gap, toolbar.ActualHeight + gap);
+        var across = align switch { ToolbarAlign.Start => 0, ToolbarAlign.End => 2, _ => 1 }; // start, center, end
+        (toolbar.HorizontalAlignment, toolbar.VerticalAlignment, toolbar.RenderTransform) = side switch
         {
-            ToolbarAlign.Start => HorizontalAlignment.Left,
-            ToolbarAlign.End => HorizontalAlignment.Right,
-            _ => HorizontalAlignment.Center
+            Position.Top => ((HorizontalAlignment)across, VerticalAlignment.Top, (Transform)new TranslateTransform(0, -h)),
+            Position.Bottom => ((HorizontalAlignment)across, VerticalAlignment.Bottom, new TranslateTransform(0, h)),
+            Position.Left => (HorizontalAlignment.Left, (VerticalAlignment)across, new TranslateTransform(-w, 0)),
+            _ => (HorizontalAlignment.Right, (VerticalAlignment)across, new TranslateTransform(w, 0))
         };
-        var v = Align switch
-        {
-            ToolbarAlign.Start => VerticalAlignment.Top,
-            ToolbarAlign.End => VerticalAlignment.Bottom,
-            _ => VerticalAlignment.Center
-        };
-        switch (ToolbarPosition)
-        {
-            case Position.Top:
-                (HorizontalAlignment, VerticalAlignment) = (h, VerticalAlignment.Top);
-                RenderTransform = new TranslateTransform(0, -(ActualHeight + gap));
-                break;
-            case Position.Bottom:
-                (HorizontalAlignment, VerticalAlignment) = (h, VerticalAlignment.Bottom);
-                RenderTransform = new TranslateTransform(0, ActualHeight + gap);
-                break;
-            case Position.Left:
-                (HorizontalAlignment, VerticalAlignment) = (HorizontalAlignment.Left, v);
-                RenderTransform = new TranslateTransform(-(ActualWidth + gap), 0);
-                break;
-            default:
-                (HorizontalAlignment, VerticalAlignment) = (HorizontalAlignment.Right, v);
-                RenderTransform = new TranslateTransform(ActualWidth + gap, 0);
-                break;
-        }
     }
 }
 

@@ -374,6 +374,26 @@ public class P2Tests
     }
 
     [Fact]
+    public void A_toolbar_is_placed_outside_its_anchor_on_its_side_and_aligned_along_it()
+    {
+        Sta.Run(() =>
+        {
+            var node = new NodeToolbar { Offset = 5, Align = ToolbarAlign.Start, ToolbarPosition = Position.Left };
+            Assert.Equal((HorizontalAlignment.Left, VerticalAlignment.Top), (node.HorizontalAlignment, node.VerticalAlignment));
+            Assert.Equal(-5, ((TranslateTransform)node.RenderTransform).X); // not measured: the gap only
+            node.ToolbarPosition = Position.Bottom;
+            Assert.Equal((HorizontalAlignment.Left, VerticalAlignment.Bottom), (node.HorizontalAlignment, node.VerticalAlignment));
+            Assert.Equal(5, ((TranslateTransform)node.RenderTransform).Y);
+
+            var edge = new EdgeToolbar { ToolbarPosition = Position.Right };
+            Assert.Equal((HorizontalAlignment.Right, VerticalAlignment.Center), (edge.HorizontalAlignment, edge.VerticalAlignment));
+            edge.ToolbarPosition = Position.Top;
+            Assert.Equal((HorizontalAlignment.Center, VerticalAlignment.Top), (edge.HorizontalAlignment, edge.VerticalAlignment));
+            Assert.Equal(-10, ((TranslateTransform)edge.RenderTransform).Y);
+        });
+    }
+
+    [Fact]
     public void EdgeToolbar_is_visible_only_for_a_selected_edge()
     {
         Sta.Run(() =>
