@@ -139,6 +139,21 @@
     </Style>
     <!-- PortNode: a header, then the inputs (left) and outputs (right), one row per port with its handle -->
     <Style TargetType="{x:Type local:PortNode}">
+        <Style.Resources>
+            <!-- A port: hollow while no edge ends at it, filled once connected (Handle.IsConnected) -->
+            <Style TargetType="{x:Type local:Handle}">
+                <Setter Property="Width" Value="10" />
+                <Setter Property="Height" Value="10" />
+                <Setter Property="Background" Value="{DynamicResource Flow.NodeBackground}" />
+                <Setter Property="BorderBrush" Value="{DynamicResource Flow.Edge}" />
+                <Setter Property="BorderThickness" Value="2" />
+                <Style.Triggers>
+                    <Trigger Property="IsConnected" Value="True">
+                        <Setter Property="Background" Value="{DynamicResource Flow.Edge}" />
+                    </Trigger>
+                </Style.Triggers>
+            </Style>
+        </Style.Resources>
         <Setter Property="Background" Value="{DynamicResource Flow.NodeBackground}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Flow.NodeBorder}" />
         <Setter Property="Foreground" Value="{DynamicResource Flow.NodeText}" />

@@ -51,7 +51,7 @@ public static class ExampleCatalog
             typeof(JsonSave), "doc/learn/12-serialization.md", "doc/reference/types.md"),
         new("mvvm", "MVVM", "The view works directly on your ViewModels.",
             typeof(MvvmBinding), "doc/learn/13-mvvm.md"),
-        new("ports", "Ports", "Nodes with input and output ports as ViewModels; links that hold two ports.",
+        new("ports", "Ports", "Nodes with input and output ports as ViewModels; links that hold two ports. A port is filled while a link ends at it; Alt+click one to remove its links.",
             typeof(Ports), "doc/learn/13-mvvm.md", "doc/reference/components.md")
     ];
 

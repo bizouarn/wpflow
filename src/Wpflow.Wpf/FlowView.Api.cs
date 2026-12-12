@@ -299,6 +299,20 @@ public partial class FlowView
         return PlanDelete(plan.Nodes, plan.Edges) is { } fresh && ExecuteDelete(fresh);
     }
 
+    /// <summary>
+    ///     Deletes the edges that end at a handle (as Nodify disconnects a connector; the gesture is Alt+click on the handle), like
+    ///     <see cref="DeleteElementsAsync" />: non-deletable edges stay, <see cref="BeforeDelete" /> can cancel and an
+    ///     <see cref="EdgesDeleteCommand" /> removes the link ViewModels. A <c>null</c> <paramref name="handleId" /> is the handle without id.
+    ///     Returns <c>false</c> if nothing is deleted.
+    /// </summary>
+    public Task<bool> DisconnectHandle(string nodeId, string? handleId, HandleType type)
+    {
+        FlushSources();
+        var handles = _handleMap.TryGetValue(nodeId, out var measured) ? measured : GetNode(nodeId)?.Handles;
+        var edges = HandleLinks.EdgesAt(Edges, nodeId, handleId, type, handles);
+        return edges.Count == 0 ? Task.FromResult(false) : DeleteElementsAsync(null, edges);
+    }
+
     private bool ExecuteDelete(DeletePlan plan)
     {
         var (nodeSet, edgeSet, byNode) = (plan.Nodes, plan.Edges, plan.EdgesOfNodes);

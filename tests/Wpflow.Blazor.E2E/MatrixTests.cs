@@ -369,6 +369,7 @@ public abstract class MatrixTests(DemoFixture app)
                 "handle.drag-released-outside" => P(async () => await Drag(await From(), (-60, 400))),
                 "handle.drag-interrupted" => P(async () => await Interrupted(await From(), await Blank())),
                 "handle.right-click" => P(async () => await Right(await From())),
+                "handle.alt-click" or "locked.handle.alt-click" => P(async () => await ClickWith("Alt", await From())),
                 "handle.connected" => P(async () => await Drag(await NodeHandle("box"), await NodeHandle("grip"))),
 
                 "reconnect.to-handle" or "reconnect.nearest-end" or "no-edges-reconnectable.drag"

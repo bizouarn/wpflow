@@ -14,6 +14,12 @@ public sealed class ConnectStartEventArgs(string nodeId, string? handleId, Handl
 
     /// <summary>True when the end of an existing edge is caught (reconnection) rather than a new wire.</summary>
     public bool IsReconnection { get; } = isReconnection;
+
+    /// <summary>The ViewModel of the node the wire leaves (with <c>NodesSource</c>), else <c>null</c>.</summary>
+    public object? Model { get; init; }
+
+    /// <summary>The port the wire leaves (<see cref="FlowPorts" />), else <c>null</c>: the pending connection of Nodify.</summary>
+    public object? Port { get; init; }
 }
 
 /// <summary>
@@ -30,6 +36,12 @@ public sealed class ConnectEndEventArgs(XYPosition position, string fromNodeId, 
     public string FromNodeId { get; } = fromNodeId;
     public string? FromHandleId { get; } = fromHandleId;
     public HandleType FromHandleType { get; } = fromHandleType;
+
+    /// <summary>The ViewModel of the node the wire left (with <c>NodesSource</c>), else <c>null</c>.</summary>
+    public object? FromModel { get; init; }
+
+    /// <summary>The port the wire left, else <c>null</c>; with a connection, also <see cref="Connection.SourcePort" /> or <see cref="Connection.TargetPort" />.</summary>
+    public object? FromPort { get; init; }
 
     /// <summary>Node of the closest accepted handle, or <c>null</c> if the wire fell in the void.</summary>
     public string? ToNodeId { get; } = toNodeId;
@@ -240,17 +252,33 @@ public partial class FlowView
         set => SetValue(ConnectEndCommandProperty, value);
     }
 
+    // The ViewModels of the end a wire leaves (with NodesSource): its node and its port.
+    private (object? Model, object? Port) ModelsOf(HandleRef end) =>
+        _nodeSource is { } nodes ? (nodes.ModelOf(end.NodeId), end.Info.Id is { } id ? nodes.PortAt(end.NodeId, id) : null) : (null, null);
+
+    private ConnectStartEventArgs StartArgs(HandleRef from, bool reconnection)
+    {
+        var (model, port) = ModelsOf(from);
+        return new ConnectStartEventArgs(from.NodeId, from.Info.Id, from.Info.Type, reconnection) { Model = model, Port = port };
+    }
+
+    private ConnectEndEventArgs EndArgs(XYPosition position, HandleRef from, HandleRef? target, Connection? connection)
+    {
+        var (model, port) = ModelsOf(from);
+        return new ConnectEndEventArgs(position, from.NodeId, from.Info.Id, from.Info.Type, target?.NodeId, target?.Info.Id, connection)
+            { FromModel = model, FromPort = port };
+    }
+
     private void RaiseConnectStarted(HandleRef from, bool reconnection)
     {
-        var args = new ConnectStartEventArgs(from.NodeId, from.Info.Id, from.Info.Type, reconnection);
+        var args = StartArgs(from, reconnection);
         ConnectStarted?.Invoke(this, args);
         Run(ConnectStartCommand, args);
     }
 
     private void RaiseConnectEnded(HandleRef from, HandleRef? target, Connection? connection, XYPosition position)
     {
-        var args = new ConnectEndEventArgs(position, from.NodeId, from.Info.Id, from.Info.Type, target?.NodeId,
-            target?.Info.Id, connection);
+        var args = EndArgs(position, from, target, connection);
         ConnectEnded?.Invoke(this, args);
         Run(ConnectEndCommand, args);
     }

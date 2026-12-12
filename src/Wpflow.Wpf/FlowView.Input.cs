@@ -109,6 +109,15 @@ public partial class FlowView
             return;
         }
 
+        // Alt+click on a handle deletes its edges (as Nodify disconnects a connector); it is not a click on the node.
+        if (handle != null && host?.Node is { } owner && !IsLocked && Has(ModifierKeys.Alt))
+        {
+            _pressedNode = null;
+            _ = DisconnectHandle(owner.Id, handle.Id, handle.Type);
+            e.Handled = true;
+            return;
+        }
+
         var handleInfo = handle != null && host?.Node != null && !IsLocked && NodesConnectable && host.Node.Connectable
             ? host.Handles.FirstOrDefault(h => h.Id == handle.Id && h.Type == handle.Type && h.Position == handle.Position)
             : null;
@@ -446,7 +455,7 @@ public partial class FlowView
             _clickConnect = armed;
             SetConnecting(true);
             UpdateConnectionLine(armed, flow);
-            ClickConnectStarted?.Invoke(this, new ConnectStartEventArgs(armed.NodeId, armed.Info.Id, armed.Info.Type, false));
+            ClickConnectStarted?.Invoke(this, StartArgs(armed, false));
         }
 
         if (wasPan) ViewportMoveEnded?.Invoke(this, new ViewportMoveEventArgs(Viewport));
@@ -629,8 +638,7 @@ public partial class FlowView
                 _clickConnect = null;
                 ClearConnectionLine();
                 SetConnecting(false);
-                ClickConnectEnded?.Invoke(this, new ConnectEndEventArgs(_mouseStartFlow, armed.NodeId, armed.Info.Id,
-                    armed.Info.Type, null, null, null));
+                ClickConnectEnded?.Invoke(this, EndArgs(_mouseStartFlow, armed, null, null));
             }
 
             Select([], [], false);

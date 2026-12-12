@@ -30,7 +30,7 @@
 
     <DockPanel>
         <TextBlock DockPanel.Dock="Top" Margin="8" TextWrapping="Wrap"
-                   Text="Ports are ViewModels: a link holds two ports. Edit a number, or draw a link from an output to an input." />
+                   Text="Ports are ViewModels: a link holds two ports. Edit a number, draw a link from an output to an input, or Alt+click a port to remove its links. A port is filled while a link ends at it." />
         <flow:FlowView x:Name="Flow" NodesSource="{Binding Nodes}" EdgesSource="{Binding Links}"
                        EdgeFactory="{Binding LinkFactory}" FitViewOnInit="True" FitViewPadding="0.3">
             <Grid>

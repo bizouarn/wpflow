@@ -790,6 +790,9 @@ internal static class ExamplesSelfTest
         await Shot("ports-initial");
 
         Handle HandleOf(CalcNodeVm node, PortVm port) => Find<Handle>(Host(f, f.Nodes[vm.Nodes.IndexOf(node)].Id)).First(h => h.Port == port);
+        Check("ports: a port knows whether an edge ends at it (IsConnected)",
+            HandleOf(vm.Total, vm.Total.Inputs[0]).IsConnected && !HandleOf(vm.Product, vm.Product.Outputs[0]).IsConnected,
+            $"total a: {HandleOf(vm.Total, vm.Total.Inputs[0]).IsConnected}, product result: {HandleOf(vm.Product, vm.Product.Outputs[0]).IsConnected}");
 
         // A real-mouse connection from the product to the result, once the sum is unlinked: the view creates a link that holds both ports.
         vm.Links.Remove(vm.Links.First(l => l.Target == vm.Total.Inputs[0]));
@@ -806,6 +809,17 @@ internal static class ExamplesSelfTest
         vm.A.Number = 5;
         await Task.Delay(300);
         Check("ports: a value edited in the ViewModel flows to the result (5 × 4)", vm.Total.Inputs[0].Value == 20, $"{vm.Total.Inputs[0].Value}");
+
+        // Alt+click on the result's input deletes the link that ends there.
+        KeyDown(VkAlt);
+        await Task.Delay(200); // lets Keyboard.Modifiers catch up
+        await Click(Center(HandleOf(vm.Total, vm.Total.Inputs[0])));
+        KeyRelease(VkAlt);
+        await Task.Delay(300);
+        Check("ports: Alt+click on a port deletes its link and the port shows it is free",
+            vm.Links.Count == 4 && vm.Links.All(l => l.Target != vm.Total.Inputs[0]) && !HandleOf(vm.Total, vm.Total.Inputs[0]).IsConnected
+            && !HandleOf(vm.Product, vm.Product.Outputs[0]).IsConnected,
+            $"{vm.Links.Count} links, total a connected: {HandleOf(vm.Total, vm.Total.Inputs[0]).IsConnected}");
         await Shot("ports-final");
     }
 

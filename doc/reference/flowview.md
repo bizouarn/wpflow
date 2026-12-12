@@ -80,8 +80,8 @@ The `Content` is an **overlay** displayed above the graph; it only accepts one e
 | `EdgeChangesRequested` | `EdgeChangesEventArgs` (`Changes`) | A batch of `EdgeChange`s is about to be applied. |
 | `ConnectRequested` | `ConnectEventArgs` (`Connection`) | Valid connection created with the mouse. |
 | `DropRequested` | `FlowDropEventArgs` (`Position`, `Data`) | Object dropped; `Position` in flow coordinates. |
-| `ConnectStarted` | `ConnectStartEventArgs` (`NodeId`, `HandleId`, `HandleType`, `IsReconnection`) | A wire is drawn from a handle (or from a grabbed edge end). |
-| `ConnectEnded` | `ConnectEndEventArgs` (`Position`, `FromNodeId`, `ToNodeId`, `Connection`, `IsValid`) | Wire released, successful or not; `Position` (flow coordinates) allows creating a node when released in empty space. |
+| `ConnectStarted` | `ConnectStartEventArgs` (`NodeId`, `HandleId`, `HandleType`, `IsReconnection`, `Model`, `Port`) | A wire is drawn from a handle (or from a grabbed edge end). With `NodesSource`, `Model` and `Port` are the node ViewModel and the port it leaves. |
+| `ConnectEnded` | `ConnectEndEventArgs` (`Position`, `FromNodeId`, `FromModel`, `FromPort`, `ToNodeId`, `Connection`, `IsValid`) | Wire released, successful or not; `Position` (flow coordinates) allows creating a node when released in empty space. |
 | `NodeDoubleClick` / `EdgeDoubleClick` | `ElementEventArgs` (`Kind`, `Id`, `Element`, `Position`, `OriginalSource`, `TargetData`) | Double click. |
 | `NodeContextMenuRequested` / `EdgeContextMenuRequested` / `PaneContextMenuRequested` | `ElementEventArgs` | Right click (the event is not marked handled: a WPF `ContextMenu` also opens). |
 | `StateChanged` | `EventArgs` | Nodes, edges, viewport, lock or theme changed. |
@@ -207,6 +207,7 @@ The same events exist in Blazor, and the same gestures raise them in the same or
 | `void UpdateNode(id, Func<Node,Node>)` / `UpdateNodeData(id, data)` / `UpdateEdge(...)` / `UpdateEdgeData(...)` | Update by identifier. |
 | `void UpdateNodeInternals(id)` | Measures a node and its handles again (`useUpdateNodeInternals`). Not needed when the node changes size or when a handle appears, disappears or changes property; necessary after only **moving** handles (margin changed by a style trigger, animation). |
 | `bool DeleteElements(nodeIds, edgeIds)` / `Task<bool> DeleteElementsAsync(...)` | Deletion by identifiers (descendants and linked edges included; `Deletable`, `BeforeDelete` and, for the asynchronous version, `BeforeDeleteAsync` are respected). |
+| `Task<bool> DisconnectHandle(nodeId, handleId, type)` | Deletes the edges that end at a handle, like `DeleteElementsAsync` (the Alt+click on a handle); `handleId` `null` = the handle without id. |
 | `GetIntersectingNodes(Node` or `Rect, bool partially = true)` / `IsNodeIntersecting(...)` | Intersections, in absolute coordinates. |
 | `GetNodeConnections(nodeId, HandleType? type, handleId)` | Edges of a node. |
 | `Rect? GetNodesBounds(IEnumerable<string>? ids)` | Bounding rectangle. |

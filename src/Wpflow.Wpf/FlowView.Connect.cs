@@ -99,6 +99,26 @@ public partial class FlowView
             });
     }
 
+    private readonly HandleLinks _handleLinks = new();
+
+    /// <summary>Sets <see cref="Handle.IsConnected" /> on the handles of every node shown (after edges were added or removed).</summary>
+    private void ShowHandleLinks()
+    {
+        foreach (var host in _hosts.Values) ShowHandleLinks(host);
+    }
+
+    private void ShowHandleLinks(NodeHost host)
+    {
+        if (host.Node is not { } node) return;
+        var elements = host.HandleElements;
+        for (var i = 0; i < elements.Count; i++)
+        {
+            var h = elements[i];
+            var connected = _handleLinks.IsConnected(node.Id, h.Id, h.Type, host.Handles);
+            if (h.IsConnected != connected) h.SetCurrentValue(Handle.IsConnectedProperty, connected);
+        }
+    }
+
     private void Mark(HandleRef reference, HandleConnectionStatus status)
     {
         if (FindHandleElement(reference) is not { } handle) return;
@@ -208,8 +228,7 @@ public partial class FlowView
         CancelAsyncValidation();
         ClearConnectionLine();
         SetConnecting(false);
-        ClickConnectEnded?.Invoke(this, new ConnectEndEventArgs(_mouseStartFlow, armed.NodeId, armed.Info.Id,
-            armed.Info.Type, target?.NodeId, target?.Info.Id, connection));
+        ClickConnectEnded?.Invoke(this, EndArgs(_mouseStartFlow, armed, target, connection));
     }
 
     private async void EndClickConnectDeferred(HandleRef armed, Task validation)
