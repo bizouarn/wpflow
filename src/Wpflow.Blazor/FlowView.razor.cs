@@ -11,7 +11,7 @@ namespace Wpflow.Blazor;
 ///     (<see cref="AutoApplyChanges" />) then published by <see cref="NodesChanged" />/<see cref="EdgesChanged" />
 ///     (utilisez <c>@bind-Nodes</c> / <c>@bind-Edges</c>).
 /// </summary>
-public partial class FlowView : ComponentBase, IAsyncDisposable
+public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
 {
     private readonly string _uid = Guid.NewGuid().ToString("N")[..8];
     private readonly Dictionary<string, IReadOnlyList<HandleInfo>> _handles = new();

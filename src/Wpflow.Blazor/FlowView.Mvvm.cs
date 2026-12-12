@@ -64,7 +64,7 @@ public partial class FlowView
             Nodes = Array.Empty<Node>();
             var adapter = new NodeSourceAdapter(source, NodeMapping ?? Wpflow.Blazor.NodeMapping.Default, () => Nodes, PushNodes,
                 () => NodeFactory);
-            adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
+            adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_editor.History, adapter, before, after);
             // Node templates are memoized: a copied record (equal, but new) makes this node alone redraw.
             adapter.Notified += node => PushNodes(Nodes.Select(n => ReferenceEquals(n, node) ? n with { } : n).ToList());
             ReportMappingWarnings(adapter);
@@ -93,7 +93,7 @@ public partial class FlowView
         Edges = Array.Empty<Edge>();
         var adapter = new EdgeSourceAdapter(source, EdgeMapping ?? Wpflow.Blazor.EdgeMapping.Default, () => Edges, PushEdges,
             () => EdgeFactory, () => _nodeSource);
-        adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_history, adapter, before, after);
+        adapter.ChangedBySource += (before, after) => ViewLogic.Rebase(_editor.History, adapter, before, after);
         adapter.Notified += edge =>
         {
             _edgeCache.Clear();

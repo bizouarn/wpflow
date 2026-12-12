@@ -85,7 +85,7 @@ public partial class FlowView
 
     public static readonly DependencyProperty HistoryLimitProperty = DependencyProperty.Register(
         nameof(HistoryLimit), typeof(int), typeof(FlowView),
-        new PropertyMetadata(100, (d, e) => ((FlowView)d)._history.Limit = (int)e.NewValue));
+        new PropertyMetadata(100, (d, e) => ((FlowView)d)._editor.History.Limit = (int)e.NewValue));
 
     /// <summary>Number of states kept by the view's history.</summary>
     public int HistoryLimit

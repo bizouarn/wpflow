@@ -68,23 +68,6 @@ public interface IFlowController
     System.Windows.Point FlowToScreen(Wpflow.Core.XYPosition position);
 }
 
-/// <summary>
-///     History provided by the ViewModel (application undo/redo). When <see cref="FlowView.History" /> is set, the view
-///     no longer has its own history: it asks for <see cref="Checkpoint" /> before each change made by a gesture
-///     (move, deletion, connection) and delegates Ctrl+Z / Ctrl+Y to <see cref="Undo" /> / <see cref="Redo" />.
-/// </summary>
-public interface IFlowHistory
-{
-    bool CanUndo { get; }
-    bool CanRedo { get; }
-
-    /// <summary>The state is about to change: record what is needed to be able to go back.</summary>
-    void Checkpoint();
-
-    void Undo();
-    void Redo();
-}
-
 /// <summary>Controller handed to the ViewModel: it only exposes <see cref="IFlowController" />, not the control.</summary>
 internal sealed class FlowController(FlowView flow) : IFlowController
 {

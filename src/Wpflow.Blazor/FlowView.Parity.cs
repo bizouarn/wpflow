@@ -31,7 +31,7 @@ public partial class FlowView
     public bool NodesInitialized => _nodesInitialized;
 
     /// <summary>The clipboard has content and the view is not locked.</summary>
-    public bool CanPaste => _clipboard != null && !IsLocked;
+    public bool CanPaste => _editor.CanPaste;
 
     public bool IsViewportAnimating => _animating > 0;
 

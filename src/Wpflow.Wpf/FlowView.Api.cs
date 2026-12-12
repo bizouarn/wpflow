@@ -137,24 +137,10 @@ public partial class FlowView
         return _nodeIndex.GetValueOrDefault(id);
     }
 
-    public void AddNodes(IEnumerable<Node> nodes) =>
-        ApplyNodeChanges(nodes.Select(NodeChange (n) => new NodeAddChange(n)).ToList());
+    public void AddNodes(IEnumerable<Node> nodes) => ApplyNodeChanges(GraphEditor.Additions(nodes.ToList()));
 
     /// <summary>Adds edges without duplicates (<c>addEdges</c> + <c>addEdge</c>).</summary>
-    public void AddEdges(IEnumerable<Edge> edges)
-    {
-        var known = Edges;
-        var add = new List<EdgeChange>();
-        foreach (var edge in edges)
-        {
-            var next = GraphQueries.AddEdge(edge, known);
-            if (ReferenceEquals(next, known)) continue;
-            known = next;
-            add.Add(new EdgeAddChange(next[^1]));
-        }
-
-        ApplyEdgeChanges(add);
-    }
+    public void AddEdges(IEnumerable<Edge> edges) => ApplyEdgeChanges(_editor.AdditionsWithoutDuplicates(edges));
 
     public void UpdateNode(string id, Func<Node, Node> update)
     {
@@ -266,15 +252,13 @@ public partial class FlowView
     /// </summary>
     public Func<BeforeDeleteEventArgs, Task<bool>>? BeforeDeleteAsync { get; set; }
 
-    private sealed record DeletePlan(HashSet<string> Nodes, HashSet<string> Edges, HashSet<string> EdgesOfNodes, BeforeDeleteEventArgs Args);
+    private sealed record DeletePlan(DeletionPlan Ids, BeforeDeleteEventArgs Args);
 
     private DeletePlan? PlanDelete(IEnumerable<string>? nodeIds, IEnumerable<string>? edgeIds)
     {
         if (GraphDeletion.Plan(Nodes, Edges, nodeIds, edgeIds) is not { } plan) return null;
-        var all = new HashSet<string>(plan.Edges);
-        all.UnionWith(plan.EdgesOfNodes);
-        var args = new BeforeDeleteEventArgs(Nodes.Where(n => plan.Nodes.Contains(n.Id)).ToList(), Edges.Where(e => all.Contains(e.Id)).ToList());
-        return new DeletePlan(plan.Nodes, plan.Edges, plan.EdgesOfNodes, args);
+        var (nodes, edges) = _editor.Deleted(plan);
+        return new DeletePlan(plan, new BeforeDeleteEventArgs(nodes, edges));
     }
 
     /// <summary>
@@ -296,7 +280,7 @@ public partial class FlowView
         if (plan.Args.Cancel) return false;
         if (BeforeDeleteAsync is { } ask && !await ask(plan.Args)) return false;
         // The state may have changed while waiting: we recompute the plan.
-        return PlanDelete(plan.Nodes, plan.Edges) is { } fresh && ExecuteDelete(fresh);
+        return PlanDelete(plan.Ids.Nodes, plan.Ids.Edges) is { } fresh && ExecuteDelete(fresh);
     }
 
     /// <summary>
@@ -322,12 +306,11 @@ public partial class FlowView
     public string? SplitEdge(string edgeId, XYPosition at)
     {
         FlushSources();
-        if (IsLocked || Edges.FindById(edgeId) is not { } edge) return null;
-        var (knot, into, outOf) = EdgeSplitting.Split(edge, at, Nodes, Edges);
+        if (_editor.Split(edgeId, at) is not var (nodes, edges, knotId)) return null;
         PushHistory();
-        ApplyNodeChanges([new NodeAddChange(knot)]);
-        ApplyEdgeChanges([new EdgeReplaceChange(edge.Id, into), new EdgeAddChange(outOf)]);
-        return knot.Id;
+        ApplyNodeChanges(nodes);
+        ApplyEdgeChanges(edges);
+        return knotId;
     }
 
     /// <summary>
@@ -352,7 +335,7 @@ public partial class FlowView
 
     private bool ExecuteDelete(DeletePlan plan)
     {
-        var (nodeSet, edgeSet, byNode) = (plan.Nodes, plan.Edges, plan.EdgesOfNodes);
+        var (nodeSet, edgeSet, byNode) = plan.Ids;
 
         // The ViewModel's commands, if any, replace the automatic deletion of their part;
         // if one refuses (CanExecute false), nothing is deleted.
@@ -363,8 +346,8 @@ public partial class FlowView
         if (nodesByCommand && !NodesDeleteCommand!.CanExecute(nodeElements)) return false;
         if (edgesByCommand && !EdgesDeleteCommand!.CanExecute(edgeElements)) return false;
 
-        var gone = new DeletedEventArgs(Nodes.Where(n => nodeSet.Contains(n.Id)).ToList(),
-            Edges.Where(e => edgeSet.Contains(e.Id) || byNode.Contains(e.Id)).ToList());
+        var (goneNodes, goneEdges) = _editor.Deleted(plan.Ids);
+        var gone = new DeletedEventArgs(goneNodes, goneEdges);
         PushHistory();
         if (edgesByCommand) EdgesDeleteCommand!.Execute(edgeElements);
         if (nodesByCommand) NodesDeleteCommand!.Execute(nodeElements);
@@ -383,21 +366,11 @@ public partial class FlowView
 
     #region Copier-coller
 
-    // Shared between the views: one can paste into another FlowView.
-    private static ClipboardData? _clipboard;
-    private int _pasteCount;
-
     /// <summary>True if <see cref="Paste" /> has something to paste.</summary>
-    public bool CanPaste => _clipboard != null && !IsLocked;
+    public bool CanPaste => _editor.CanPaste;
 
-    /// <summary>Copies the selected nodes, their descendants and the edges that connect them.</summary>
-    public bool Copy()
-    {
-        if (GraphClipboard.Copy(Nodes, Edges) is not { } data) return false;
-        _clipboard = data;
-        _pasteCount = 0;
-        return true;
-    }
+    /// <summary>Copies the selected nodes, their descendants and the edges that connect them; the clipboard is shared between the views.</summary>
+    public bool Copy() => _editor.Copy();
 
     /// <summary>Copies then deletes the selection.</summary>
     public bool Cut()
@@ -410,13 +383,11 @@ public partial class FlowView
     /// <summary>Pastes the clipboard, offset by 20 px at each paste; the pasted elements become the selection.</summary>
     public bool Paste()
     {
-        if (_clipboard is not { } data || IsLocked) return false;
-        _pasteCount++;
-        var pasted = GraphClipboard.Paste(data, Nodes, Edges, GraphClipboard.PasteOffset(_pasteCount));
+        if (_editor.NextPaste() is not { } pasted) return false;
         PushHistory();
         Select([], [], false);
-        ApplyNodeChanges(pasted.Nodes.Select(NodeChange (n) => new NodeAddChange(n)).ToList());
-        ApplyEdgeChanges(pasted.Edges.Select(EdgeChange (e) => new EdgeAddChange(e)).ToList());
+        ApplyNodeChanges(GraphEditor.Additions(pasted.Nodes));
+        ApplyEdgeChanges(GraphEditor.Additions(pasted.Edges));
         return true;
     }
 

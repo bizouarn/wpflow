@@ -33,7 +33,7 @@ public sealed class ConnectEventArgs(Connection connection) : EventArgs
 ///     By default (<see cref="AutoApplyChanges" />) the changes requested by the UI are applied to
 ///     <see cref="Nodes" /> / <see cref="Edges" />; set it to <c>false</c> for a "controlled" mode.
 /// </summary>
-public partial class FlowView : ContentControl
+public partial class FlowView : ContentControl, IEditHost
 {
     private enum Mode
     {
@@ -380,7 +380,8 @@ public partial class FlowView : ContentControl
     private bool _pressedPane;
     private bool _flushQueued;
     private readonly Dictionary<string, (double W, double H)> _measured = new();
-    private readonly GraphHistory _history = new();
+    private readonly GraphEditor _editor;
+    private static readonly ClipboardSlot SharedClipboard = new(); // one can paste into another FlowView
     private readonly MatrixTransform _viewportTransform = new();
     private Func<string, Node?>? _nodeLookup;
     private Func<string, IReadOnlyList<HandleInfo>?>? _handleLookup;
@@ -422,6 +423,7 @@ public partial class FlowView : ContentControl
 
     public FlowView()
     {
+        _editor = new GraphEditor(this, SharedClipboard);
         Focusable = true;
         AllowDrop = true;
         InitCommands();
@@ -516,17 +518,7 @@ public partial class FlowView : ContentControl
     /// <summary>Records the current state before a structural change (move, deletion, connection).</summary>
     internal void PushHistory()
     {
-        if (History is { } history) // the ViewModel's history: it records what it wants
-        {
-            history.Checkpoint();
-            UpdateHistoryState();
-            return;
-        }
-
-        // No history in controlled mode: it belongs to the application, and the view could not apply it.
-        if (!HistoryEnabled || !AutoApplyChanges) return;
-        _history.Push(Nodes, Edges);
-        UpdateHistoryState();
+        if (_editor.Checkpoint()) UpdateHistoryState();
     }
 
     public void Undo() => StepHistory(undo: true);
@@ -535,19 +527,9 @@ public partial class FlowView : ContentControl
 
     private void StepHistory(bool undo)
     {
-        if (History is { } history)
-        {
-            if (undo) history.Undo();
-            else history.Redo();
-            UpdateHistoryState();
-            return;
-        }
-
-        if (!AutoApplyChanges) return; // in controlled mode, the history belongs to the caller
-        GraphHistory.Snapshot snapshot;
-        if (!(undo ? _history.TryUndo(Nodes, Edges, out snapshot) : _history.TryRedo(Nodes, Edges, out snapshot))) return;
-        Restore(snapshot);
-        UpdateHistoryState();
+        var step = _editor.Step(undo, out var snapshot);
+        if (step == HistoryStep.Restore) Restore(snapshot);
+        if (step != HistoryStep.None) UpdateHistoryState();
     }
 
     private void Restore(GraphHistory.Snapshot state)

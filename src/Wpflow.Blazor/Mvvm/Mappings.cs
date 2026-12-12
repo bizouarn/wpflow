@@ -18,21 +18,6 @@ public sealed class EdgeMapping : EdgeMappingBase
     internal static readonly EdgeMapping Default = new();
 }
 
-/// <summary>
-///     The application's history, in place of the view's one (<see cref="FlowView.History" />): the view calls
-///     <see cref="Checkpoint" /> before each change made by a gesture and delegates undo and redo.
-/// </summary>
-public interface IFlowHistory
-{
-    bool CanUndo { get; }
-    bool CanRedo { get; }
-
-    /// <summary>The state is about to change: record what is needed to be able to go back.</summary>
-    void Checkpoint();
-
-    void Undo();
-    void Redo();
-}
 
 /// <summary>
 ///     What a ViewModel can do on the view without knowing it: <c>ControllerChanged="c => vm.Flow = c"</c>.
