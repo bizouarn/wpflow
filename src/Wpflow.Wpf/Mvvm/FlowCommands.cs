@@ -17,16 +17,16 @@ public static class FlowCommands
     public static RoutedUICommand FitView { get; } = Create("Fit the graph", nameof(FitView));
     public static RoutedUICommand ZoomIn { get; } = Create("Zoom in", nameof(ZoomIn));
     public static RoutedUICommand ZoomOut { get; } = Create("Zoom out", nameof(ZoomOut));
-    public static RoutedUICommand Undo { get; } = Create("Annuler", nameof(Undo));
+    public static RoutedUICommand Undo { get; } = Create("Undo", nameof(Undo));
     public static RoutedUICommand Redo { get; } = Create("Redo", nameof(Redo));
     public static RoutedUICommand SelectAll { get; } = Create("Select all", nameof(SelectAll));
     public static RoutedUICommand ClearSelection { get; } = Create("Clear selection", nameof(ClearSelection));
     public static RoutedUICommand DeleteSelection { get; } = Create("Delete selection", nameof(DeleteSelection));
-    public static RoutedUICommand Copy { get; } = Create("Copier", nameof(Copy));
-    public static RoutedUICommand Cut { get; } = Create("Couper", nameof(Cut));
-    public static RoutedUICommand Paste { get; } = Create("Coller", nameof(Paste));
+    public static RoutedUICommand Copy { get; } = Create("Copy", nameof(Copy));
+    public static RoutedUICommand Cut { get; } = Create("Cut", nameof(Cut));
+    public static RoutedUICommand Paste { get; } = Create("Paste", nameof(Paste));
 
-    /// <summary>Bascule <see cref="FlowView.IsLocked" />.</summary>
+    /// <summary>Toggles <see cref="FlowView.IsLocked" />.</summary>
     public static RoutedUICommand ToggleLock { get; } = Create("Lock", nameof(ToggleLock));
 }
 

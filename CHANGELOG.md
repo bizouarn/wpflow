@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- WPF: the text of `FlowCommands.Undo`, `Copy`, `Cut` and `Paste` (`RoutedUICommand.Text`, shown by a `MenuItem` bound to the command) was in French; it is now `Undo`, `Copy`, `Cut` and `Paste`.
+
 ## 1.3.0
 
 ### Performance (WPF, loading and dragging large graphs)
