@@ -5,7 +5,7 @@
     <!-- Package validation: at "dotnet pack", an API removed from the reference version (published on
          nuget.org) makes the build fail. To advance after each publication. -->
     <EnablePackageValidation>true</EnablePackageValidation>
-    <PackageValidationBaselineVersion>1.2.2</PackageValidationBaselineVersion>
+    <PackageValidationBaselineVersion>1.3.0</PackageValidationBaselineVersion>
     <Authors>bizouarn</Authors>
     <Copyright>Copyright (c) bizouarn</Copyright>
     <Product>Wpflow</Product>
