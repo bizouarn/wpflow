@@ -63,18 +63,18 @@
                             <ComboBoxItem Content="b" />
                             <ComboBoxItem Content="c" />
                         </ComboBox>
-                        <TextBox Tag="w-text" Margin="0,3" Text="champ" />
+                        <TextBox Tag="w-text" Margin="0,3" Text="field" />
                         <ListBox Tag="w-list" Height="54" flow:FlowView.NoWheel="True">
                             <ListBoxItem Content="item 1" /><ListBoxItem Content="item 2" /><ListBoxItem Content="item 3" />
                             <ListBoxItem Content="item 4" /><ListBoxItem Content="item 5" /><ListBoxItem Content="item 6" />
                         </ListBox>
                         <ScrollViewer Tag="w-scroll" Height="40" Margin="0,3" flow:FlowView.NoWheel="True">
-                            <TextBlock Text="ligne 1&#10;ligne 2&#10;ligne 3&#10;ligne 4&#10;ligne 5&#10;ligne 6&#10;ligne 7&#10;ligne 8" />
+                            <TextBlock Text="line 1&#10;line 2&#10;line 3&#10;line 4&#10;line 5&#10;line 6&#10;line 7&#10;line 8" />
                         </ScrollViewer>
                         <DataGrid Tag="w-grid" Height="60" AutoGenerateColumns="False" HeadersVisibility="Column" CanUserAddRows="False"
                                   flow:FlowView.NoWheel="True">
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="nom" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="name" Binding="{Binding Name}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </StackPanel>
@@ -93,10 +93,10 @@
             <Grid>
                 <flow:NodeResizer ResizeStarted="OnResizeStarted" Resizing="OnResizing" ResizeEnded="OnResizeEnded" />
                 <Border Tag="title" Background="White" BorderBrush="#999999" BorderThickness="1" Margin="6">
-                    <TextBlock Text="redimensionnable" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <TextBlock Text="resizable" HorizontalAlignment="Center" VerticalAlignment="Center" />
                 </Border>
                 <flow:NodeToolbar>
-                    <Button Tag="tool" Content="outil" Click="OnToolbarClick" />
+                    <Button Tag="tool" Content="tool" Click="OnToolbarClick" />
                 </flow:NodeToolbar>
                 <flow:Handle Type="Source" Position="Right" HandleId="out" Connected="OnHandleConnected" />
             </Grid>

@@ -9,7 +9,7 @@ namespace Wpflow.Blazor;
 ///     Graph editor (equivalent of <c>&lt;ReactFlow&gt;</c>). The state flows through "changes", as in React Flow:
 ///     interactions produce <see cref="NodeChange" />/<see cref="EdgeChange" /> values, applied automatically
 ///     (<see cref="AutoApplyChanges" />) then published by <see cref="NodesChanged" />/<see cref="EdgesChanged" />
-///     (utilisez <c>@bind-Nodes</c> / <c>@bind-Edges</c>).
+///     (use <c>@bind-Nodes</c> / <c>@bind-Edges</c>).
 /// </summary>
 public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
 {
@@ -63,10 +63,10 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
     /// <summary>Size of the container, in pixels (0 until it is measured).</summary>
     public (double Width, double Height) Size => (_width, _height);
 
-    /// <summary>Connexion en cours (<c>useConnection</c>).</summary>
+    /// <summary>Connection in progress (<c>useConnection</c>).</summary>
     public ConnectionState CurrentConnection => CurrentConnectionState();
 
-    // ---------- Cycle de vie ----------
+    // ---------- Lifecycle ----------
 
     protected override async Task OnParametersSetAsync()
     {
@@ -490,7 +490,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
     public Task OnWheel(double clientX, double clientY, double deltaX, double deltaY, bool ctrl, bool shift, bool meta, int deltaMode)
         => InvokeAsync(async () =>
         {
-            var k = deltaMode == 1 ? 20 : 1; // lignes -> pixels
+            var k = deltaMode == 1 ? 20 : 1; // lines -> pixels
             if (OnPaneScroll.HasDelegate)
                 await OnPaneScroll.InvokeAsync(new PaneScrollEventArgs(
                     MakePointer(Rel(clientX, clientY), shift, ctrl, false, meta), deltaX * k, deltaY * k));
@@ -605,7 +605,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
         _ => Position.Top
     };
 
-    // ---------- Rendu ----------
+    // ---------- Rendering ----------
 
     internal static string F(double v) => v.ToString("0.###", CultureInfo.InvariantCulture);
 
@@ -1091,7 +1091,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
         if (OnError.HasDelegate) _ = InvokeAsync(() => OnError.InvokeAsync(new FlowError(code, message)));
     }
 
-    // ---------- Marqueurs ----------
+    // ---------- Markers ----------
 
     /// <summary>The drawing of the arrow (viewBox of 20) is larger than the WPF one: 12.5 × 1.6 = 20.</summary>
     private const double MarkerViewScale = 1.6;
@@ -1185,7 +1185,7 @@ public partial class FlowView : ComponentBase, IAsyncDisposable, IEditHost
         return sb.ToString();
     }
 
-    // ---------- Fond ----------
+    // ---------- Background ----------
 
     private IEnumerable<(string Id, BackgroundLayer Layer)> BackgroundLayers()
     {

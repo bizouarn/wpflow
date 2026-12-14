@@ -1,4 +1,4 @@
-# Notices de tiers
+# Third-party notices
 
 Wpflow is a port of [xyflow](https://github.com/xyflow/xyflow) (edge path, viewport, connection and resizing algorithms, as well as the default look inspired by React Flow). xyflow is distributed under the MIT license:
 

@@ -153,7 +153,7 @@ public class P2CoreTests
         var node = new Node("n", new XYPosition(1, 2), Hidden: true, DragHandle: "grip", Extent: new Rect(0, 0, 500, 400),
             ExpandParent: true, ZIndex: 7, AriaLabel: "Mon node", Origin: new XYPosition(0.5, 0.5));
         var edge = new Edge("e", "n", "m", Hidden: true, Selectable: false, Deletable: false, Reconnectable: false,
-            InteractionWidth: 30, ZIndex: 3, AriaLabel: "lien",
+            InteractionWidth: 30, ZIndex: 3, AriaLabel: "link",
             Style: new EdgeStyleOptions("#ff0000", 3, [4, 2]),
             LabelStyle: new EdgeLabelOptions("#111111", "#eeeeee", false, 14, 6, 4),
             PathOptions: new EdgePathOptions(0.5, 8, 30, 0.25),
@@ -167,7 +167,7 @@ public class P2CoreTests
         Assert.Equal(new XYPosition(0.5, 0.5), n.Origin);
 
         var e = back.Edges[0];
-        Assert.Equal((true, false, false, false, 30.0, 3, "lien"),
+        Assert.Equal((true, false, false, false, 30.0, 3, "link"),
             (e.Hidden, e.Selectable, e.Deletable, e.Reconnectable, e.InteractionWidth, e.ZIndex, e.AriaLabel));
         Assert.Equal("#ff0000", e.Style!.Stroke);
         Assert.Equal(3, e.Style.StrokeWidth);

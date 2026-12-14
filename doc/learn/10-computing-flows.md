@@ -103,7 +103,7 @@ As `Edges` changes on every connection, reconnection, deletion or undo (Ctrl+Z),
 
 - **Animation**: on every frame (`CompositionTarget.Rendering`) the cloud rotates on itself; each solid turns according to its own phase and floats slightly.
 - **Rendering**: orthographic projection, faces sorted from back to front, faces turned away from the camera removed, shading according to a fixed light.
-- **Zoom**: the scale of the « camera » follows `EffectiveZoom` with some inertia (the displayed zoom catches up with the target exponentially, independently of the frame rate).
+- **Zoom**: the scale of the "camera" follows `EffectiveZoom` with some inertia (the displayed zoom catches up with the target exponentially, independently of the frame rate).
 - **Colour and shape**: `EffectiveColor` and `EffectiveIsCube`.
 
 The full code is in `demo/wpf/CubeField.cs`, `demo/wpf/DemoState.cs` and `demo/wpf/MainWindow.xaml`.

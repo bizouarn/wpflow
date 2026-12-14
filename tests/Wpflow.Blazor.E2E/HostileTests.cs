@@ -74,7 +74,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
 
     private static void Near((double X, double Y) expected, (double X, double Y) actual, double tolerance, string what) =>
         Assert.True(Math.Abs(expected.X - actual.X) <= tolerance && Math.Abs(expected.Y - actual.Y) <= tolerance,
-            string.Create(CultureInfo.InvariantCulture, $"{what} : attendu ({expected.X:0.#}, {expected.Y:0.#}), obtenu ({actual.X:0.#}, {actual.Y:0.#})"));
+            string.Create(CultureInfo.InvariantCulture, $"{what}: expected ({expected.X:0.#}, {expected.Y:0.#}), got ({actual.X:0.#}, {actual.Y:0.#})"));
 
     /// <summary>Each edge of the view leaves from the source handle of "a" and arrives at the target handle of "b".</summary>
     private static async Task AssertEdgeAttachedAsync(IPage page, string view = Left)
@@ -124,8 +124,8 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
                     return `(${x.toFixed(0)},${y.toFixed(0)}) ${e?.closest('[data-node-id]')?.dataset.nodeId ?? ''} ${e?.getAttribute('class')}`;
                 };
                 return [root.querySelector('.wf-viewport').getAttribute('style'),
-                    `vue ${r.left.toFixed(0)},${r.top.toFixed(0)} ${r.width.toFixed(0)}×${r.height.toFixed(0)}`, ...points.map(under),
-                    `fil ${root.querySelector('.wf-connection-line')?.getAttribute('d') ?? 'aucun'}`].join(' | ');
+                    `view ${r.left.toFixed(0)},${r.top.toFixed(0)} ${r.width.toFixed(0)}×${r.height.toFixed(0)}`, ...points.map(under),
+                    `wire ${root.querySelector('.wf-connection-line')?.getAttribute('d') ?? 'none'}`].join(' | ');
             }
             """, new object[] { view, new[] { new[] { from.X, from.Y }, new[] { to.X, to.Y } } });
 
@@ -209,7 +209,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     [InlineData("parent scaled down (scale 0.6)", """
         () => { const g = document.querySelector('.graph'); g.style.transformOrigin = '0 0'; g.style.transform = 'scale(0.6)'; }
         """)]
-    [InlineData("parent agrandi (scale 1,3)", """
+    [InlineData("parent scaled up (scale 1.3)", """
         () => { const g = document.querySelector('.graph'); g.style.height = '560px'; // not narrower: "c" would stay at the edge, where the view scrolls by itself
                 g.style.transformOrigin = '0 0'; g.style.transform = 'scale(1.3)'; }
         """)]
@@ -267,8 +267,8 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
 
     [Theory]
     [InlineData("hidden tab", ".graph { display: none; }")]
-    [InlineData("conteneur invisible", ".graph { visibility: hidden; }")]
-    [InlineData("conteneur de largeur nulle", ".graph > div { flex: none !important; width: 0; overflow: hidden; }")]
+    [InlineData("invisible container", ".graph { visibility: hidden; }")]
+    [InlineData("zero-width container", ".graph > div { flex: none !important; width: 0; overflow: hidden; }")]
     public async Task A_view_shown_after_loading_hidden_is_measured_and_framed(string condition, string css)
     {
         var (page, errors) = await OpenAsync(css: css);
@@ -469,7 +469,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
 
         // The removed views are released; Blazor may keep the very last one (previous render tree).
         await page.ClickAsync("#count-alive");
-        await page.UntilAsync(async () => (await page.TextAsync("alive")).Contains('/'), "comptage", 15000);
+        await page.UntilAsync(async () => (await page.TextAsync("alive")).Contains('/'), "count", 15000);
         var counts = (await page.TextAsync("alive")).Split('/').Select(int.Parse).ToArray();
         Assert.True(counts[1] >= 27, "mounted views: " + counts[1]);
         Assert.InRange(counts[0], 0, 1);
@@ -489,7 +489,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     [InlineData("start", "drag")]
     [InlineData("end", "drag")]
     [InlineData("click", "click")]
-    [InlineData("connexion", "connect")]
+    [InlineData("connection", "connect")]
     public async Task A_throwing_handler_leaves_the_view_usable(string where, string gesture)
     {
         var (page, errors) = await OpenAsync("throw");
@@ -536,7 +536,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
     /// </summary>
     [Theory]
     [InlineData("node")]
-    [InlineData("connexion")]
+    [InlineData("connection")]
     [InlineData("background")]
     public async Task A_release_before_the_next_frame_ends_where_the_mouse_is(string gesture)
     {
@@ -554,7 +554,7 @@ public abstract class HostileTests(DemoFixture app) : PagesTest(app)
                 await page.UntilAsync(async () => (await page.TextAsync("log")).Contains("dragged b"), "end of the drag");
                 Near((position.X + 80 / frame.Zoom, position.Y + 40 / frame.Zoom), await PosAsync(page, "b"), 2, "the node ends under the mouse");
                 break;
-            case "connexion":
+            case "connection":
                 await page.DragAsync(await page.CenterAsync(Handle("b", "source")), await page.CenterAsync(Handle("c", "target")));
                 await page.UntilAsync(async () => await page.CountAsync($"#left {Css.Edge}") == edges + 1, "the connection is made");
                 break;

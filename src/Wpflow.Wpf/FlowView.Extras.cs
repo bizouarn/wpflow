@@ -86,7 +86,7 @@ public partial class FlowView
 #endif
     }
 
-    #region Portail
+    #region Portal
 
     private Canvas? _portal;
 

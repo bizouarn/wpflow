@@ -50,9 +50,9 @@ try
     var page = await browser.NewPageAsync(new() { ViewportSize = new() { Width = 1280, Height = 800 } });
     var errors = new List<string>();
     // "Failed to load resource" does not say which resource: the failed responses are recorded with their URL below.
-    page.Console += (_, m) => { if (m.Type == "error" && !m.Text.StartsWith("Failed to load resource")) errors.Add("console : " + m.Text); };
+    page.Console += (_, m) => { if (m.Type == "error" && !m.Text.StartsWith("Failed to load resource")) errors.Add("console: " + m.Text); };
     page.RequestFailed += (_, r) => { if (r.Failure != "net::ERR_ABORTED") errors.Add($"{r.Failure} {r.Url}"); };
-    page.PageError += (_, e) => errors.Add("page : " + e);
+    page.PageError += (_, e) => errors.Add("page: " + e);
     page.Response += (_, r) => { if (r.Status >= 400 && !r.Url.EndsWith("favicon.ico") && !r.Url.EndsWith("favicon.png")) errors.Add($"{r.Status} {r.Url}"); };
 
     async Task Graph(string step)
@@ -100,20 +100,20 @@ try
     else
     {
         await page.GotoAsync(url);
-        await Graph("premier affichage");
-        Check("JSON : aller-retour", await page.InnerTextAsync("#json") == "ok", await page.InnerTextAsync("#json"));
+        await Graph("first display");
+        Check("JSON: round trip", await page.InnerTextAsync("#json") == "ok", await page.InnerTextAsync("#json"));
         await page.ClickAsync("#export");
         await page.WaitForTimeoutAsync(500);
         Check("export SVG", await page.InnerTextAsync("#svg") == "ok", await page.InnerTextAsync("#svg"));
-        Console.WriteLine("INFO  rendu : " + await page.InnerTextAsync("#renderer"));
+        Console.WriteLine("INFO  render: " + await page.InnerTextAsync("#renderer"));
 
         if (options.TryGetValue("--reload-renderer", out var expected))
         {
             await page.WaitForTimeoutAsync(8000); // InteractiveAuto: the WebAssembly runtime downloads in the background
             await page.ReloadAsync();
-            await Graph("second chargement");
+            await Graph("second load");
             var renderer = await page.InnerTextAsync("#renderer");
-            Check($"second chargement : rendu {expected}", renderer == expected, renderer);
+            Check($"second load: render {expected}", renderer == expected, renderer);
         }
     }
 

@@ -255,8 +255,8 @@ public class EdgeProvidersTests
     [Fact]
     public void Unknown_type_falls_back_to_bezier_and_is_not_built_in()
     {
-        Assert.Equal(EdgePathProviders.ForType("default").GetPath(G), EdgePathProviders.ForType("inconnu").GetPath(G));
-        Assert.False(EdgePathProviders.IsBuiltIn("inconnu"));
+        Assert.Equal(EdgePathProviders.ForType("default").GetPath(G), EdgePathProviders.ForType("unknown").GetPath(G));
+        Assert.False(EdgePathProviders.IsBuiltIn("unknown"));
         Assert.True(EdgePathProviders.IsBuiltIn("step"));
     }
 

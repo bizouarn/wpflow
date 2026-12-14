@@ -1,10 +1,10 @@
-# Consumes the Wpflow packages like a user: builds the packages into a local source, creates projects
-# new outside the solution (dotnet new), installs the packages, copies the "Quick start" of the README, builds without
-# avertissement, puis execute. Aucune reference de projet.
+# Consumes the Wpflow packages like a user: builds the packages into a local source, creates new projects
+# outside the solution (dotnet new), installs the packages, copies the "Quick start" of the README, builds without
+# warnings, then runs. No project reference.
 #
 #   ./tests/consumers/run.ps1                       # WPF and Blazor, packages of the repository
 #   ./tests/consumers/run.ps1 -Only wpf
-#   ./tests/consumers/run.ps1 -FromNuget -Version 1.1.0   # apres publication : paquets de nuget.org
+#   ./tests/consumers/run.ps1 -FromNuget -Version 1.1.0   # after publication: packages from nuget.org
 #
 # WPF: opens windows (interactive desktop required). Blazor: installed browser, WPFLOW_BROWSER_CHANNEL (chrome by default).
 param(
@@ -16,7 +16,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
-if ($FromNuget -and -not $Version) { throw '-FromNuget demande -Version.' }
+if ($FromNuget -and -not $Version) { throw '-FromNuget requires -Version.' }
 # New version at each try: impossible to test an old package by mistake.
 if (-not $Version) { $Version = "99.0.0-consumer.$(Get-Date -Format 'yyyyMMddHHmmss')" }
 
@@ -39,7 +39,7 @@ function Invoke-Dotnet {
 }
 
 if (-not $FromNuget) {
-    Write-Host "== paquets $Version"
+    Write-Host "== packages $Version"
     foreach ($p in 'Wpflow.Core', 'Wpflow.Wpf', 'Wpflow.Blazor') {
         Invoke-Dotnet pack (Join-Path $root "src\$p") -c Release "-p:Version=$Version" -o $feed --nologo -v q
     }
@@ -93,6 +93,6 @@ if ($Only -ne 'wpf') { . (Join-Path $PSScriptRoot 'blazor.ps1') }
 Write-Host ''
 $results | ForEach-Object { Write-Host ("{0,-6} {1}" -f $(if ($_.Ok) { 'OK' } else { 'FAIL' }), $_.Name) }
 $failed = @($results | Where-Object { -not $_.Ok })
-Write-Host "$($results.Count - $failed.Count)/$($results.Count) scenarios passed (packages $Version from $wpflowSource ; folder $run)"
+Write-Host "$($results.Count - $failed.Count)/$($results.Count) scenarios passed (packages $Version from $wpflowSource; folder $run)"
 if ($failed.Count -gt 0 -or $results.Count -eq 0) { exit 1 }
 exit 0

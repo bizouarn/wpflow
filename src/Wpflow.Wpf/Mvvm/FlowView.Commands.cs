@@ -8,7 +8,7 @@ namespace Wpflow.Wpf;
 // MVVM part of FlowView: commands (ICommand), bindable state (zoom, connection, history), controller and the ViewModel's history.
 public partial class FlowView
 {
-    #region Commandes
+    #region Commands
 
     private static DependencyProperty CommandProperty(string name) =>
         DependencyProperty.Register(name, typeof(ICommand), typeof(FlowView), new PropertyMetadata(null));

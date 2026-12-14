@@ -44,7 +44,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
             node => {
                 const row = document.createElement('div');
                 row.dataset.column = 'client_id';
-                row.innerHTML = '<span id="cell">cellule</span>';
+                row.innerHTML = '<span id="cell">cell</span>';
                 document.querySelector(node).appendChild(row);
             }
             """, Css.OfNode("2"));
@@ -375,7 +375,7 @@ public abstract class BrowserTests(DemoFixture demo) : PagesTest(demo)
 
         var download = await page.RunAndWaitForDownloadAsync(() => page.GetByRole(AriaRole.Button, new PageGetByRoleOptions { Name = "PNG" }).ClickAsync());
 
-        Assert.Equal("graphe.png", download.SuggestedFilename);
+        Assert.Equal("graph.png", download.SuggestedFilename);
         var path = await download.PathAsync();
         var bytes = await File.ReadAllBytesAsync(path!);
         Assert.True(bytes.Length > 8000, "image of " + bytes.Length + " bytes"); // the actual render, not an empty frame

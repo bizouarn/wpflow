@@ -182,7 +182,7 @@
 .wf-controls-horizontal button:last-child { border-right: 0; }
 .wf-controls button.wf-active { background: var(--wf-node-selected); color: #fff; }
 
-/* ---- Redimensionnement ---- */
+/* ---- Resizing ---- */
 .wf-resizer { position: absolute; inset: 0; pointer-events: none; }
 .wf-resize { position: absolute; pointer-events: auto; z-index: 3; }
 .wf-resize-corner { width: 8px; height: 8px; background: var(--wf-resize-accent); border: 1px solid #fff; box-sizing: border-box; }
@@ -209,7 +209,7 @@
 }
 .wf-rotator::after { content: ""; position: absolute; left: 3px; top: 100%; width: 1px; height: 16px; background: var(--wf-resize-accent); }
 
-/* ---- Barres d'outils ---- */
+/* ---- Toolbars ---- */
 .wf-toolbar {
     position: absolute; z-index: 4; display: flex; gap: 4px; padding: 4px; box-sizing: border-box; cursor: default;
     background: var(--wf-panel-bg); color: var(--wf-node-text); box-shadow: 0 0 4px 1px rgba(0, 0, 0, .15); white-space: nowrap;

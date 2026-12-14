@@ -18,7 +18,7 @@ public sealed class InteractionTests
         Assert.Equal((15.0, 15.0), AutoPan.Delta(-50, -50, 800, 600, 15)); // outside the zone: capped
     }
 
-    // ---------- Molette ----------
+    // ---------- Wheel ----------
 
     [Fact]
     public void Wheel_zooms_by_default_and_pans_with_PanOnScroll()
@@ -43,7 +43,7 @@ public sealed class InteractionTests
     public void Wheel_pan_modes_and_shift()
     {
         var shift = WheelInput.Resolve(0, 100, false, true, false, true, 1, PanOnScrollMode.Free, true);
-        Assert.Equal((-100.0, 0.0), (shift.PanX, shift.PanY)); // Maj : horizontal
+        Assert.Equal((-100.0, 0.0), (shift.PanX, shift.PanY)); // Shift: horizontal
         var vertical = WheelInput.Resolve(40, 100, false, false, false, true, 1, PanOnScrollMode.Vertical, true);
         Assert.Equal((0.0, -100.0), (vertical.PanX, vertical.PanY));
         var horizontal = WheelInput.Resolve(0, 100, false, false, false, true, 1, PanOnScrollMode.Horizontal, true);
@@ -65,7 +65,7 @@ public sealed class InteractionTests
         Assert.True(pinch.ZoomFactor > normal.ZoomFactor);
     }
 
-    // ---------- Cadrage, virtualisation, minimap ----------
+    // ---------- Fitting, virtualization, minimap ----------
 
     [Fact]
     public void FitView_frames_measured_visible_nodes_or_the_requested_subset()
@@ -125,7 +125,7 @@ public sealed class InteractionTests
     [Fact]
     public void Constrain_applies_the_parent_extent_then_the_node_extent()
     {
-        var parent = N("p", 100, 100, 200, 100); // position absolue
+        var parent = N("p", 100, 100, 200, 100); // absolute position
         var child = N("c", 10, 10, 40, 20, "p") with { ExtentParent = true };
 
         // parent extent: 200 - 40 = 160 wide at most, 100 - 20 = 80 high
@@ -263,7 +263,7 @@ public sealed class InteractionTests
         Assert.Equal((20.0, 0.0), KeyboardMove.Delta(KeyboardMove.Arrow.Right, true));
     }
 
-    // ---------- Connexions ----------
+    // ---------- Connections ----------
 
     private static HandleInfo H(string? id, HandleType type, Position pos, double x, double y) => new(id, type, pos, x, y, 8, 8);
 
@@ -277,7 +277,7 @@ public sealed class InteractionTests
     public void FindCandidate_picks_the_closest_compatible_handle_within_the_radius()
     {
         var nodes = new Dictionary<string, Node> { ["a"] = N("a", 0, 0), ["b"] = N("b", 300, 100) };
-        var src = new HandleRef("a", Handles()["a"][1]); // source de a
+        var src = new HandleRef("a", Handles()["a"][1]); // source of a
 
         var hit = ConnectionSearch.FindCandidate(src, new XYPosition(352, 98), 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id));
         Assert.Equal(("b", HandleType.Target), (hit!.NodeId, hit.Info.Type));
@@ -310,7 +310,7 @@ public sealed class InteractionTests
         var target = new HandleRef("b", Handles()["b"][0]);
         var edges = new[] { new Edge("e", "a", "b") };
 
-        Assert.False(ConnectionSearch.Validate(src, target, edges, null, null, out _)); // doublon
+        Assert.False(ConnectionSearch.Validate(src, target, edges, null, null, out _)); // duplicate
         Assert.True(ConnectionSearch.Validate(src, target, edges, "e", null, out var c)); // the moved edge is not a duplicate
         Assert.Equal(new Connection("a", "b", null, null), c);
         Assert.True(ConnectionSearch.Validate(src, target, [], null, null, out _));
@@ -390,8 +390,8 @@ public sealed class InteractionTests
     [Fact]
     public void Validate_orients_a_connection_started_from_a_target_handle()
     {
-        var src = new HandleRef("b", Handles()["b"][0]); // cible de b
-        var to = new HandleRef("a", Handles()["a"][1]); // source de a
+        var src = new HandleRef("b", Handles()["b"][0]); // target of b
+        var to = new HandleRef("a", Handles()["a"][1]); // source of a
         Assert.True(ConnectionSearch.Validate(src, to, [], null, null, out var c));
         Assert.Equal(("a", "b"), (c.Source, c.Target));
     }
@@ -448,7 +448,7 @@ public sealed class InteractionTests
         Assert.Null(EdgeEndpoints.MissingNode(new Edge("e", "a", "b"), get));
     }
 
-    // ---------- Historique ----------
+    // ---------- History ----------
 
     [Fact]
     public void History_undoes_redoes_and_forgets_redo_after_a_new_push()
@@ -492,7 +492,7 @@ public sealed class InteractionTests
         Assert.False(history.TryUndo([], none, out _));
     }
 
-    // ---------- Suppression ----------
+    // ---------- Deletion ----------
 
     [Fact]
     public void Deletion_plan_takes_descendants_connected_edges_and_skips_undeletable_elements()
@@ -571,7 +571,7 @@ public sealed class InteractionTests
         Assert.Equal("Mon node selected", SelectionOps.AnnounceNode(new Node("n", XYPosition.Zero), _ => "Mon node"));
         Assert.Equal("Direct selected", SelectionOps.AnnounceNode(new Node("n", XYPosition.Zero, AriaLabel: "Direct"), _ => "Mon node"));
         Assert.Equal("Edge e selected", SelectionOps.AnnounceEdge(new Edge("e", "a", "b"), null));
-        Assert.Equal("Lien selected", SelectionOps.AnnounceEdge(new Edge("e", "a", "b"), _ => "Lien"));
+        Assert.Equal("Link selected", SelectionOps.AnnounceEdge(new Edge("e", "a", "b"), _ => "Link"));
     }
 
     [Fact]

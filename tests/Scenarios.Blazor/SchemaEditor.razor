@@ -10,10 +10,10 @@
     <button id="remove-column" @onclick='() => Store.RemoveColumn("customers", "name")'>remove the name column</button>
     <button id="move-column" @onclick='() => Store.MoveColumn("customers", "id", 2)'>move the id column down</button>
     <button id="collapse" @onclick='() => Store.ToggleCollapsed("customers")'>collapse customers</button>
-    <button id="fit" @onclick="async () => await _flow!.FitView()">cadrer</button>
-    <button id="undo" @onclick="async () => await _flow!.Undo()">annuler</button>
-    <button id="save" @onclick="Save">enregistrer</button>
-    <button id="restore" @onclick="Restore">relire</button>
+    <button id="fit" @onclick="async () => await _flow!.FitView()">fit</button>
+    <button id="undo" @onclick="async () => await _flow!.Undo()">undo</button>
+    <button id="save" @onclick="Save">save</button>
+    <button id="restore" @onclick="Restore">restore</button>
     <button id="clear-events" @onclick="() => _events.Clear()">clear the log</button>
     <button id="ticks" @onclick="ToggleTicks">@(_timer == null ? "background updates" : "stop updates")</button>
 </div>

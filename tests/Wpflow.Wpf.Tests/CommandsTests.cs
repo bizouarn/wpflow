@@ -133,7 +133,7 @@ public class CommandsTests
         });
     }
 
-    // ---- B3 : commandes ----
+    // ---- B3: commands ----
 
     [Fact]
     public void Routed_commands_drive_the_view_and_report_state()
@@ -242,7 +242,7 @@ public class CommandsTests
             var center = controller.FlowToScreen(new XYPosition(350, 20));
             Assert.Equal(flow.ActualWidth / 2, center.X, 3);
             Assert.Equal(flow.ActualHeight / 2, center.Y, 3);
-            Assert.False(controller.CenterOn("inconnu"));
+            Assert.False(controller.CenterOn("unknown"));
 
             controller.SelectAll();
             Assert.All(flow.Nodes, n => Assert.True(n.Selected));
@@ -271,7 +271,7 @@ public class CommandsTests
         });
     }
 
-    // ---- B5 : JSON ----
+    // ---- B5: JSON ----
 
     [Fact]
     public void Json_roundtrip_in_records_mode()
@@ -331,7 +331,7 @@ public class CommandsTests
         });
     }
 
-    // ---- B4 : CommunityToolkit.Mvvm ----
+    // ---- B4: CommunityToolkit.Mvvm ----
 
     [Fact]
     public void CommunityToolkit_view_models_work_without_adaptation()

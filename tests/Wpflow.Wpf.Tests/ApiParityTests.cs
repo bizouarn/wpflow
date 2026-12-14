@@ -46,8 +46,8 @@ public class ApiParityTests
 
             Assert.Equal(["b"], flow.GetOutgoers("a").Select(n => n.Id));
             Assert.Equal(["a"], flow.GetIncomers("b").Select(n => n.Id));
-            Assert.Empty(flow.GetIncomers("inconnu"));
-            Assert.Empty(flow.GetOutgoers("inconnu"));
+            Assert.Empty(flow.GetIncomers("unknown"));
+            Assert.Empty(flow.GetOutgoers("unknown"));
 
             flow.SelectAll();
             Assert.Equal("a,b,e", Selected());

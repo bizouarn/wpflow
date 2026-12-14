@@ -138,7 +138,7 @@ public sealed class MvvmSchema(Action<IReadOnlyList<NodeChange>> apply) : ISchem
     public bool MayDelete(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges)
     {
         var locked = nodes.FirstOrDefault(n => IsLocked(n.Id));
-        if (locked != null) Refuse("suppression de " + locked.Id);
+        if (locked != null) Refuse("deletion of " + locked.Id);
         else if (edges.Any(e => IsLocked(e.Source) || IsLocked(e.Target))) Refuse("deletion of a locked relation");
         else return true;
         return false;
@@ -177,7 +177,7 @@ public sealed class MvvmSchema(Action<IReadOnlyList<NodeChange>> apply) : ISchem
         foreach (var e in schema.Edges) Relations.Add(Create(e, (Relation)e.Data!));
     }
 
-    /// <summary>Les fabriques de <see cref="FlowView.LoadJson" /> : <c>Data</c> revient en <see cref="JsonElement" />.</summary>
+    /// <summary>The factories of <see cref="FlowView.LoadJson" />: <c>Data</c> comes back as a <see cref="JsonElement" />.</summary>
     public object NodeFactory(Node n) =>
         Create(n.Id, n.Position, n.Data is JsonElement data ? data.Deserialize<Table>()! : (Table)n.Data!);
 
@@ -202,7 +202,7 @@ public sealed class MvvmSchema(Action<IReadOnlyList<NodeChange>> apply) : ISchem
         {
             if (table.Locked)
             {
-                Refuse("suppression de " + table.Id);
+                Refuse("deletion of " + table.Id);
                 continue;
             }
 

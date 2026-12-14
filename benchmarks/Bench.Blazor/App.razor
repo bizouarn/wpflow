@@ -9,7 +9,7 @@
 @using Node = Wpflow.Core.Node
 @inject NavigationManager Navigation
 
-@* ?lib=wpflow|wpflow-virt|zbd|zbd-virt&n=500 : the graph is only built when #load is clicked. *@
+@* ?lib=wpflow|wpflow-virt|zbd|zbd-virt&n=500: the graph is only built when #load is clicked. *@
 <button id="load" style="position:fixed;left:1px;bottom:1px;z-index:10" @onclick="Load">load</button>
 <div style="width:1600px;height:900px;position:relative">
     @if (_diagram != null)

@@ -10,7 +10,7 @@ Before these attributes: 365 passes and 8 failures out of 373, the same on `main
 
 Ignored test: `BrowserTests.The_png_export_downloads_a_real_image` (inherited by `ServerBrowserTests` **and** `WasmBrowserTests`).
 
-**Symptom.** This test passes, then the 6 following tests of `ServerBrowserTests` fail with `TargetClosedException : Process exited`. In Wasm, it used to run last: no test followed it.
+**Symptom.** This test passes, then the 6 following tests of `ServerBrowserTests` fail with `TargetClosedException: Process exited`. In Wasm, it used to run last: no test followed it.
 
 **Cause.** During a download, Edge opens a second target of type `page`, with no URL. When the context is closed (`PagesTest.DisposeAsync`), the Playwright Node driver throws an unhandled rejection and stops:
 
@@ -23,7 +23,7 @@ The trace of the second target and the rejection were obtained with a Node scrip
 
 **Verification.** Without closing any context any more, the 18 tests of `ServerBrowserTests` pass, export included.
 
-**Lost coverage.** The PNG export of the demo (file `graphe.png`, PNG signature, more than 8000 bytes), in Server and in WebAssembly.
+**Lost coverage.** The PNG export of the demo (file `graph.png`, PNG signature, more than 8000 bytes), in Server and in WebAssembly.
 
 **Leads.**
 - A more recent version of Playwright (not tried: nothing says it fixes the problem).

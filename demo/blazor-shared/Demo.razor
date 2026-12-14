@@ -8,12 +8,12 @@
         <ChildContent>
             <FlowPanel PanelPosition="PanelPosition.TopLeft" Class="demo-toolbar">
                 <button @onclick="() => _dark = !_dark">@(_dark ? "Light" : "Dark")</button>
-                <button @onclick="() => _snap = !_snap" aria-pressed="@_snap">Grille @(_snap ? "on" : "off")</button>
-                <button @onclick="() => _flow!.Undo()" disabled="@(_flow?.CanUndo != true)">Annuler</button>
+                <button @onclick="() => _snap = !_snap" aria-pressed="@_snap">Grid @(_snap ? "on" : "off")</button>
+                <button @onclick="() => _flow!.Undo()" disabled="@(_flow?.CanUndo != true)">Undo</button>
                 <button @onclick="() => _flow!.Redo()" disabled="@(_flow?.CanRedo != true)">Redo</button>
-                <button @onclick="() => _flow!.Copy()">Copier</button>
-                <button @onclick="() => _flow!.Paste()">Coller</button>
-                <button @onclick="Layout">Disposer</button>
+                <button @onclick="() => _flow!.Copy()">Copy</button>
+                <button @onclick="() => _flow!.Paste()">Paste</button>
+                <button @onclick="Layout">Layout</button>
                 <button @onclick="Png">PNG</button>
                 <span>@(_last ?? "Drag, pull from a handle, Shift + drag to select, Delete, Ctrl+Z / Ctrl+C / Ctrl+V.")</span>
                 @* Separate: the double-click is followed by the second click, which replaces the previous message. *@
@@ -39,18 +39,18 @@
     private IReadOnlyList<Node> _nodes =
     [
         new Node("1", new XYPosition(0, 0), "input", "Input"),
-        new Node("2", new XYPosition(-200, 120), "default", "Traitement A"),
-        new Node("3", new XYPosition(200, 120), "default", "Traitement B"),
+        new Node("2", new XYPosition(-200, 120), "default", "Process A"),
+        new Node("3", new XYPosition(200, 120), "default", "Process B"),
         new Node("s", new XYPosition(-60, 260), "slider", 40),
-        new Node("r", new XYPosition(260, 280), "resizable", "Redimensionnable"),
+        new Node("r", new XYPosition(260, 280), "resizable", "Resizable"),
         new Node("g", new XYPosition(-340, 300), "grip", "Grip", DragHandle: ".grip"),
-        new Node("4", new XYPosition(0, 420), "output", "Sortie")
+        new Node("4", new XYPosition(0, 420), "output", "Output")
     ];
 
     private IReadOnlyList<Edge> _edges =
     [
         new Edge("e1-2", "1", "2", Animated: true, MarkerEnd: EdgeMarker.ArrowClosed),
-        new Edge("e1-3", "1", "3", Type: "smoothstep", Label: "lisse", MarkerEnd: EdgeMarker.ArrowClosed),
+        new Edge("e1-3", "1", "3", Type: "smoothstep", Label: "smooth", MarkerEnd: EdgeMarker.ArrowClosed),
         new Edge("e2-s", "2", "s", MarkerEnd: EdgeMarker.Arrow),
         new Edge("es-4", "s", "4", Type: "step"),
         new Edge("e3-r", "3", "r", Type: "straight", Animated: true)
@@ -61,7 +61,7 @@
         _templates = new Dictionary<string, RenderFragment<Node>>
         {
             ["slider"] = n => @<div class="wf-node-default" style="width:200px">
-                <NodeToolbar><button @onclick="() => _flow!.DeleteElements([n.Id])">Supprimer</button></NodeToolbar>
+                <NodeToolbar><button @onclick="() => _flow!.DeleteElements([n.Id])">Delete</button></NodeToolbar>
                 <div>@n.Id : @(n.Data ?? 50)</div>
                 <input class="demo-slider nodrag" type="range" min="0" max="100" value="@(n.Data ?? 50)"
                        @oninput="e => SetValue(n.Id, e.Value)" />
@@ -86,9 +86,9 @@
     private void OnDbl(NodeEventArgs e) =>
         _double = $"double-click on {e.Node.Id}" + (e.TargetData.TryGetValue("column", out var column) ? $" ({column})" : "");
 
-    private Task Png() => _flow!.SaveImage("graphe.png");
+    private Task Png() => _flow!.SaveImage("graph.png");
 
-    private void OnConn(Connection c) => _last = $"connexion {c.Source} → {c.Target}";
+    private void OnConn(Connection c) => _last = $"connection {c.Source} → {c.Target}";
 
     private void OnClick(NodeEventArgs e) => _last = $"click on {e.Node.Id}";
 

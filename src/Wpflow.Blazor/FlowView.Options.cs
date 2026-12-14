@@ -78,7 +78,7 @@ public partial class FlowView
     /// <summary>Step of the snap grid (<c>snapGrid</c>); <c>null</c> = no snapping.</summary>
     [Parameter] public double? SnapGrid { get; set; }
 
-    // ---------- Connexions ----------
+    // ---------- Connections ----------
 
     [Parameter] public ConnectionMode ConnectionMode { get; set; } = ConnectionMode.Strict;
     [Parameter] public Func<Connection, bool>? IsValidConnection { get; set; }
@@ -112,7 +112,7 @@ public partial class FlowView
     /// <summary>Template of the edges created by the interface (<c>defaultEdgeOptions</c>): type, animation, markers, style…</summary>
     [Parameter] public Func<Edge, Edge>? DefaultEdgeOptions { get; set; }
 
-    // ---------- Rendu ----------
+    // ---------- Rendering ----------
 
     [Parameter] public bool ShowBackground { get; set; } = true;
     [Parameter] public BackgroundVariant BackgroundVariant { get; set; } = BackgroundVariant.Dots;
@@ -180,7 +180,7 @@ public partial class FlowView
     [Parameter] public Func<Node, string?>? NodeAriaLabelProvider { get; set; }
     [Parameter] public Func<Edge, string?>? EdgeAriaLabelProvider { get; set; }
 
-    // ---------- Historique ----------
+    // ---------- History ----------
 
     /// <summary>Keeps an undo/redo history (Ctrl+Z, Ctrl+Y).</summary>
     [Parameter] public bool HistoryEnabled { get; set; } = true;

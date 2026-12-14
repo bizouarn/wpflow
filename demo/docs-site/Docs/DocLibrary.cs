@@ -53,7 +53,7 @@ public sealed partial class DocLibrary
     private readonly Dictionary<string, DocPage> _pages = new(StringComparer.Ordinal);
     private IReadOnlyList<NavGroup>? _navigation;
 
-    /// <summary>The page of a route (« doc », « doc/blazor », « doc/learn/05-edges »), or <c>null</c>.</summary>
+    /// <summary>The page of a route ("doc", "doc/blazor", "doc/learn/05-edges"), or <c>null</c>.</summary>
     public DocPage? Find(string route)
     {
         route = route.Trim('/');
@@ -62,7 +62,7 @@ public sealed partial class DocLibrary
         return _files.ContainsKey(file) ? Load(file) : null;
     }
 
-    /// <summary>The page of a repository file (« doc/learn/05-edges.md »).</summary>
+    /// <summary>The page of a repository file ("doc/learn/05-edges.md").</summary>
     public DocPage? FindFile(string file) => _files.ContainsKey(file) ? Load(file) : null;
 
     /// <summary>
@@ -101,7 +101,7 @@ public sealed partial class DocLibrary
         NavGroup Group(string title, Func<DocPage, bool> filter) => new(title, pages.Where(filter).ToList());
     }
 
-    // « doc/learn/05-edges.md » -> « doc/learn/05-edges » ; « doc/README.md » -> « doc ».
+    // "doc/learn/05-edges.md" -> "doc/learn/05-edges"; "doc/README.md" -> "doc".
     private static string RouteOf(string file)
     {
         var route = file[..^".md".Length];

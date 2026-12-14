@@ -89,7 +89,7 @@ public sealed class ElementEventArgs(FlowElementKind kind, string? id, object? e
 // Global interaction options, connection events, double-click, context menu and auto-scrolling.
 public partial class FlowView
 {
-    #region Options globales
+    #region Global options
 
     /// <summary>Nodes can be moved (in addition to <see cref="Node.Draggable" />).</summary>
     public static readonly DependencyProperty NodesDraggableProperty = DependencyProperty.Register(

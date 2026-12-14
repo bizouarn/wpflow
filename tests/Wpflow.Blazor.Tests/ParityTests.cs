@@ -92,7 +92,7 @@ public sealed class ParityTests : FlowViewTestContext
         {
             p.Add(f => f.OnNodeMouseMove, EventCallback.Factory.Create<NodeEventArgs>(this, e => raised.Add("node " + e.Node.Id)));
             p.Add(f => f.OnEdgeMouseMove, EventCallback.Factory.Create<EdgeEventArgs>(this, e => raised.Add("edge " + e.Edge.Id)));
-            p.Add(f => f.OnPaneScroll, EventCallback.Factory.Create<PaneScrollEventArgs>(this, e => raised.Add($"molette {e.DeltaY}")));
+            p.Add(f => f.OnPaneScroll, EventCallback.Factory.Create<PaneScrollEventArgs>(this, e => raised.Add($"wheel {e.DeltaY}")));
         });
         await Measure(cut);
 
@@ -100,7 +100,7 @@ public sealed class ParityTests : FlowViewTestContext
         await cut.Find(Css.EdgeHit).TriggerEventAsync("onpointermove", new PointerEventArgs { ClientX = 200, ClientY = 70 });
         await cut.InvokeAsync(() => cut.Instance.OnWheel(10, 10, 0, 3, false, false, false, 1));
 
-        Assert.Equal(["node a", "edge e", "molette 60"], raised);
+        Assert.Equal(["node a", "edge e", "wheel 60"], raised);
     }
 
     [Fact]

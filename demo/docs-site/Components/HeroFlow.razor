@@ -4,7 +4,7 @@
 <div class="hero-flow">
     <FlowView @bind-Nodes="_nodes" Edges="_edges" EdgesChanged="OnEdges" NodeTemplates="_templates" Dark="true"
               BackgroundVariant="BackgroundVariant.Cross" BackgroundGap="32" ConnectionLineType="ConnectionLineType.SmoothStep"
-              IsValidConnection="@(c => c.Target == "rendu" && c.TargetHandle == c.Source)"
+              IsValidConnection="@(c => c.Target == "render" && c.TargetHandle == c.Source)"
               DefaultEdgeOptions="@(e => Cable(e.Source))" MinZoom="0.3" MaxZoom="2" FitViewPadding="0.04"
               ZoomOnScroll="false" PreventScrolling="false" ZoomOnDoubleClick="false" HistoryEnabled="false">
         <FlowControls Horizontal="true" ShowInteractive="false" />
@@ -40,14 +40,14 @@
     private IReadOnlyList<Edge> _edges = Settings.Select(Cable).ToList();
 
     private static Edge Cable(string setting) =>
-        new($"c-{setting}", setting, "rendu", TargetHandle: setting, Type: "smoothstep", Animated: true,
+        new($"c-{setting}", setting, "render", TargetHandle: setting, Type: "smoothstep", Animated: true,
             Reconnectable: false);
 
     protected override void OnInitialized()
     {
         _nodes =
         [
-            new Node("rendu", new XYPosition(140, 0), "render", Deletable: false, FixedWidth: 360, FixedHeight: 245),
+            new Node("render", new XYPosition(140, 0), "render", Deletable: false, FixedWidth: 360, FixedHeight: 245),
             Fixed("color", new XYPosition(0, 318), "color"),
             Fixed("shape", new XYPosition(230, 318), "shape"),
             Fixed("zoom", new XYPosition(460, 318), "zoom")

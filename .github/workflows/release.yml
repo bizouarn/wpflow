@@ -29,7 +29,7 @@ jobs:
             8.0.x
             10.0.x
 
-      # v1.2.3 -> 1.2.3 ; v1.0.0-rc.1 -> 1.0.0-rc.1 (pre-release)
+      # v1.2.3 -> 1.2.3; v1.0.0-rc.1 -> 1.0.0-rc.1 (pre-release)
       - name: Version from the tag
         id: version
         shell: bash
@@ -37,7 +37,7 @@ jobs:
           version="${GITHUB_REF_NAME#v}"
           # The tag name ends up in commands: only a version number is accepted.
           if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
-            echo "::error::Tag de version invalide"
+            echo "::error::Invalid version tag"
             exit 1
           fi
           echo "value=$version" >> "$GITHUB_OUTPUT"
@@ -49,7 +49,7 @@ jobs:
         run: dotnet build wpflow.sln -c Release -p:Version="$VERSION"
 
       # Only the basic tests; the slow tests are run locally before tagging (see ci.yml).
-      - name: Tests de base
+      - name: Basic tests
         timeout-minutes: 3
         shell: bash
         run: |

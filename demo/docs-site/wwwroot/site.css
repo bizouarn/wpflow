@@ -30,7 +30,7 @@ kbd { border: 1px solid var(--panel-border); border-bottom-width: 2px; border-ra
 .loading { padding: 64px 24px; text-align: center; color: var(--muted); }
 #blazor-error-ui { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; padding: 12px 24px; background: #5c1f2e; }
 
-/* ---- Bandeau ---- */
+/* ---- Banner ---- */
 .site-bar {
     position: sticky; top: 0; z-index: 50; display: flex; align-items: center; gap: 24px; height: var(--bar);
     padding: 0 24px; background: rgba(11, 26, 43, .96); border-bottom: 1px solid var(--panel-border);
@@ -43,7 +43,7 @@ kbd { border: 1px solid var(--panel-border); border-bottom-width: 2px; border-ra
 .site-bar nav a { color: var(--muted); font-family: var(--display); }
 .site-bar nav a.active { color: var(--mint); }
 
-/* ---- Accueil ---- */
+/* ---- Home ---- */
 .home { max-width: 1200px; margin: 0 auto; padding: 0 24px 32px; }
 .hero { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 40px; padding: 32px 0 20px; }
 .hero h1 { margin: 0; font-size: clamp(30px, 4.4vw, 46px); }

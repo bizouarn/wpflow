@@ -83,7 +83,7 @@ internal static class Runner
         }
     }
 
-    // ---------------- outils ----------------
+    // ---------------- helpers ----------------
 
     private static async Task Fresh()
     {
@@ -200,7 +200,7 @@ internal static class Runner
         await Task.Delay(400);
         var r = Measured("orders", "customer_id", HandleType.Target);
         Check("handles moved without a change of size: UpdateNodeInternals measures them again", r.Ok && Host("orders").RenderSize == size,
-            r.Detail + $" (taille {size} -> {Host("orders").RenderSize}, ligne {second.ActualHeight:0})");
+            r.Detail + $" (size {size} -> {Host("orders").RenderSize}, line {second.ActualHeight:0})");
         CheckAttached("after UpdateNodeInternals: the edges follow");
     }
 
@@ -221,7 +221,7 @@ internal static class Runner
         Key(VkBack);
         Key(VkSpace);
         await Task.Delay(300);
-        Check("renaming: typing, arrows, Delete, Return and Space stay in the field", box.Text == "a d", $"« {box.Text} »");
+        Check("renaming: typing, arrows, Delete, Return and Space stay in the field", box.Text == "a d", $"\"{box.Text}\"");
         Key(VkUp);
         Key(VkDown);
         await Task.Delay(300);
@@ -229,7 +229,7 @@ internal static class Runner
         Key(VkA, ctrl: true);
         await Task.Delay(150);
         Check("renaming: Ctrl+A selects the text of the field", box.SelectedText == box.Text && Store.Nodes.Count(n => n.Selected) <= 1,
-            $"« {box.SelectedText} », {Store.Nodes.Count(n => n.Selected)} nodes selected");
+            $"\"{box.SelectedText}\", {Store.Nodes.Count(n => n.Selected)} nodes selected");
         Key(VkDelete);
         await Task.Delay(200);
         for (var i = 0; i < 12; i++) Key(VkZ, ctrl: true); // including beyond the history of the field
@@ -251,7 +251,7 @@ internal static class Runner
     {
         var label = Find<Button>(F).First(b => b.Tag as string == "r-orders");
         await Click(Center(label));
-        Check("label de relation cliquable", _window.LogText == "label r-orders", _window.LogText);
+        Check("clickable relation label", _window.LogText == "label r-orders", _window.LogText);
 
         await RightClick(Empty());
         Check("background menu", _window.MenuText == "background", _window.MenuText);
@@ -290,7 +290,7 @@ internal static class Runner
             var before = _window.TemplateMenuClicks;
             await Click(Center(item));
             Check("template ContextMenu: the entry acts without moving the node",
-                _window.TemplateMenuClicks == before + 1 && Position("lines") == position, $"{_window.TemplateMenuClicks - before} clic(s)");
+                _window.TemplateMenuClicks == before + 1 && Position("lines") == position, $"{_window.TemplateMenuClicks - before} click(s)");
         }
 
         MoveTo(Center(Row("lines", "label")));
@@ -397,7 +397,7 @@ internal static class Runner
         var wrong = new List<string>();
         foreach (var n in Store.Nodes)
             if (!nodes.TryGetValue(n.Id, out var v) || v.Position != n.Position || v.Selected != n.Selected)
-                wrong.Add($"node {n.Id} : ViewModel {n.Position} {n.Selected}, vue {v?.Position} {v?.Selected}");
+                wrong.Add($"node {n.Id}: ViewModel {n.Position} {n.Selected}, view {v?.Position} {v?.Selected}");
         foreach (var e in Store.Edges)
             if (!edges.TryGetValue(e.Id, out var v) || v.Source != e.Source || v.SourceHandle != e.SourceHandle ||
                 v.Target != e.Target || v.TargetHandle != e.TargetHandle || v.Selected != e.Selected ||
@@ -573,7 +573,7 @@ internal static class Runner
         if (open) await Click(Center((ComboBoxItem)combo.Items[1]));
         await Task.Delay(300);
         Check("ComboBox: the menu opens, the choice applies, the graph does not move", open && combo.SelectedIndex == 1 && !combo.IsDropDownOpen && Still(),
-            $"ouvert={open}, index={combo.SelectedIndex}");
+            $"open={open}, index={combo.SelectedIndex}");
 
         var text = Tagged<TextBox>("audit", "w-text");
         await Click(Screen(text, new Point(text.ActualWidth - 6, text.ActualHeight / 2)));
@@ -583,7 +583,7 @@ internal static class Runner
         Key((byte)'Z');
         Key(VkLeft);
         await Task.Delay(300);
-        Check("TextBox: typing and focus kept", text.IsKeyboardFocused && text.Text == "z z" && Still(), $"« {text.Text} »");
+        Check("TextBox: typing and focus kept", text.IsKeyboardFocused && text.Text == "z z" && Still(), $"\"{text.Text}\"");
         await Drag(Screen(text, new Point(4, text.ActualHeight / 2)), (Screen(text, new Point(40, 0)).X, Screen(text, new Point(0, text.ActualHeight / 2)).Y));
         Check("TextBox: dragging selects text without moving the node", text.SelectionLength > 0 && Still(), $"{text.SelectionLength} character(s)");
 
@@ -605,7 +605,7 @@ internal static class Runner
         Check("ScrollViewer: the wheel scrolls without zooming", viewer.VerticalOffset > 0 && Still(), $"scroll {viewer.VerticalOffset}");
 
         var grid = Tagged<DataGrid>("audit", "w-grid");
-        grid.ItemsSource = new ObservableCollection<Column>(Enumerable.Range(0, 8).Select(i => new Column($"ligne{i}", "int")));
+        grid.ItemsSource = new ObservableCollection<Column>(Enumerable.Range(0, 8).Select(i => new Column($"line{i}", "int")));
         await Task.Delay(500);
         var cell = Find<DataGridCell>(grid).First();
         await Click(Center(cell));

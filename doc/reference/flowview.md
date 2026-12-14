@@ -215,7 +215,7 @@ The same events exist in Blazor, and the same gestures raise them in the same or
 | `GetNodeConnections(nodeId, HandleType? type, handleId)` | Edges of a node. |
 | `Rect? GetNodesBounds(IEnumerable<string>? ids)` | Bounding rectangle. |
 | `bool Copy()` / `Cut()` / `Paste()` / `CanPaste` | Graph clipboard (Ctrl+C / X / V, commands `FlowCommands.Copy`…). Copies receive new identifiers and are selected; each paste offsets by 20 px. |
-| `RenderTargetBitmap? RenderToBitmap(padding, scale, background)` / `bool SaveImage(path, padding, scale)` | Export of the whole graph as an image (« Download Image » and « Printing » examples). |
+| `RenderTargetBitmap? RenderToBitmap(padding, scale, background)` / `bool SaveImage(path, padding, scale)` | Export of the whole graph as an image ("Download Image" and "Printing" examples). |
 | `Canvas? PortalLayer` / `AddToPortal(element, x, y)` / `RemoveFromPortal(element)` | Content positioned in flow coordinates, above the nodes (`ViewportPortal`). |
 
 ## Keyboard and mouse

@@ -43,7 +43,7 @@ foreach ($run in $runs) {
     Write-Host "== $($run.Name)"
     # A run marked Skip is executed only when -Only names it.
     if ($run.Skip -and -not $Only) {
-        Write-Host "   SKIP : $($run.Skip) (run it with -Only $($run.Name))"
+        Write-Host "   SKIP: $($run.Skip) (run it with -Only $($run.Name))"
         continue
     }
     $log = Join-Path $Output $run.Log
@@ -58,28 +58,28 @@ foreach ($run in $runs) {
     $reason = $null
     if (-not $process.WaitForExit($run.TimeoutSeconds * 1000)) {
         $process.Kill()
-        $reason = "delai de $($run.TimeoutSeconds) s depasse"
+        $reason = "timeout of $($run.TimeoutSeconds) s exceeded"
     }
     elseif ($process.ExitCode -ne 0) { $reason = "exit code $($process.ExitCode)" }
 
     $lines = @()
     if (Test-Path $log) { $lines = @(Get-Content $log -Encoding UTF8) }
     $bad = @($lines | Where-Object { $_ -cmatch '^(FAIL|ERROR|WATCHDOG)' })
-    if ($bad.Count -gt 0 -and -not $reason) { $reason = "$($bad.Count) ligne(s) en echec" }
+    if ($bad.Count -gt 0 -and -not $reason) { $reason = "$($bad.Count) failed line(s)" }
     if ($lines.Count -eq 0 -and -not $reason) { $reason = 'log empty or missing' }
 
     if ($reason) {
-        Write-Host "   FAIL : $reason"
+        Write-Host "   FAIL: $reason"
         $bad | ForEach-Object { Write-Host "   $_" }
         $failed += $run.Name
     }
     else {
         $ok = @($lines | Where-Object { $_ -cmatch '^OK' }).Count
-        Write-Host "   OK ($ok verifications, $($lines.Count) lignes) : $log"
+        Write-Host "   OK ($ok verifications, $($lines.Count) lines) : $log"
     }
 }
 
 Clear-Variables ($modes + 'WPFLOW_SCREENSHOT')
-if ($failed.Count -gt 0) { Write-Host "Auto-tests en echec : $($failed -join ', ')"; exit 1 }
+if ($failed.Count -gt 0) { Write-Host "Failed self-tests: $($failed -join ', ')"; exit 1 }
 Write-Host 'All the WPF self-tests pass.'
 exit 0

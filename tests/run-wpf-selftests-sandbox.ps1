@@ -132,13 +132,13 @@ try {
         if ($lines.Count -gt $shown) { $lines[$shown..($lines.Count - 1)] | Write-Host; $shown = $lines.Count }
         if (-not (@(Get-Sandboxes).Id -contains $id)) { throw "The Windows Sandbox $id stopped before the end." }
     }
-    if (-not (Test-Path $done)) { throw "Delai de $TimeoutMinutes minutes depasse." }
+    if (-not (Test-Path $done)) { throw "Timeout of $TimeoutMinutes minutes exceeded." }
     Start-Sleep 1
     $lines = @(Get-Content $console -ErrorAction SilentlyContinue)
     if ($lines.Count -gt $shown) { $lines[$shown..($lines.Count - 1)] | Write-Host }
     $code = [int](Get-Content $done)
 }
-catch { Write-Host "FAIL : $($_.Exception.Message)" }
+catch { Write-Host "FAIL: $($_.Exception.Message)" }
 finally {
     $ErrorActionPreference = 'Continue'
     wsb stop --id $id 2>&1 | Out-Null

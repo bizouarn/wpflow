@@ -77,7 +77,7 @@ internal static class Probe
                 await window.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.ApplicationIdle);
 
                 extra?.Invoke(view, Check);
-                Check("aucune erreur de liaison", BindingErrors.Count == 0);
+                Check("no binding error", BindingErrors.Count == 0);
                 lines.AddRange(BindingErrors.Select(e => "INFO  " + e));
             }
             catch (Exception ex)

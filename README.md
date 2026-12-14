@@ -159,7 +159,7 @@ The [full documentation](doc/README.md) also contains the API reference and the 
 Run the following commands from the repository root:
 
 ```bash
-dotnet run --project demo/wpf         # WPF demo; « Browse the examples » opens the other cases
+dotnet run --project demo/wpf         # WPF demo; "Browse the examples" opens the other cases
 ASPNETCORE_ENVIRONMENT=Development dotnet run --project demo/blazor --urls http://localhost:5189   # Blazor Server demo
 dotnet run --project demo/blazor-wasm --urls http://localhost:5190                                 # Blazor WebAssembly demo
 dotnet run --project demo/docs-site   # documentation site, on http://localhost:5191

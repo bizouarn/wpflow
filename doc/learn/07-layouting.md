@@ -27,6 +27,6 @@ Call the layout **after** the nodes have been measured if you want their real si
 - `smoothstep` or `step` edges suit layered layouts better than Bézier curves.
 - For complex graphs (crossing reduction, groups), plug in an external engine: it only has to produce a `Dictionary<string, XYPosition>` and apply it as above.
 
-See the « Automatic layout » example in the [examples window](../examples/README.md#automatic-layout).
+See the "Automatic layout" example in the [examples window](../examples/README.md#automatic-layout).
 
 Next: [Theming and styles](08-theming.md).

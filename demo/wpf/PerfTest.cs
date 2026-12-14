@@ -37,9 +37,9 @@ internal static class PerfTest
                && sw.Elapsed.TotalSeconds < 120)
             await flow.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
         await flow.Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
-        log($"{count} nodes / {edges.Count} edges : premier affichage + mesure = {sw.ElapsedMilliseconds} ms");
+        log($"{count} nodes / {edges.Count} edges: first display + measure = {sw.ElapsedMilliseconds} ms");
         var loaded = Heap();
-        log($"memory: managed heap {baseline.Managed / 1048576.0:0.0} -> {loaded.Managed / 1048576.0:0.0} MB (+{(loaded.Managed - baseline.Managed) / 1024.0 / count:0.0} KB/node), working set +{(loaded.WorkingSet - baseline.WorkingSet) / 1048576.0:0} Mo");
+        log($"memory: managed heap {baseline.Managed / 1048576.0:0.0} -> {loaded.Managed / 1048576.0:0.0} MB (+{(loaded.Managed - baseline.Managed) / 1024.0 / count:0.0} KB/node), working set +{(loaded.WorkingSet - baseline.WorkingSet) / 1048576.0:0} MB");
 
         const int frames = 60;
         var (a0, g0) = (GC.GetAllocatedBytesForCurrentThread(), (GC.CollectionCount(0), GC.CollectionCount(1), GC.CollectionCount(2)));

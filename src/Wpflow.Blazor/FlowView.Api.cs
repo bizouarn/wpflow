@@ -150,7 +150,7 @@ public partial class FlowView
         await SetViewport(graph.Viewport);
     }
 
-    // ---------- Export d'image ----------
+    // ---------- Image export ----------
 
     /// <summary>
     ///     Simplified vector drawing of the graph (nodes as rectangles with their text, edges and arrows); the nodes with custom

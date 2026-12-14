@@ -61,7 +61,7 @@ public sealed class BeforeDeleteEventArgs(IReadOnlyList<Node> nodes, IReadOnlyLi
 
 public sealed class FlowErrorEventArgs(string code, string message) : EventArgs
 {
-    /// <summary>Code stable : <c>edge-node-missing</c>, <c>edge-handle-missing</c>.</summary>
+    /// <summary>Stable codes: <c>edge-node-missing</c>, <c>edge-handle-missing</c>.</summary>
     public string Code { get; } = code;
 
     public string Message { get; } = message;
@@ -103,7 +103,7 @@ public sealed record ConnectionLineContext(Geometry Geometry, string PathData, P
 
 public partial class FlowView
 {
-    #region Options d'interaction (P2)
+    #region Interaction options (P2)
 
     public static readonly DependencyProperty NodesFocusableProperty = DependencyProperty.Register(
         nameof(NodesFocusable), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
@@ -532,7 +532,7 @@ public partial class FlowView
 
     #endregion
 
-    #region Marqueurs d'interaction (noDrag / noPan / noWheel)
+    #region Interaction markers (noDrag / noPan / noWheel)
 
     /// <summary>A marked element (or its descendants) does not start moving the node (<c>noDragClassName</c>).</summary>
     public static readonly DependencyProperty NoDragProperty = DependencyProperty.RegisterAttached(

@@ -230,10 +230,10 @@ public class MvvmTests
             flow.EdgesSource = new ObservableCollection<LabeledEdgeVm> { link };
 
             flow.UpdateNode("a", n => n with { Position = new XYPosition(7, 9), Selected = true, FixedWidth = 150 });
-            flow.UpdateEdge("e", e => e with { Label = "oui", Animated = true, Selected = true });
+            flow.UpdateEdge("e", e => e with { Label = "yes", Animated = true, Selected = true });
 
             Assert.Equal((7, 9, true, 150), (a.X, a.Y, a.IsSelected, a.Width));
-            Assert.Equal(("oui", true, true), (link.Label, link.Animated, link.IsSelected));
+            Assert.Equal(("yes", true, true), (link.Label, link.Animated, link.IsSelected));
 
             // A change coming afterwards from the ViewModel does not bring back the old values.
             a.Y = 20;

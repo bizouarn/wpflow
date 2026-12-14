@@ -93,7 +93,7 @@ public static class Schemas
     }
 
     private static T Typed<T>(object? data) =>
-        data is JsonElement element ? element.Deserialize<T>()! : throw new InvalidOperationException($"Data inattendu : {data}");
+        data is JsonElement element ? element.Deserialize<T>()! : throw new InvalidOperationException($"Unexpected data: {data}");
 }
 
 /// <summary>The path of a relation depends on its data: a single edge type for all the cardinalities.</summary>

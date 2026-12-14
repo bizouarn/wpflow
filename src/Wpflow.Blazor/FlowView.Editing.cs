@@ -104,7 +104,7 @@ public partial class FlowView
     public Task SelectAll() =>
         CanSelect ? SelectElements(Nodes.Select(n => n.Id), Edges.Select(e => e.Id), false) : Task.CompletedTask;
 
-    // ---------- Suppression ----------
+    // ---------- Deletion ----------
 
     /// <summary>Deletes the selected nodes and edges (and the edges connected to the deleted nodes).</summary>
     public Task<bool> DeleteSelected() =>
@@ -197,7 +197,7 @@ public partial class FlowView
 
     public Task UpdateEdgeData(string id, Func<object?, object?> update) => UpdateEdge(id, e => e with { Data = update(e.Data) });
 
-    // ---------- Presse-papier ----------
+    // ---------- Clipboard ----------
 
     /// <summary>Copies the selection (nodes, descendants, internal edges) into the component's clipboard; an empty selection keeps it.</summary>
     public bool Copy() => _editor.Copy();
@@ -221,7 +221,7 @@ public partial class FlowView
         return true;
     }
 
-    // ---------- Historique ----------
+    // ---------- History ----------
 
     public bool CanUndo => _editor.CanUndo;
 
@@ -256,7 +256,7 @@ public partial class FlowView
         _editor.History.Clear();
     }
 
-    // ---------- Clavier ----------
+    // ---------- Keyboard ----------
 
     private bool _keyFromField;
 

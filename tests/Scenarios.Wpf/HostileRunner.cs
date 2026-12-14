@@ -41,9 +41,9 @@ internal static class HostileRunner
             ("RenderTransform", () => Transformed(layout: false, 1.3)),
             ("Popup", InPopup),
             ("secondary window", SecondaryWindow),
-            ("rendu logiciel", SoftwareRendering),
-            ("deux vues", TwoViews),
-            ("styles implicites", ImplicitStyles),
+            ("software rendering", SoftwareRendering),
+            ("two views", TwoViews),
+            ("implicit styles", ImplicitStyles),
             ("culture fr-FR", French),
             ("exception at the start of a drag", () => Throwing("start")),
             ("exception at the end of a drag", () => Throwing("end")),
@@ -85,7 +85,7 @@ internal static class HostileRunner
         }
     }
 
-    // ---------------- outils ----------------
+    // ---------------- helpers ----------------
 
     /// <summary>A view and what the application receives from it.</summary>
     private sealed class Probe
@@ -175,7 +175,7 @@ internal static class HostileRunner
         await Task.Delay(200);
         var after = p.Position("b");
         Check(when + "the node follows the mouse", Close(after.X, before.X + 80 / per, 3) && Close(after.Y, before.Y + 40 / per, 3),
-            $"attendu {Text(new XYPosition(before.X + 80 / per, before.Y + 40 / per))}, obtenu {Text(after)}");
+            $"expected {Text(new XYPosition(before.X + 80 / per, before.Y + 40 / per))}, got {Text(after)}");
 
         var scale = p.Scale();
         var viewport = f.Viewport;
@@ -184,7 +184,7 @@ internal static class HostileRunner
         await Task.Delay(200);
         Check(when + "the background follows the mouse",
             Close(f.Viewport.X, viewport.X + 40 / scale, 3) && Close(f.Viewport.Y, viewport.Y + 24 / scale, 3),
-            $"attendu {Text(new XYPosition(viewport.X + 40 / scale, viewport.Y + 24 / scale))}, obtenu {Text(new XYPosition(f.Viewport.X, f.Viewport.Y))}");
+            $"expected {Text(new XYPosition(viewport.X + 40 / scale, viewport.Y + 24 / scale))}, got {Text(new XYPosition(f.Viewport.X, f.Viewport.Y))}");
 
         var anchor = Center(p.Host("a"));
         MoveTo(anchor);
@@ -221,20 +221,20 @@ internal static class HostileRunner
             }
 
             var box = host.TransformToAncestor(p.View).TransformBounds(new Rect(host.RenderSize));
-            if (!new Rect(p.View.RenderSize).Contains(box)) outside.Add($"{id} en {box}");
+            if (!new Rect(p.View.RenderSize).Contains(box)) outside.Add($"{id} at {box}");
         }
 
         detail = string.Join(" ; ", outside) + $" ; zoom {p.View.Viewport.Zoom:0.##}";
         return outside.Count == 0;
     }
 
-    // ---------------- conteneurs ----------------
+    // ---------------- containers ----------------
 
     private static (TabControl Tabs, Probe Probe) Tabbed(int selected)
     {
         var probe = new Probe();
         var tabs = new TabControl();
-        tabs.Items.Add(new TabItem { Header = "graphe", Content = probe.View });
+        tabs.Items.Add(new TabItem { Header = "graph", Content = probe.View });
         tabs.Items.Add(new TabItem { Header = "other", Content = new TextBlock { Text = "other tab" } });
         tabs.SelectedIndex = selected;
         Show(tabs);
@@ -290,7 +290,7 @@ internal static class HostileRunner
     {
         var p = new Probe();
         p.View.Height = 560;
-        var expander = new Expander { Header = "graphe", Content = p.View, VerticalAlignment = VerticalAlignment.Top };
+        var expander = new Expander { Header = "graph", Content = p.View, VerticalAlignment = VerticalAlignment.Top };
         Show(expander);
         await Settle();
         expander.IsExpanded = true;
@@ -433,7 +433,7 @@ internal static class HostileRunner
     {
         var sizes = new Dictionary<string, string>();
         var i = 0;
-        foreach (var button in Find<ButtonBase>(p.View)) sizes["bouton " + i++] = $"{button.ActualWidth:0}×{button.ActualHeight:0}";
+        foreach (var button in Find<ButtonBase>(p.View)) sizes["button " + i++] = $"{button.ActualWidth:0}×{button.ActualHeight:0}";
         var handle = p.Handle("a", HandleType.Source);
         sizes["handle"] = $"{handle.ActualWidth:0}×{handle.ActualHeight:0}";
         var map = Find<MiniMap>(p.View).First();
@@ -521,7 +521,7 @@ internal static class HostileRunner
             Check("the JSON read back gives the same positions and the same viewport",
                 p.View.Nodes.Select(n => n.Position).SequenceEqual(nodes.Select(n => n.Position)) &&
                 Close(p.View.Viewport.X, viewport.X, 0.001) && Close(p.View.Viewport.Zoom, viewport.Zoom, 0.0001), json[..Math.Min(200, json.Length)]);
-            Check("l'export en image fonctionne", p.View.RenderToBitmap() is { PixelWidth: > 100 });
+            Check("image export works", p.View.RenderToBitmap() is { PixelWidth: > 100 });
         }
         finally
         {
@@ -531,7 +531,7 @@ internal static class HostileRunner
         }
     }
 
-    // ---------------- exceptions de l'application ----------------
+    // ---------------- application exceptions ----------------
 
     private static async Task Throwing(string where)
     {

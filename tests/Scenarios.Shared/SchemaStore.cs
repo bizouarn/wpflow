@@ -58,7 +58,7 @@ public sealed class SchemaStore : ISchemaModel
                     Refuse($"move of {p.Id}");
                     break;
                 case NodeRemoveChange r when IsLocked(r.Id):
-                    Refuse($"suppression de {r.Id}");
+                    Refuse($"deletion of {r.Id}");
                     break;
                 default:
                     accepted.Add(change);

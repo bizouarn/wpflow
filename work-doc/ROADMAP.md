@@ -1,6 +1,6 @@
 # Roadmap — porting xyflow to WPF
 
-Goal: provide in WPF the equivalent of [xyflow](https://github.com/xyflow/xyflow) (React Flow): an interactive node/edge graph editor. The architecture decisions are in [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md); the detailed gap with the original library is in [ECART-XYFLOW.md](ECART-XYFLOW.md). This page only keeps what remains.
+Goal: provide in WPF the equivalent of [xyflow](https://github.com/xyflow/xyflow) (React Flow): an interactive node/edge graph editor. The architecture decisions are in [ARCHITECTURE-DECISIONS.md](ARCHITECTURE-DECISIONS.md); the detailed gap with the original library is in [XYFLOW-GAP.md](XYFLOW-GAP.md). This page only keeps what remains.
 
 ## Target demo
 

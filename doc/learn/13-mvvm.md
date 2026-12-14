@@ -369,7 +369,7 @@ If the application has **its own** history, implement `IFlowHistory` (in `Wpflow
 - Changes made by your code in a ViewModel cannot be undone with the view's Ctrl+Z (unless with your `IFlowHistory`); see [Undo / Redo](#undo--redo).
 - A mapped property that changes thousands of times per second on many nodes copies the list every time: batch your updates.
 - The dimensions measured by the view (`Width`/`Height` of the `Node`) are not written to the ViewModel (only the explicit size is).
-- A `ConnectCommand` is not consulted while drawing (no « connection refused » preview), only on release.
+- A `ConnectCommand` is not consulted while drawing (no "connection refused" preview), only on release.
 
 ## Examples
 

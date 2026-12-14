@@ -120,7 +120,7 @@ public class SharedInteractionTests
     {
         Node[] nodes = [Group, Child("c", 0, 0), Child("d", 0, 0), Child("s", 0, 0, expand: false), new("top", XYPosition.Zero) { ExpandParent = true }];
 
-        Assert.Equal(["g"], ParentExpansion.Parents(["c", "d", "top", "inconnu"], id => nodes.FirstOrDefault(n => n.Id == id)));
+        Assert.Equal(["g"], ParentExpansion.Parents(["c", "d", "top", "unknown"], id => nodes.FirstOrDefault(n => n.Id == id)));
         Assert.Empty(ParentExpansion.Parents(["s", "g"], id => nodes.FirstOrDefault(n => n.Id == id)));
     }
 

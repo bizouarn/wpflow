@@ -23,7 +23,7 @@ WPF only exists on .NET Core from .NET Core 3.0 onward: on .NET Core 2.x, only t
 Specifics of the older targets:
 
 - **.NET Framework 4.7.2**: an SDK-style project needs `<LangVersion>latest</LangVersion>` to use the core's records with current C# syntax (`with`, `init`). Selection announcements for screen readers are not emitted (the UI Automation API does not exist in this framework).
-- **.NET Core 2.x**: the `System.Text.Json` 8 dependency blocks the build (« System.Runtime.CompilerServices.Unsafe doesn't support netcoreapp2.0 »), because Microsoft does not support it before .NET Core 3.1. To get past this, add `<SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>` to the application project; this setting applies to all of its dependencies. .NET Core 2.x is no longer maintained.
+- **.NET Core 2.x**: the `System.Text.Json` 8 dependency blocks the build ("System.Runtime.CompilerServices.Unsafe doesn't support netcoreapp2.0"), because Microsoft does not support it before .NET Core 3.1. To get past this, add `<SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>` to the application project; this setting applies to all of its dependencies. .NET Core 2.x is no longer maintained.
 
 ## Your first flow
 
@@ -76,7 +76,7 @@ Run the application: you can move the nodes, connect the small circles (handles)
 
 ## Key takeaways
 
-- A **node** has an `Id`, a `Position` (« flow » coordinates), a `Type` and `Data`.
+- A **node** has an `Id`, a `Position` ("flow" coordinates), a `Type` and `Data`.
 - An **edge** connects two node ids (`Source` → `Target`).
 - `Nodes` and `Edges` are **immutable lists**: to change them, assign a new list (see [Building a flow](03-building-a-flow.md)).
 - The built-in types are `default`, `input`, `output` and `group`.

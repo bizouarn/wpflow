@@ -156,7 +156,7 @@ Toolbar of a multiple selection: appears above the bounding rectangle of the sel
 
 ## NodeRotator
 
-Rotation handle (« Rotatable Node » example): a round grip above the node, visible when it is selected; dragging it rotates the node around its centre by writing `Node.Rotation` (degrees), with history. Shift rounds to `SnapAngle` (15°). Place it in the root `Grid` of the template. The handles and edges stay attached to the unrotated positions, as in React Flow.
+Rotation handle ("Rotatable Node" example): a round grip above the node, visible when it is selected; dragging it rotates the node around its centre by writing `Node.Rotation` (degrees), with history. Shift rounds to `SnapAngle` (15°). Place it in the root `Grid` of the template. The handles and edges stay attached to the unrotated positions, as in React Flow.
 
 ## NodeResizeControl
 

@@ -9,7 +9,7 @@ namespace Wpflow.Wpf;
 // MVVM part of FlowView: observable sources (NodesSource/EdgesSource) and bindable selection.
 public partial class FlowView
 {
-    #region Sources observables
+    #region Observable sources
 
     /// <summary>
     ///     Collection of node ViewModels (ideally <see cref="INotifyCollectionChanged" />, elements

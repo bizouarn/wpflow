@@ -62,7 +62,7 @@ Flow.Nodes = [ new Node("a", new XYPosition(0, 0), Data: new CardVm { Title = "V
 - The template no longer sees the `Node`. For the selection, bind to the host: `{Binding IsSelected, RelativeSource={RelativeSource AncestorType=flow:NodeHost}}`.
 - With `NodesSource` (see [MVVM](13-mvvm.md)), `Node.Data` is the ViewModel itself: one template per ViewModel class, no `TypePath` needed. (A keyed template also gets the ViewModel there.)
 
-WPF controls (Slider, TextBox, ComboBox, buttons…) work normally inside a node: they mark their mouse events as handled, so interacting with them does not move the node. Clicking or dragging an « empty » area of the node moves it.
+WPF controls (Slider, TextBox, ComboBox, buttons…) work normally inside a node: they mark their mouse events as handled, so interacting with them does not move the node. Clicking or dragging an "empty" area of the node moves it.
 
 > **Updating data.** Make `Node.Data` an object that implements `INotifyPropertyChanged`: the `Data.Value` binding updates without recreating the node. The `DataContext` (the `Node`) is replaced when the node changes, and the bindings are re-evaluated.
 

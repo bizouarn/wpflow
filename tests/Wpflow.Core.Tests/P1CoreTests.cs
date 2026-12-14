@@ -30,7 +30,7 @@ public class GraphQueriesTests
         Assert.Equal(4, added.Count);
         Assert.Equal("xy-edge__c-d", added[^1].Id);
 
-        Assert.Same(Edges, GraphQueries.AddEdge(new Edge("e1", "x", "y"), Edges)); // id existant
+        Assert.Same(Edges, GraphQueries.AddEdge(new Edge("e1", "x", "y"), Edges)); // existing id
         Assert.Same(Edges, GraphQueries.AddEdge(new Edge("other", "a", "b"), Edges)); // same connection
         Assert.Equal(4, GraphQueries.AddEdge(new Edge("other", "a", "b", SourceHandle: "h"), Edges).Count); // different handle
     }
@@ -38,7 +38,7 @@ public class GraphQueriesTests
 
 public class NodeResizeAspectTests
 {
-    private static readonly Rect Start = new(100, 100, 200, 100); // rapport 2
+    private static readonly Rect Start = new(100, 100, 200, 100); // ratio 2
 
     [Fact]
     public void Corner_keeps_the_ratio_and_the_opposite_corner()

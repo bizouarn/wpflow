@@ -43,7 +43,7 @@ public class MvvmFrameworksTests
             var nodes = new ObservableCollection<PrismNode> { new() { Id = "a", X = 1, Y = 2 } };
             var flow = new FlowView { NodesSource = nodes, NodeMapping = new NodeMapping { SelectedPath = "IsSelected" } };
 
-            nodes[0].X = 30; // SetProperty de BindableBase
+            nodes[0].X = 30; // SetProperty of BindableBase
             Assert.Equal(30, flow.Nodes[0].Position.X);
 
             flow.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(5, 6)), new NodeSelectChange("a", true)]);

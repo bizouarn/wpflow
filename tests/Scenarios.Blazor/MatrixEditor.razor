@@ -186,8 +186,8 @@
         @<div class="sizable title" style="@Sized(node)">
             <NodeResizer OnResizeStart='a => Note("ResizeStart", a.NodeId)' OnResize='a => Note("Resize", a.NodeId)'
                          OnResizeEnd='a => Note("ResizeEnd", a.NodeId)' />
-            redimensionnable
-            <NodeToolbar><button class="tool" @onclick="() => _toolClicks++">outil</button></NodeToolbar>
+            resizable
+            <NodeToolbar><button class="tool" @onclick="() => _toolClicks++">tool</button></NodeToolbar>
             <FlowHandle Type="HandleType.Source" Position="Position.Right" HandleId="out"
                         OnConnected='c => Note("HandleConnected", EventJournal.Link(c))' />
         </div>;

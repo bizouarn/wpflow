@@ -29,9 +29,9 @@
             <button class="w-button" @onclick="() => _clicks++">clicks @_clicks</button>
             <select class="w-select" @bind="_choice"><option value="a">a</option><option value="b">b</option></select>
             <input class="w-check" type="checkbox" @bind="_checked" />
-            <a class="w-link" href="#ancre">lien</a>
+            <a class="w-link" href="#anchor">link</a>
             <p class="w-text">text to select in a node</p>
-            <div class="w-scroll nowheel">@for (var i = 0; i < 20; i++) { <div>ligne @i</div> }</div>
+            <div class="w-scroll nowheel">@for (var i = 0; i < 20; i++) { <div>line @i</div> }</div>
             <span class="w-state">@_choice @_checked</span>
         </div>
     }

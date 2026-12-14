@@ -529,7 +529,7 @@ public partial class FlowView
         }
     }
 
-    // ---------- Glisser ----------
+    // ---------- Drag ----------
 
     private IReadOnlyList<Node> DraggedNodes()
     {
@@ -607,7 +607,7 @@ public partial class FlowView
         // Without a selection at the start (SelectNodesOnDrag false), the dragged node is not selected: nothing to do.
     }
 
-    // ---------- Redimensionner, pivoter ----------
+    // ---------- Resize, rotate ----------
 
     private async Task ResizeTo(double dx, double dy)
     {
@@ -636,7 +636,7 @@ public partial class FlowView
         await ApplyNodeChanges([new NodeReplaceChange(n.Id, n with { Rotation = Math.Round(angle, 2) })]);
     }
 
-    // ---------- Connexion ----------
+    // ---------- Connection ----------
 
     private (string NodeId, HandleInfo Handle)? FindCandidate(XYPosition flow)
     {

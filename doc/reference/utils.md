@@ -22,7 +22,7 @@ EdgePath SmoothStep(XYPosition source, Position sourcePosition, XYPosition targe
 
 | Parameter | Role |
 |---|---|
-| `curvature` | Curvature of the Bézier when the target is « behind » the source. |
+| `curvature` | Curvature of the Bézier when the target is "behind" the source. |
 | `offset` | Distance (px) travelled in a straight line leaving the handle before the first bend. |
 | `stepPosition` | Where the bend is placed, from 0 (source side) to 1 (target side). |
 | `borderRadius` | Radius of the corners (`Step` = `SmoothStep` with 0). |
@@ -30,7 +30,7 @@ EdgePath SmoothStep(XYPosition source, Position sourcePosition, XYPosition targe
 
 `EdgePath.Path` is an SVG string (`M…C…`, `M…L…Q…`); `LabelX`/`LabelY` give the centre for a label.
 
-Aligned points are removed from the « step » path, as in the recent version of xyflow.
+Aligned points are removed from the "step" path, as in the recent version of xyflow.
 
 ## ViewportMath
 

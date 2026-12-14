@@ -427,7 +427,7 @@ public partial class FlowView : ContentControl, IEditHost
         Focusable = true;
         AllowDrop = true;
         InitCommands();
-        IsManipulationEnabled = true; // pincement tactile
+        IsManipulationEnabled = true; // touch pinch
         ApplyColorMode();
         SizeChanged += (_, _) =>
         {

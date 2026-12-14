@@ -37,7 +37,7 @@ public sealed class EventJournal
 
     public static string Ids(IEnumerable<string> ids) => string.Join(",", ids.Order(StringComparer.Ordinal));
 
-    /// <summary>« nodes|edges ».</summary>
+    /// <summary>"nodes|edges".</summary>
     public static string Selection(IEnumerable<Node> nodes, IEnumerable<Edge> edges) =>
         Ids(nodes.Select(n => n.Id)) + "|" + Ids(edges.Select(e => e.Id));
 

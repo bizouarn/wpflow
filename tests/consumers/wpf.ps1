@@ -65,10 +65,10 @@ function Invoke-Probe([string]$exe, [string]$dir) {
     try {
         $process = Start-Process $exe -PassThru
         $null = $process.Handle
-        if (-not $process.WaitForExit(90000)) { $process.Kill(); throw 'delai de 90 s depasse' }
+        if (-not $process.WaitForExit(90000)) { $process.Kill(); throw 'timeout of 90 s exceeded' }
     }
     finally { Remove-Item Env:WPFLOW_PROBE }
-    if (-not (Test-Path $report)) { throw "aucun rapport (code de sortie $($process.ExitCode))" }
+    if (-not (Test-Path $report)) { throw "no report (exit code $($process.ExitCode))" }
     $lines = @(Get-Content $report -Encoding UTF8)
     $bad = @($lines | Where-Object { $_ -cmatch '^(FAIL|ERROR)' })
     if ($process.ExitCode -ne 0 -or $bad.Count -gt 0) { throw "exit code $($process.ExitCode)`n$($lines -join "`n")" }

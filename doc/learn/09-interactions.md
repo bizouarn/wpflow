@@ -144,7 +144,7 @@ Flow.Nodes = Flow.Nodes.Select(n => n with { Selected = n.Id == "2" }).ToList();
 
 ## Additional events
 
-`ConnectStarted` / `ConnectEnded` (release position and whether a connection was made, to « create a node when the wire is dropped in empty space »), `NodeDoubleClick`, `NodeContextMenuRequested` (and `Edge…`, `Pane…`, `SelectionContextMenuRequested`), `NodeMouseEnter`/`Move`/`Leave`, `NodeDragStarted`/`NodeDragging`/`NodeDragStopped`, `ViewportMoveStarted`/`Ended`, `FlowInitialized`, `BeforeDelete` (cancellable), `ErrorOccurred`… The full list is in the [`FlowView` reference](../reference/flowview.md#additional-events). To know which column or area of a node is targeted, mark it with `flow:FlowView.TargetData` ([details](../reference/flowview.md#knowing-which-part-of-a-node-is-targeted)).
+`ConnectStarted` / `ConnectEnded` (release position and whether a connection was made, to "create a node when the wire is dropped in empty space"), `NodeDoubleClick`, `NodeContextMenuRequested` (and `Edge…`, `Pane…`, `SelectionContextMenuRequested`), `NodeMouseEnter`/`Move`/`Leave`, `NodeDragStarted`/`NodeDragging`/`NodeDragStopped`, `ViewportMoveStarted`/`Ended`, `FlowInitialized`, `BeforeDelete` (cancellable), `ErrorOccurred`… The full list is in the [`FlowView` reference](../reference/flowview.md#additional-events). To know which column or area of a node is targeted, mark it with `flow:FlowView.TargetData` ([details](../reference/flowview.md#knowing-which-part-of-a-node-is-targeted)).
 
 ## Interaction settings
 

@@ -96,7 +96,7 @@ public static class GestureMatrix
         G("selection.box", "SelectionStart", Orders, "SelectionEnd"),
         G("selection.box-interrupted", "SelectionStart", Orders, "SelectionEnd"),
 
-        // ---------- fond ----------
+        // ---------- background ----------
         G("pane.click", Cleared, "PaneClick"),
         new("pane.double-click", "PaneClick", "MoveStart", "Move", "PaneClick", "Move", "MoveEnd")
         {
@@ -148,7 +148,7 @@ public static class GestureMatrix
         G("handle.connected", "ConnectStart box.out", "Connect box.out>grip.in", "HandleConnected box.out>grip.in",
             "ConnectEnd box.out box.out>grip.in"),
 
-        // ---------- reconnexion ----------
+        // ---------- reconnection ----------
         // Both ends within reach (short edge, or here a huge reach): the press near the arrival moves the target.
         With("reconnect.nearest-end", "ReconnectRadius=1000", Lines, "ConnectStart orders.id", "ReconnectStart r-lines",
             "Reconnect r-lines " + Relinked, "ReconnectEnd r-lines " + Relinked, "ConnectEnd orders.id " + Relinked),
@@ -163,7 +163,7 @@ public static class GestureMatrix
         G("delete.key", "BeforeDelete " + Removed, Cleared, "Delete " + Removed),
         G("drop.palette", "Drop"),
 
-        // ---------- compagnons ----------
+        // ---------- companions ----------
         G("controls.zoom-in", "Move", "ZoomIn"),
         G("controls.zoom-out", "Move", "ZoomOut"),
         G("controls.fit", "Move", "FitView"),
@@ -176,7 +176,7 @@ public static class GestureMatrix
         G("widget.click"),
         G("widget.double-click"),
 
-        // ---------- survol ----------
+        // ---------- hover ----------
         new("hover.node", "NodeMouseEnter orders", "NodeMouseMove orders", "NodeMouseLeave orders")
             { Only = ["NodeMouseEnter", "NodeMouseMove", "NodeMouseLeave"] },
         new("hover.edge", "EdgeMouseEnter r-lines", "EdgeMouseMove r-lines", "EdgeMouseLeave r-lines")

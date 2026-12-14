@@ -54,7 +54,7 @@ Everything can be done without a mouse: Tab / Shift+Tab to go through the nodes,
 
 | Control | Peer | Exposes |
 |---|---|---|
-| `FlowView` | `FlowViewAutomationPeer` | A `Pane` named « Flow diagram » (or `AutomationProperties.Name`) |
+| `FlowView` | `FlowViewAutomationPeer` | A `Pane` named "Flow diagram" (or `AutomationProperties.Name`) |
 | `NodeHost` | `NodeHostAutomationPeer` | A `ListItem` named after `Data` (text) or the `Id`, with the **SelectionItem** pattern (`Select`, `AddToSelection`, `RemoveFromSelection`) |
 
 Name your flow:

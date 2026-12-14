@@ -4,7 +4,7 @@ Guidance for Claude Code in this repo.
 
 ## Overview
 
-`wpflow` ports [xyflow](https://github.com/xyflow/xyflow) (React Flow) to WPF and Blazor: an interactive node/edge graph editor. Planning docs live in `work-doc/` (`ROADMAP.md`, `ECART-XYFLOW.md`, `ARCHITECTURE-DECISIONS.md`); check them before architectural changes.
+`wpflow` ports [xyflow](https://github.com/xyflow/xyflow) (React Flow) to WPF and Blazor: an interactive node/edge graph editor. Planning docs live in `work-doc/` (`ROADMAP.md`, `XYFLOW-GAP.md`, `ARCHITECTURE-DECISIONS.md`); check them before architectural changes.
 
 - **Demo identity:** dark "workbench" (navy `#0B1A2B`, mint `#57DFA9`, sky `#5FBDF8`, Bahnschrift headings). Do not imitate reactflow.dev. Reference screenshot: `work-doc/screenshots/demo.png`.
 - **Package icon:** `assets/logo.svg` → `assets/icon.png` (256×256, `PackageIcon` in `Directory.Build.props`). Regenerate the PNG when the SVG changes.

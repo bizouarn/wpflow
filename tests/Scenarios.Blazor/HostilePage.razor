@@ -3,9 +3,9 @@
 
 <div class="bar">
     <button id="toggle" @onclick="() => _shown = !_shown">show / remove</button>
-    <button id="count-alive" @onclick="CountAlive">vues vivantes</button>
+    <button id="count-alive" @onclick="CountAlive">live views</button>
     <button id="arm" @onclick="() => _armed = !_armed">@(_armed ? "exceptions armed" : "arm the exceptions")</button>
-    <button id="banner" @onclick="() => _banner = !_banner">bandeau</button>
+    <button id="banner" @onclick="() => _banner = !_banner">banner</button>
 </div>
 <div class="status">
     <span id="alive">@_alive</span> |
@@ -27,10 +27,10 @@
         <div id="@side.Name" style="flex:1;height:100%;position:relative">
             <FlowView @key="side" @ref="side.Flow" @bind-Nodes="side.Nodes" @bind-Edges="side.Edges" FitViewOnInit="true" MaxZoom="1"
                       OnNodeClick='a => { _log = $"{side.Name} click {a.Node.Id}"; Throw("click"); }'
-                      OnPaneClick='a => _log = $"{side.Name} fond"'
+                      OnPaneClick='a => _log = $"{side.Name} background"'
                       OnNodeDragStart='_ => Throw("start")'
                       OnNodeDragStop='a => { _log = $"{side.Name} dragged {a.Node.Id}"; Throw("end"); }'
-                      OnConnectEnd='_ => Throw("connexion")'
+                      OnConnectEnd='_ => Throw("connection")'
                       OnDrop='a => _drop = FormattableString.Invariant($"{a.Position.X:0};{a.Position.Y:0}")'>
                 <FlowControls />
                 <FlowMiniMap Pannable="true" />
@@ -87,7 +87,7 @@
     {
         if (!_armed) return;
         _thrown += where + " ";
-        throw new InvalidOperationException("Exception de l'application : " + where);
+        throw new InvalidOperationException("Application exception: " + where);
     }
 
     private async Task CountAlive()

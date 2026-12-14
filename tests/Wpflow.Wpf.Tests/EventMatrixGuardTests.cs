@@ -101,12 +101,12 @@ public class EventMatrixGuardTests
     [Fact]
     public void Continuous_events_are_grouped_and_background_events_ignored()
     {
-        var gesture = new Gesture("essai");
+        var gesture = new Gesture("trial");
         Assert.Equal(["NodeDragStart a", "NodeDrag a", "SelectionDrag a", "NodeDragStop a", "NodeDrag a"],
             gesture.Reduce([
                 "NodeDragStart a", "NodeDrag a", "NodesChange", "SelectionDrag a", "NodeDrag a", "SelectionDrag a",
                 "NodeDragStop a", "NodeDrag a"
             ]));
-        Assert.Equal(["NodeClick a", "NodeClick a"], gesture.Reduce(["NodeClick a", "NodeClick a"])); // deux appels restent deux
+        Assert.Equal(["NodeClick a", "NodeClick a"], gesture.Reduce(["NodeClick a", "NodeClick a"])); // two calls stay two
     }
 }

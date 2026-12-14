@@ -1,4 +1,4 @@
-name: Site de documentation
+name: Documentation site
 
 # Builds demo/docs-site (Blazor WebAssembly, fully static) and publishes it to GitHub Pages.
 # Setting to make once in the repository: Settings → Pages → Build and deployment → Source: "GitHub Actions".
@@ -45,7 +45,7 @@ jobs:
             10.0.x
 
       # Gives the path of the site: "/wpflow", or empty with a custom domain.
-      - name: Configuration de Pages
+      - name: Configure Pages
         id: pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
 

@@ -30,7 +30,7 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
         extra?.Invoke(b);
     };
 
-    // ---------- Historique ----------
+    // ---------- History ----------
 
     [Fact]
     public async Task Undo_and_redo_restore_a_drag()
@@ -91,7 +91,7 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
         Assert.False(h.Flow.CanUndo);
     }
 
-    // ---------- Presse-papier ----------
+    // ---------- Clipboard ----------
 
     [Fact]
     public async Task Copy_and_paste_duplicate_the_selection_with_its_internal_edges()
@@ -125,7 +125,7 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
         Assert.Contains(h.Nodes, n => n.Id == "a-copy");
     }
 
-    // ---------- Suppression ----------
+    // ---------- Deletion ----------
 
     [Fact]
     public async Task OnBeforeDelete_can_cancel_a_deletion()
@@ -421,7 +421,7 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
         Assert.False(h.Edges.Single().Selected);
     }
 
-    // ---------- Connexions ----------
+    // ---------- Connections ----------
 
     [Fact]
     public async Task Pressing_a_short_edge_near_its_target_reconnects_the_target()
@@ -638,7 +638,7 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
         Assert.Equal("a", connected!.Source);
     }
 
-    // ---------- Clavier ----------
+    // ---------- Keyboard ----------
 
     [Fact]
     public async Task Arrow_keys_move_the_selection_and_shift_moves_faster()
@@ -1104,7 +1104,7 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
         Assert.Equal(new XYPosition(100, 100), dropped!.Position);
     }
 
-    // ---------- Rendu ----------
+    // ---------- Rendering ----------
 
     [Fact]
     public async Task Custom_edge_type_and_template_replace_the_builtin_drawing()
@@ -1428,7 +1428,7 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
     {
         var h = Render([A with { Type = "custom" }, B], [], p => p.Add(f => f.NodeTemplates, new Dictionary<string, RenderFragment<Node>>
         {
-            ["custom"] = n => b => b.AddMarkupContent(0, "<i class='mine'>mien</i>")
+            ["custom"] = n => b => b.AddMarkupContent(0, "<i class='mine'>mine</i>")
         }));
 
         Assert.Single(h.Cut.FindAll($"{Css.OfNode("a")} .mine"));
@@ -1454,8 +1454,8 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
         await Drag(h, h.Cut.Find(Css.OfNode("a")), 50, 20, 1050, 820);
 
         var a = h.Node("a");
-        Assert.Equal(400, a.Position.X, 6); // 500 - largeur 100
-        Assert.Equal(260, a.Position.Y, 6); // 300 - hauteur 40
+        Assert.Equal(400, a.Position.X, 6); // 500 - width 100
+        Assert.Equal(260, a.Position.Y, 6); // 300 - height 40
     }
 
     [Fact]
@@ -1532,16 +1532,16 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
     [Fact]
     public async Task ExportSvg_draws_nodes_edges_and_labels()
     {
-        var h = Render(edges: [AB with { Label = "oui", MarkerEnd = EdgeMarker.Arrow }]);
+        var h = Render(edges: [AB with { Label = "yes", MarkerEnd = EdgeMarker.Arrow }]);
         await Measure(h);
 
         var svg = h.Flow.ExportSvg();
 
         Assert.StartsWith("<svg", svg);
         Assert.Contains(">A</text>", svg);
-        Assert.Contains(">oui</text>", svg);
+        Assert.Contains(">yes</text>", svg);
         Assert.Contains("marker-end", svg);
-        Assert.Equal(4, svg.Split("<rect").Length); // fond + 2 nodes
+        Assert.Equal(4, svg.Split("<rect").Length); // background + 2 nodes
     }
 
     [Fact]

@@ -132,7 +132,7 @@ public abstract class DemoFixture : IAsyncLifetime
         // WebAssembly downloads the runtime first: long timeout.
         await page.WaitForFunctionAsync(ready ?? $"document.querySelectorAll('{Css.EdgePath}').length >= " + ReadyEdges, null,
             new PageWaitForFunctionOptions { Timeout = 60000 });
-        await page.WaitForTimeoutAsync(300); // cadrage initial
+        await page.WaitForTimeoutAsync(300); // initial fit
         return page;
     }
 
@@ -211,7 +211,7 @@ public static class PageExtensions
 
     public static async Task<(double X, double Y)> CenterAsync(this IPage page, string selector)
     {
-        var box = await page.Locator(selector).First.BoundingBoxAsync() ?? throw new InvalidOperationException("Introuvable : " + selector);
+        var box = await page.Locator(selector).First.BoundingBoxAsync() ?? throw new InvalidOperationException("Not found: " + selector);
         return (box.X + box.Width / 2, box.Y + box.Height / 2);
     }
 

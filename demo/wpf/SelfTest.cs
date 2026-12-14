@@ -56,7 +56,7 @@ internal static class SelfTest
         // 5. Selection then deletion with the Delete key.
         var zoomNode = Find<NodeHost>(flow).First(h => h.Node?.Id == "zoom");
         var zc = Screen(zoomNode, new Point(30, 10));
-        await Drag(zc, (zc.X, zc.Y)); // simple clic
+        await Drag(zc, (zc.X, zc.Y)); // single click
         Check("click: the node is selected", flow.Nodes.First(n => n.Id == "zoom").Selected);
 
         // 6. Reconnection: we grab the edge "e-shape" near its target and drop it on the handle "color".
@@ -79,10 +79,10 @@ internal static class SelfTest
         Check("undo 2: the connection", flow.Edges.Count == edgesBefore, $"edges = {flow.Edges.Count}");
         flow.Undo();
         var undonePosition = flow.Nodes.First(n => n.Id == "shape").Position;
-        Check("undo 3: the movement", undonePosition == before, $"{undonePosition} (attendu {before})");
+        Check("undo 3: the movement", undonePosition == before, $"{undonePosition} (expected {before})");
         flow.Redo();
         var redonePosition = flow.Nodes.First(n => n.Id == "shape").Position;
-        Check("redo: the movement", redonePosition == after, $"{redonePosition} (attendu {after})");
+        Check("redo: the movement", redonePosition == after, $"{redonePosition} (expected {after})");
 
         // 8. Resize: we select "output" (click on its title) then drag its bottom-right corner.
         flow.Viewport = HomeViewModel.InitialViewport; // the node must be fully visible
@@ -97,9 +97,9 @@ internal static class SelfTest
         var z = flow.Viewport.Zoom;
         await Drag(cp, (cp.X + 44, cp.Y + 33));
         var sizeAfter = flow.Nodes.First(n => n.Id == "output");
-        Check("redimensionnement: coin bas-droit",
+        Check("resize: bottom-right corner",
             Near(sizeAfter.Width!.Value - sizeBefore.Width!.Value, 44 / z) && Near(sizeAfter.Height!.Value - sizeBefore.Height!.Value, 33 / z),
-            $"{sizeBefore.Width:0.#}x{sizeBefore.Height:0.#} -> {sizeAfter.Width:0.#}x{sizeAfter.Height:0.#} (attendu +{44 / z:0.#} / +{33 / z:0.#})");
+            $"{sizeBefore.Width:0.#}x{sizeBefore.Height:0.#} -> {sizeAfter.Width:0.#}x{sizeAfter.Height:0.#} (expected +{44 / z:0.#} / +{33 / z:0.#})");
 
         // 9. Top-left corner: the size increases AND the position moves.
         var tl = resizer.GetThumb(ResizeDirection.TopLeft)!;
@@ -108,7 +108,7 @@ internal static class SelfTest
         var s2 = flow.Nodes.First(n => n.Id == "output");
         Check("resize: the top-left corner enlarges and moves",
             s2.Position.X < sizeAfter.Position.X && s2.Position.Y < sizeAfter.Position.Y && s2.Width > sizeAfter.Width && s2.Height > sizeAfter.Height,
-            $"pos {sizeAfter.Position} -> {s2.Position}, taille {s2.Width:0.#}x{s2.Height:0.#}");
+            $"pos {sizeAfter.Position} -> {s2.Position}, size {s2.Width:0.#}x{s2.Height:0.#}");
         Check("resize: the node stays selected", s2.Selected);
 
         // 10. Cube animation: the angle advances and the image changes from one capture to the next.
@@ -147,7 +147,7 @@ internal static class SelfTest
         foreach (var link in vm.Links.Where(l => l.Id is "e-color" or "e-shape").ToList()) vm.Links.Remove(link);
         await Task.Delay(200);
         Check("color and shape edges removed: the cubes no longer follow them", !state.UseColor && !state.UseShape,
-            $"UseColor={state.UseColor}, UseShape={state.UseShape}, couleur effective {state.EffectiveColor}");
+            $"UseColor={state.UseColor}, UseShape={state.UseShape}, effective color {state.EffectiveColor}");
         RestoreLinks();
 
         // 12. Color picker: we open the swatch, click a preset, the cubes change color.
@@ -166,7 +166,7 @@ internal static class SelfTest
         await Drag(bp, (bp.X, bp.Y));
         await Task.Delay(300);
         Check("picker: a preset changes the color of the cubes", colorState.ColorHex != colorBefore,
-            $"ColorHex {colorBefore} -> {colorState.ColorHex}, couleur effective {colorState.EffectiveColor}");
+            $"ColorHex {colorBefore} -> {colorState.ColorHex}, effective color {colorState.EffectiveColor}");
         var frameBlue = Snapshot(field);
         colorState.ColorHex = DemoState.InitialColorHex;
         await Task.Delay(300);

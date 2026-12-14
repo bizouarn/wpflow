@@ -13,15 +13,15 @@
 
     private IReadOnlyList<Node> _nodes =
     [
-        new Node("reglage", new XYPosition(0, 40), "card", new Card("Intensity", 40)),
-        new Node("libre", new XYPosition(300, 0), "resizable", "Resize and rotate me", FixedWidth: 200, FixedHeight: 90),
-        new Node("poignee", new XYPosition(300, 190), "grip", "Only the bar moves this node", DragHandle: ".ex-grip")
+        new Node("setting", new XYPosition(0, 40), "card", new Card("Intensity", 40)),
+        new Node("free", new XYPosition(300, 0), "resizable", "Resize and rotate me", FixedWidth: 200, FixedHeight: 90),
+        new Node("grip", new XYPosition(300, 190), "grip", "Only the bar moves this node", DragHandle: ".ex-grip")
     ];
 
     private IReadOnlyList<Edge> _edges =
     [
-        new Edge("a", "reglage", "libre", Animated: true),
-        new Edge("b", "reglage", "poignee", Type: "smoothstep")
+        new Edge("a", "setting", "free", Animated: true),
+        new Edge("b", "setting", "grip", Type: "smoothstep")
     ];
 
     protected override void OnInitialized() => _templates = new()

@@ -28,10 +28,10 @@ public class XyflowReferenceTests
     {
         var (ec, en) = Parse(expected);
         var (ac, an) = Parse(actual);
-        Assert.True(ec.SequenceEqual(ac), $"{where}: commandes {string.Join("", ec)} / {string.Join("", ac)}\n  attendu {expected}\n  obtenu  {actual}");
-        Assert.True(en.Count == an.Count, $"{where}: {en.Count} / {an.Count} nombres\n  attendu {expected}\n  obtenu  {actual}");
+        Assert.True(ec.SequenceEqual(ac), $"{where}: commands {string.Join("", ec)} / {string.Join("", ac)}\n  expected {expected}\n  actual   {actual}");
+        Assert.True(en.Count == an.Count, $"{where}: {en.Count} / {an.Count} numbers\n  expected {expected}\n  actual   {actual}");
         for (var i = 0; i < en.Count; i++)
-            Assert.True(Math.Abs(en[i] - an[i]) < 0.011, $"{where}: nombre {i}: {en[i]} / {an[i]}\n  attendu {expected}\n  obtenu  {actual}");
+            Assert.True(Math.Abs(en[i] - an[i]) < 0.011, $"{where}: number {i}: {en[i]} / {an[i]}\n  expected {expected}\n  actual   {actual}");
     }
 
     private static Position Side(string s) => s switch

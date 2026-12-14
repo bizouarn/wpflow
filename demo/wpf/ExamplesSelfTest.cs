@@ -79,10 +79,10 @@ internal static class ExamplesSelfTest
         await Drag(p, (p.X + 500, p.Y + 400));
         var rel = f.Nodes.First(n => n.Id == "c2");
         var parent = f.Nodes.First(n => n.Id == "g1");
-        Check("groupe: extent parent",
+        Check("group: extent parent",
             rel.Position.X <= parent.FixedWidth!.Value - rel.Width!.Value + 0.5 &&
             rel.Position.Y <= parent.FixedHeight!.Value - rel.Height!.Value + 0.5,
-            $"c2 relatif {rel.Position}, parent {parent.FixedWidth}x{parent.FixedHeight}");
+            $"c2 relative {rel.Position}, parent {parent.FixedWidth}x{parent.FixedHeight}");
 
         // Keyboard: Tab selects, arrows move, Ctrl+Z undoes, Esc deselects.
         var empty = Screen(f, new Point(f.ActualWidth - 80, 80));
@@ -239,7 +239,7 @@ internal static class ExamplesSelfTest
         f.Edges = [];
         _win.OnImport(null, null);
         await Task.Delay(300);
-        Check("json: export/import identiques", f.Nodes.Select(x => (x.Id, x.Position)).SequenceEqual(nodesBefore) && json.Contains("\"viewport\""),
+        Check("json: export/import identical", f.Nodes.Select(x => (x.Id, x.Position)).SequenceEqual(nodesBefore) && json.Contains("\"viewport\""),
             $"{f.Nodes.Count} nodes, {f.Edges.Count} edges");
 
         // Dark theme.
@@ -274,7 +274,7 @@ internal static class ExamplesSelfTest
         await Task.Delay(200);
         MoveTo(Empty());
         await Task.Delay(200);
-        Check("survol: NodeMouseEnter puis NodeMouseLeave", enter >= 1 && leave >= 1, $"enter={enter}, leave={leave}");
+        Check("hover: NodeMouseEnter then NodeMouseLeave", enter >= 1 && leave >= 1, $"enter={enter}, leave={leave}");
 
         // Double-click on a node, then on the background (animated ×2 zoom).
         var doubles = 0;
@@ -346,7 +346,7 @@ internal static class ExamplesSelfTest
             f.Nodes.Count == nodesBefore + 1 && f.Nodes.Any(n => n.Id == "oB-copy" && n.Selected), $"{nodesBefore} -> {f.Nodes.Count} nodes, selection={string.Join(",", f.Nodes.Where(n => n.Selected).Select(n => n.Id))}, focus={System.Windows.Input.Keyboard.FocusedElement}");
         Key(VkZ, ctrl: true);
         await Task.Delay(250);
-        Check("copier-coller: annulable", f.Nodes.Count == nodesBefore, $"{f.Nodes.Count} nodes");
+        Check("copy-paste: undoable", f.Nodes.Count == nodesBefore, $"{f.Nodes.Count} nodes");
 
         // Wheel: scrolling instead of zooming with PanOnScroll.
         f.FitView();
@@ -436,7 +436,7 @@ internal static class ExamplesSelfTest
         await Drag(body, (body.X + 60, body.Y + 30));
         var afterBody = f.Nodes.First(n => n.Id == "gripN").Position;
         Check("dragHandle: dragging the body does not move the node (the view scrolls)", afterBody == before && f.Viewport.X > vp.X + 30,
-            $"node {before} -> {afterBody}, vue {vp.X:0} -> {f.Viewport.X:0}");
+            $"node {before} -> {afterBody}, view {vp.X:0} -> {f.Viewport.X:0}");
         grip = Host(f, "gripN");
         var handle = Screen(grip, new Point(75, 8));
         await Drag(handle, (handle.X + 60, handle.Y + 30));
@@ -497,7 +497,7 @@ internal static class ExamplesSelfTest
             if (column != null) row.SetValue(FlowView.TargetDataProperty, column);
             // The element actually clicked is the text: the data is read on its parent.
             var text = new FrameworkElementFactory(typeof(TextBlock));
-            text.SetValue(TextBlock.TextProperty, column ?? "commandes");
+            text.SetValue(TextBlock.TextProperty, column ?? "orders");
             text.SetValue(FrameworkElement.HorizontalAlignmentProperty, HorizontalAlignment.Center);
             text.SetValue(FrameworkElement.VerticalAlignmentProperty, VerticalAlignment.Center);
             row.AppendChild(text);
@@ -534,7 +534,7 @@ internal static class ExamplesSelfTest
 
         await Click(Row(2));
         Check("clicked element: NodeClick gives the column", clicks.Count == 1 && Equals(clicks[0].TargetData, "client_id") && clicks[0].OriginalSource != null,
-            $"{clicks.Count} clic(s), {clicks.LastOrDefault()?.TargetData}");
+            $"{clicks.Count} click(s), {clicks.LastOrDefault()?.TargetData}");
         await Task.Delay(600); // beyond the double-click delay
         await Click(Row(0));
         Check("clicked element: without a mark (header), TargetData is null", clicks.Count == 2 && clicks[1].TargetData == null, $"{clicks.LastOrDefault()?.TargetData}");
@@ -604,7 +604,7 @@ internal static class ExamplesSelfTest
         _win.UpdatePerfStatus();
         var visibleCount = _win.CountVisibleNodes();
         Check("virtualization: only the visible nodes are rendered", visibleCount > 0 && visibleCount < 1000,
-            $"{_win.Perf.Nodes.Count} nodes, {visibleCount} rendus");
+            $"{_win.Perf.Nodes.Count} nodes, {visibleCount} rendered");
         await Shot("perf");
 
         // After a pan, new nodes are rendered.
@@ -612,7 +612,7 @@ internal static class ExamplesSelfTest
         f.Viewport = new Viewport(-3000, -1500, 0.6);
         await Task.Delay(1500);
         var after = _win.CountVisibleNodes();
-        Check("virtualization: the pan shows other nodes", after > 0 && after < 1000, $"{after} rendus");
+        Check("virtualization: the pan shows other nodes", after > 0 && after < 1000, $"{after} rendered");
         var someMeasured = f.Nodes.Count(n => n.Rect != null);
         Check("virtualization: the nodes that entered the view are measured", someMeasured > 0, $"{someMeasured} measured");
     }
@@ -715,7 +715,7 @@ internal static class ExamplesSelfTest
         var src = Find<Handle>(Host(f, "2")).First(h => h.Type == HandleType.Source);
         var dst = Find<Handle>(Host(f, "3")).First(h => h.Type == HandleType.Target);
         await Drag(Center(src), (Center(dst).X, Center(dst).Y));
-        Check("mvvm: connecting with the mouse adds a LinkVm", vm.Links.Count == 3 && f.Edges.Count == 3, $"{vm.Links.Count} liens");
+        Check("mvvm: connecting with the mouse adds a LinkVm", vm.Links.Count == 3 && f.Edges.Count == 3, $"{vm.Links.Count} links");
 
         // Addition / selection / deletion driven by the ViewModel.
         vm.AddCommand.Execute(null);
@@ -759,12 +759,12 @@ internal static class ExamplesSelfTest
         });
         Check("mvvm: IsConnecting is true during the drawing, false afterwards", connecting && !f.IsConnecting);
         Check("mvvm: ConnectCommand adds the link (and the view does not create a duplicate)", vm.Links.Count == linksBefore + 1 && f.Edges.Count == linksBefore + 1 && vm.Hint.Contains("link 3"),
-            $"{vm.Links.Count} liens, {vm.Hint}");
+            $"{vm.Links.Count} links, {vm.Hint}");
 
         Check("mvvm: the routed Undo command is available", FlowCommands.Undo.CanExecute(null, f) && f.CanUndo);
         FlowCommands.Undo.Execute(null, f);
         await Task.Delay(300);
-        Check("mvvm: Undo (routed command) removes the link from the ViewModel", vm.Links.Count == linksBefore, $"{vm.Links.Count} liens");
+        Check("mvvm: Undo (routed command) removes the link from the ViewModel", vm.Links.Count == linksBefore, $"{vm.Links.Count} links");
 
         // Delete key: the view removes the ViewModel from the collection.
         await Click(Screen(Host(f, "2"), new Point(4, 4)));
@@ -823,7 +823,7 @@ internal static class ExamplesSelfTest
         await Shot("ports-final");
     }
 
-    // ---------------- outils ----------------
+    // ---------------- helpers ----------------
 
     private static async Task ConnectSources(FlowView f, string from, string to)
     {

@@ -367,9 +367,9 @@ public sealed class EdgeReuseTests : FlowViewTestContext
         var host = await Open(s => s[nameof(FlowView.Edges)] = (IReadOnlyList<Edge>)[First with { Label = "one" }, Second]);
 
         await host.InvokeAsync(() => host.Instance.View.ApplyEdgeChanges(
-            [new EdgeReplaceChange("e-ab", host.Instance.View.Edges[0] with { Label = "deux" })]));
+            [new EdgeReplaceChange("e-ab", host.Instance.View.Edges[0] with { Label = "two" })]));
 
-        Assert.Equal("deux", host.Find(Css.EdgeLabel).TextContent.Trim());
+        Assert.Equal("two", host.Find(Css.EdgeLabel).TextContent.Trim());
 
         await host.InvokeAsync(() => host.Instance.View.ApplyEdgeChanges([new EdgeRemoveChange("e-ab")]));
 

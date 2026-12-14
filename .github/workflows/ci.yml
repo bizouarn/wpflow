@@ -1,8 +1,8 @@
 name: CI
 
 # Only the basic tests (core, WPF, bUnit). The slow tests are run locally before a version:
-#   dotnet test tests/Wpflow.Blazor.E2E          (Chrome, environ 22 min)
-#   powershell -File tests/run-wpf-selftests.ps1 (vraie souris, environ 15 min)
+#   dotnet test tests/Wpflow.Blazor.E2E          (Chrome, about 22 min)
+#   powershell -File tests/run-wpf-selftests.ps1 (real mouse, about 15 min)
 #   powershell -File tests/consumers/run.ps1     (packages installed in new applications)
 on:
   push:
@@ -34,7 +34,7 @@ jobs:
       - name: Build
         run: dotnet build wpflow.sln -c Release --no-restore
 
-      - name: Tests de base
+      - name: Basic tests
         timeout-minutes: 3
         shell: bash
         run: |

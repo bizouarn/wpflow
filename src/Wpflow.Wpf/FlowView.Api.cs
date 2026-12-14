@@ -8,7 +8,7 @@ using Wpflow.Core;
 namespace Wpflow.Wpf;
 
 // Instance API (equivalent of useReactFlow): viewport transitions, search and update of elements,
-// copier-coller, export d'image.
+// copy and paste, image export.
 public partial class FlowView
 {
     #region Animated viewport
@@ -102,7 +102,7 @@ public partial class FlowView
 
     /// <summary>
     ///     Fits the nodes (<c>fitView</c>): all the visible and measured nodes, or those of <see cref="FitViewOptions.NodeIds" />.
-    ///     Sans <paramref name="options" />, utilise <see cref="FitViewOptions" /> puis <see cref="FitViewPadding" />.
+    ///     Without <paramref name="options" />, uses <see cref="FitViewOptions" />, then <see cref="FitViewPadding" />.
     ///     Returns <c>false</c> if there is nothing to fit.
     /// </summary>
     public bool FitView(FitViewOptions? options)
@@ -194,7 +194,7 @@ public partial class FlowView
     /// <summary>Locks or unlocks the view; a binding on <see cref="IsLocked" /> is kept.</summary>
     public void SetLocked(bool locked) => SetCurrentValue(IsLockedProperty, locked);
 
-    /// <summary>Remplace <see cref="Node.Data" /> (<c>updateNodeData</c>).</summary>
+    /// <summary>Replaces <see cref="Node.Data" /> (<c>updateNodeData</c>).</summary>
     public void UpdateNodeData(string id, object? data) => UpdateNode(id, n => n with { Data = data });
 
     public void UpdateNodeData(string id, Func<object?, object?> update) => UpdateNode(id, n => n with { Data = update(n.Data) });
@@ -243,7 +243,7 @@ public partial class FlowView
 
     #endregion
 
-    #region Suppression
+    #region Deletion
 
     /// <summary>
     ///     Asynchronous check before deletion (<c>onBeforeDelete</c> is a promise in React Flow): returns <c>false</c>
@@ -364,7 +364,7 @@ public partial class FlowView
 
     #endregion
 
-    #region Copier-coller
+    #region Copy and paste
 
     /// <summary>True if <see cref="Paste" /> has something to paste.</summary>
     public bool CanPaste => _editor.CanPaste;
@@ -393,7 +393,7 @@ public partial class FlowView
 
     #endregion
 
-    #region Export d'image
+    #region Image export
 
     /// <summary>
     ///     Renders the whole graph (nodes and edges) as a bitmap (<c>toPng</c> of the "Download Image" example).

@@ -169,7 +169,7 @@ The three packages (`Wpflow.Core`, `Wpflow.Wpf`, `Wpflow.Blazor`) share the same
 
 ### Fix (Blazor navigation)
 
-- Blazor: when leaving a page that contains a graph (per-page interactivity, improved navigation), the JS bridge could call the view that had already been destroyed, which logged an error in the console (« There is no tracked object with id… »). A view removed from the page no longer sends anything.
+- Blazor: when leaving a page that contains a graph (per-page interactivity, improved navigation), the JS bridge could call the view that had already been destroyed, which logged an error in the console ("There is no tracked object with id…"). A view removed from the page no longer sends anything.
 
 ### .NET Framework and .NET Standard targets
 
@@ -222,7 +222,7 @@ Same graph, with an edge template and a parent listening to dragging and hoverin
 
 - Each edge and each label is memoised, like nodes: moving a node only redraws its edges.
 - The measurements of a large graph, which the JS bridge splits into dozens of messages (`MeasuredNode.More`), are applied only once: a single change (`OnNodesChange`) instead of one per message.
-- The minimap only redraws its rectangles when nodes change (not when virtualisation makes some appear), and only attaches a click handler to them if `OnNodeClick` is listened to. « Performance » page of the documentation site, 1,000 nodes with virtualisation (development configuration, no listening parent and no template): panning the view 119 → 83 ms per step, zoom 480 → 306 ms. Dragging a node there stays around 200 to 240 ms: the minimap accounts for about half of it.
+- The minimap only redraws its rectangles when nodes change (not when virtualisation makes some appear), and only attaches a click handler to them if `OnNodeClick` is listened to. "Performance" page of the documentation site, 1,000 nodes with virtualisation (development configuration, no listening parent and no template): panning the view 119 → 83 ms per step, zoom 480 → 306 ms. Dragging a node there stays around 200 to 240 ms: the minimap accounts for about half of it.
 - The wire of a connection is drawn outside the layer; hovering, the selection rectangle and parent renders that change nothing no longer rebuild it.
 
 ### Behaviour changes (Blazor)

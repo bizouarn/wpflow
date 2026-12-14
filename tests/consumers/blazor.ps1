@@ -29,7 +29,7 @@ $renderer
         _json = graph.Nodes.Count == 2 && graph.Edges.Count == 1 && graph.Viewport.Zoom == 0.75 ? "ok" : "different";
     }
 
-    private void Export() => _svg = _view!.ExportSvg().Contains("<svg") ? "ok" : "vide";
+    private void Export() => _svg = _view!.ExportSvg().Contains("<svg") ? "ok" : "empty";
 }
 "@
 }
@@ -61,7 +61,7 @@ function New-WebApp([string]$dir, [string[]]$arguments, [string]$graphDirective)
     $appRazor = Get-ChildItem $server -Recurse -Filter 'App.razor' | Select-Object -First 1
     Edit-File $appRazor.FullName '</head>' "    $styleLink`n</head>"
     $layout = Get-ChildItem $app -Recurse -Filter 'MainLayout.razor' | Select-Object -First 1
-    Edit-File $layout.FullName '@Body' "<nav><a id=`"to-home`" href=`"`">accueil</a> <a id=`"to-graph`" href=`"graph`">graphe</a></nav>`n@Body"
+    Edit-File $layout.FullName '@Body' "<nav><a id=`"to-home`" href=`"`">home</a> <a id=`"to-graph`" href=`"graph`">graph</a></nav>`n@Body"
     return @{ Server = $server; AppRazor = $appRazor.FullName }
 }
 
@@ -130,7 +130,7 @@ Test-Scenario 'blazor-sub-path' {
     Test-PublishedServer $dir $app.Server '/outil/'
 }
 
-Test-Scenario 'blazor-wasm-publie-elague' {
+Test-Scenario 'blazor-wasm-published-trimmed' {
     param($dir)
     Invoke-Dotnet new blazorwasm -n Consumer -o app -e -f net10.0
     Copy-Item (Join-Path $run 'nuget.config') $dir

@@ -326,9 +326,9 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
             """);
 
         var many = Assert.Single(edges, e => e[2] != "");   // 1-n: arrow at the arrival
-        var one = Assert.Single(edges, e => e[2] == "");    // 1-1 : aucune
+        var one = Assert.Single(edges, e => e[2] == "");    // 1-1: none
         Assert.Contains("C", many[1]);                      // bezier
-        Assert.DoesNotContain("C", one[1]);                 // angles droits adoucis
+        Assert.DoesNotContain("C", one[1]);                 // rounded right angles
         Assert.Empty(errors);
     }
 
@@ -460,7 +460,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         var viewport = await page.ViewportAsync();
 
         await ClickAsync(page, ".w-button");
-        await page.UntilAsync(async () => await page.Locator(".w-button").InnerTextAsync() == "clicks 1", "bouton");
+        await page.UntilAsync(async () => await page.Locator(".w-button").InnerTextAsync() == "clicks 1", "button");
         await page.SelectOptionAsync(".w-select", "b");
         await ClickAsync(page, ".w-check");
         await page.UntilAsync(async () => await page.Locator(".w-state").InnerTextAsync() == "b True", "list and checkbox");
@@ -477,7 +477,7 @@ public abstract class ScenarioTests(DemoFixture app) : PagesTest(app)
         Assert.Equal(position, await page.NodePosAsync("audit"));
 
         await ClickAsync(page, ".w-link");
-        await page.UntilAsync(() => Task.FromResult(page.Url.EndsWith("#ancre")), "the link navigates");
+        await page.UntilAsync(() => Task.FromResult(page.Url.EndsWith("#anchor")), "the link navigates");
         Assert.Empty(errors);
     }
 }

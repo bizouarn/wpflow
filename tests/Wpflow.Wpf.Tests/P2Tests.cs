@@ -34,14 +34,14 @@ public class P2Tests
             flow.AddEdges([new Edge("x", "a", "b"), new Edge("e2", "b", "c")]); // "x" duplicates a→b
             Assert.Equal(["e1", "e2"], flow.Edges.Select(e => e.Id));
 
-            flow.UpdateNodeData("a", "bonjour");
-            Assert.Equal("bonjour", flow.GetNode("a")!.Data);
+            flow.UpdateNodeData("a", "hello");
+            Assert.Equal("hello", flow.GetNode("a")!.Data);
             flow.UpdateNode("a", n => n with { Draggable = false });
             Assert.False(flow.GetNode("a")!.Draggable);
             flow.UpdateEdgeData("e1", 42);
             Assert.Equal(42, flow.GetEdge("e1")!.Data);
 
-            Assert.True(flow.DeleteElements(["a"], null)); // emporte l'edge e1
+            Assert.True(flow.DeleteElements(["a"], null)); // takes edge e1 with it
             Assert.Null(flow.GetNode("a"));
             Assert.DoesNotContain(flow.Edges, e => e.Id == "e1");
             Assert.False(flow.DeleteElements(["nope"], ["nope"]));
@@ -133,7 +133,7 @@ public class P2Tests
         });
     }
 
-    // ---- origine ----
+    // ---- origin ----
 
     [Fact]
     public void Node_origin_shifts_the_drawn_position()
@@ -142,7 +142,7 @@ public class P2Tests
         {
             var flow = Flow([N("a", 100, 100)], [], f => f.NodeOrigin = new XYPosition(0.5, 0.5));
             var abs = flow.GetInternalNode("a")!;
-            Assert.Equal(new XYPosition(50, 80), abs.Position); // 100 - 0,5 × 100 ; 100 - 0,5 × 40
+            Assert.Equal(new XYPosition(50, 80), abs.Position); // 100 - 0.5 × 100; 100 - 0.5 × 40
             Assert.Equal(new XYPosition(100, 100), flow.GetNode("a")!.Position); // the stored position remains the anchor point
         });
     }
@@ -167,7 +167,7 @@ public class P2Tests
 
             Assert.True(flow.FitView(new FitViewOptions(NodeIds: ["a"], MaxZoom: 1)));
             Assert.True(flow.Viewport.Zoom <= 1);
-            Assert.False(flow.FitView(new FitViewOptions(NodeIds: ["inconnu"])));
+            Assert.False(flow.FitView(new FitViewOptions(NodeIds: ["unknown"])));
         });
     }
 
@@ -193,7 +193,7 @@ public class P2Tests
         });
     }
 
-    // ---- copier-coller ----
+    // ---- copy and paste ----
 
     [Fact]
     public void Copy_and_paste_duplicate_the_selection_with_its_internal_edges()
@@ -307,10 +307,10 @@ public class P2Tests
     {
         Sta.Run(() =>
         {
-            var flow = Flow(edges: [new Edge("e1", "a", "b", ZIndex: 5, AriaLabel: "lien a-b")]);
+            var flow = Flow(edges: [new Edge("e1", "a", "b", ZIndex: 5, AriaLabel: "link a-b")]);
             var visual = Assert.Single(FlowView.FindDescendants<EdgeVisual>(flow));
             Assert.Equal(5, Panel.GetZIndex(visual));
-            Assert.Equal("lien a-b", System.Windows.Automation.AutomationProperties.GetName(visual));
+            Assert.Equal("link a-b", System.Windows.Automation.AutomationProperties.GetName(visual));
         });
     }
 
@@ -319,14 +319,14 @@ public class P2Tests
     {
         Sta.Run(() =>
         {
-            var flow = Flow([N("a", 0, 0) with { ZIndex = 9, AriaLabel = "premier" }], []);
+            var flow = Flow([N("a", 0, 0) with { ZIndex = 9, AriaLabel = "first" }], []);
             var host = FlowView.FindDescendants<NodeHost>(flow).Single();
             Assert.Equal(9, Panel.GetZIndex(host));
-            Assert.Equal("premier", System.Windows.Automation.AutomationProperties.GetName(host));
+            Assert.Equal("first", System.Windows.Automation.AutomationProperties.GetName(host));
         });
     }
 
-    // ---- composants ----
+    // ---- components ----
 
     [Fact]
     public void FlowControls_buttons_follow_the_show_options()
@@ -513,7 +513,7 @@ public class FinishingTests
                 new Node("a", new XYPosition(0, 100), Width: 100, Height: 40, FixedWidth: 100, FixedHeight: 40),
                 new Node("b", new XYPosition(300, 100), Width: 100, Height: 40, FixedWidth: 100, FixedHeight: 40)
             ], edges: []);
-            var toolbar = new SelectionToolbar { Flow = flow, Content = "outils" };
+            var toolbar = new SelectionToolbar { Flow = flow, Content = "tools" };
             Assert.Equal(System.Windows.Visibility.Collapsed, toolbar.Visibility);
 
             flow.SelectNode("a");
@@ -533,12 +533,12 @@ public class FinishingTests
             var flow = CustomizationTests.Realize(f => f.NodeAriaLabelProvider = n => $"Step {n.Id}", nodes:
             [
                 new Node("a", new XYPosition(0, 0), Width: 100, Height: 40),
-                new Node("b", new XYPosition(200, 0), Width: 100, Height: 40, AriaLabel: "propre")
+                new Node("b", new XYPosition(200, 0), Width: 100, Height: 40, AriaLabel: "custom")
             ], edges: []);
             var names = FlowView.FindDescendants<NodeHost>(flow)
                 .ToDictionary(h => h.Node!.Id, h => System.Windows.Automation.AutomationProperties.GetName(h));
             Assert.Equal("Step a", names["a"]);
-            Assert.Equal("propre", names["b"]);
+            Assert.Equal("custom", names["b"]);
         });
     }
 
@@ -737,7 +737,7 @@ public class PartialRowsTests
             var fixedAngle = EdgeVisual.FixedTransform(new XYPosition(10, 20), 90);
             Assert.Equal(10, fixedAngle.OffsetX, 6);
             Assert.Equal(20, fixedAngle.OffsetY, 6);
-            Assert.Equal(0, fixedAngle.M11, 6); // quart de tour
+            Assert.Equal(0, fixedAngle.M11, 6); // quarter turn
             var flow = new FlowView();
             Assert.True(flow.PreventScrolling);
             Assert.Equal(FlowMouseButtons.Left | FlowMouseButtons.Middle, flow.PanOnDragButtons);

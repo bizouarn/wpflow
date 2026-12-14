@@ -61,10 +61,10 @@ public class ViewParityTests
     /// <summary>Blazor parameter without a namesake in WPF: the reason, or the equivalent.</summary>
     private static readonly Dictionary<string, string> BlazorOnly = new()
     {
-        ["Dark"] = "ColorMode", ["DefaultEdgeType"] = "DefaultEdgeOptions", ["DeleteKeyEnabled"] = "DeleteKeys (liste vide)",
+        ["Dark"] = "ColorMode", ["DefaultEdgeType"] = "DefaultEdgeOptions", ["DeleteKeyEnabled"] = "DeleteKeys (empty list)",
         ["ChildContent"] = "Content", ["Class"] = "Style",
-        ["NodeTemplate"] = "ressources wpflow-node-*", ["NodeTemplates"] = "ressources wpflow-node-*",
-        ["EdgeTemplates"] = "ressources wpflow-edge-template-*", ["EdgeTemplate"] = "implicit DataTemplate of the edge model type", ["EdgeTypes"] = "ressources wpflow-edge-*",
+        ["NodeTemplate"] = "resources wpflow-node-*", ["NodeTemplates"] = "resources wpflow-node-*",
+        ["EdgeTemplates"] = "resources wpflow-edge-template-*", ["EdgeTemplate"] = "implicit DataTemplate of the edge model type", ["EdgeTypes"] = "resources wpflow-edge-*",
         ["MarkerTemplates"] = "wpflow-marker-* resources", ["ShowBackground"] = "FlowBackground element",
         ["SelectedNodeItems"] = "SelectedNodes", ["SelectedEdgeItems"] = "SelectedEdges"
     };
@@ -87,8 +87,8 @@ public class ViewParityTests
         problems.AddRange(wpf.Where(e => !Events.ContainsKey(e)).Select(e => "WPF without match: " + e));
         foreach (var (wpfEvent, callback) in Events)
         {
-            if (!wpf.Contains(wpfEvent)) problems.Add("absent de WPF : " + wpfEvent);
-            if (!blazor.ContainsKey(callback)) problems.Add("absent de Blazor : " + callback);
+            if (!wpf.Contains(wpfEvent)) problems.Add("missing in WPF: " + wpfEvent);
+            if (!blazor.ContainsKey(callback)) problems.Add("missing in Blazor: " + callback);
         }
 
         problems.AddRange(blazor.Where(p => IsCallback(p.Value) && !TwoWayBindings.Contains(p.Key) && !Events.ContainsValue(p.Key))
@@ -105,10 +105,10 @@ public class ViewParityTests
             .Select(p => p.Name);
 
         var problems = wpf.Where(n => !IsCommand(n) && !blazor.Contains(n) && !WpfOnly.ContainsKey(n))
-            .Select(n => "absent de Blazor : " + n)
+            .Select(n => "missing in Blazor: " + n)
             .Concat(parameters.Where(n => n != "OnBeforeDelete" && !BlazorOnly.ContainsKey(n) &&
                                           typeof(WpfView).GetProperty(n) == null)
-                .Select(n => "absent de WPF : " + n))
+                .Select(n => "missing in WPF: " + n))
             .Order().ToList();
         Assert.True(problems.Count == 0, string.Join("\n", problems));
     }

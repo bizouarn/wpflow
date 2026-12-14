@@ -97,7 +97,7 @@ public partial class ExamplesWindow : Window
         EdgesFlow.Edges = edges;
     }
 
-    // ---------- Groupes ----------
+    // ---------- Groups ----------
 
     private void BuildGroups()
     {
@@ -160,7 +160,7 @@ public partial class ExamplesWindow : Window
         DragDrop.DoDragDrop(b, new DataObject("wpflow-node-type", type), DragDropEffects.Copy);
     }
 
-    // ---------- Disposition automatique ----------
+    // ---------- Automatic layout ----------
 
     private void BuildLayout()
     {

@@ -3,9 +3,9 @@
         <label>
             Theme
             <select @bind="_theme">
-                <option value="clair">Light (default)</option>
-                <option value="sombre">Dark</option>
-                <option value="ambre">Amber (CSS variables)</option>
+                <option value="light">Light (default)</option>
+                <option value="dark">Dark</option>
+                <option value="amber">Amber (CSS variables)</option>
             </select>
         </label>
         <label>
@@ -19,8 +19,8 @@
     </div>
     <div class="ex-flow">
         @* The class "lib-theme" tells this site not to apply its own colours to the graph.
-           "theme-ambre" redefines the --wf-* variables (see below). *@
-        <FlowView @bind-Nodes="_nodes" @bind-Edges="_edges" Dark="@(_theme == "sombre")" BackgroundVariant="_variant"
+           "theme-amber" redefines the --wf-* variables (see below). *@
+        <FlowView @bind-Nodes="_nodes" @bind-Edges="_edges" Dark="@(_theme == "dark")" BackgroundVariant="_variant"
                   Class="@($"lib-theme theme-{_theme}")">
             <FlowMiniMap />
             <FlowControls />
@@ -29,7 +29,7 @@
 </div>
 
 <style>
-    .wf-flow.theme-ambre {
+    .wf-flow.theme-amber {
         --wf-bg: #1d1608; --wf-dot: #6b5320; --wf-node-bg: #2d220c; --wf-node-text: #ffe9b8;
         --wf-node-border: #b88a2a; --wf-node-selected: #ffd36b; --wf-edge: #ffb627; --wf-handle: #ffd36b;
         --wf-handle-bg: #1d1608; --wf-panel-bg: #2d220c; --wf-panel-border: #5a4418;
@@ -38,7 +38,7 @@
 </style>
 
 @code {
-    private string _theme = "ambre";
+    private string _theme = "amber";
     private BackgroundVariant _variant = BackgroundVariant.Dots;
 
     private IReadOnlyList<Node> _nodes =

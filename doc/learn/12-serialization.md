@@ -77,6 +77,6 @@ The default node displays `Data.ToString()`: for a `JsonElement` holding a strin
 
 ## Complete example
 
-The examples window (« Options and JSON » tab) exports and re-imports the displayed graph; the self-test checks that positions and identifiers are identical after the round trip.
+The examples window ("Options and JSON" tab) exports and re-imports the displayed graph; the self-test checks that positions and identifiers are identical after the round trip.
 
 Next: [MVVM](13-mvvm.md).

@@ -297,7 +297,7 @@ public sealed class FlowViewTests : FlowViewTestContext
         await Measure(h);
 
         await Down(h.Cut.Find($"{Css.OfNode("a")} {Css.HandleTop}"), 50, 0);
-        await Move(h, 350, 100); // handle cible de b
+        await Move(h, 350, 100); // target handle of b
         await Up(h, 350, 100);
 
         Assert.Empty(h.Connections);
@@ -542,10 +542,10 @@ public sealed class FlowViewTests : FlowViewTestContext
     [Fact]
     public async Task Edge_labels_and_animation_are_rendered()
     {
-        var h = Render(edges: [AB with { Label = "oui", Animated = true }]);
+        var h = Render(edges: [AB with { Label = "yes", Animated = true }]);
         await Measure(h);
 
-        Assert.Equal("oui", h.Cut.Find(Css.EdgeLabel).TextContent);
+        Assert.Equal("yes", h.Cut.Find(Css.EdgeLabel).TextContent);
         Assert.Contains(Css.ClassName(Css.EdgeAnimated), h.Cut.Find(Css.Edge).ClassList);
     }
 
