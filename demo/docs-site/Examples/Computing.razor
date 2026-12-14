@@ -9,31 +9,31 @@
 
     private IReadOnlyList<Node> _nodes =
     [
-        new Node("a", new XYPosition(0, 0), "valeur", 3d),
-        new Node("b", new XYPosition(0, 150), "valeur", 4d),
-        new Node("somme", new XYPosition(260, 20), "calcul", "+"),
-        new Node("produit", new XYPosition(260, 150), "calcul", "×"),
-        new Node("total", new XYPosition(520, 90), "calcul", "+")
+        new Node("a", new XYPosition(0, 0), "value", 3d),
+        new Node("b", new XYPosition(0, 150), "value", 4d),
+        new Node("sum", new XYPosition(260, 20), "operation", "+"),
+        new Node("product", new XYPosition(260, 150), "operation", "×"),
+        new Node("total", new XYPosition(520, 90), "operation", "+")
     ];
 
     private IReadOnlyList<Edge> _edges =
     [
-        Link("a", "somme"), Link("b", "somme"), Link("a", "produit"), Link("b", "produit"),
-        Link("somme", "total"), Link("produit", "total")
+        Link("a", "sum"), Link("b", "sum"), Link("a", "product"), Link("b", "product"),
+        Link("sum", "total"), Link("product", "total")
     ];
 
     private static Edge Link(string source, string target) => new($"{source}-{target}", source, target, Animated: true);
 
     protected override void OnInitialized() => _templates = new()
     {
-        ["valeur"] = n => @<div class="ex-card">
+        ["value"] = n => @<div class="ex-card">
             <label>Value
                 <input class="nodrag" type="number" value="@(((double)n.Data!).ToString(CultureInfo.InvariantCulture))"
                        @oninput="e => SetValue(n.Id, e.Value)" />
             </label>
             <FlowHandle Type="HandleType.Source" Position="Position.Right" />
         </div>,
-        ["calcul"] = n => @<div class="ex-card">
+        ["operation"] = n => @<div class="ex-card">
             <FlowHandle Type="HandleType.Target" Position="Position.Left" />
             <strong>@(n.Data is Result r ? $"{r.Operator} = {r.Value}" : "")</strong>
             <FlowHandle Type="HandleType.Source" Position="Position.Right" />
@@ -60,7 +60,7 @@
 
     private void Recompute()
     {
-        _nodes = _nodes.Select(n => n.Type == "calcul"
+        _nodes = _nodes.Select(n => n.Type == "operation"
             ? n with { Data = new Result(Symbol(n), Evaluate(n.Id, [])) }
             : n).ToList();
         return;

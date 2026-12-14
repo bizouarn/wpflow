@@ -24,7 +24,7 @@ public sealed record NavGroup(string Title, IReadOnlyList<DocPage> Pages);
 /// <summary>
 ///     The repository documentation (<c>doc/**/*.md</c>, embedded in the assembly) converted into site pages.
 ///     Relative links become routes when they point to a page of <c>doc/</c>, and links to GitHub otherwise.
-///     In a Markdown file, the line <c>&lt;!-- exemple-blazor: id --&gt;</c> (invisible on GitHub) inserts the
+///     In a Markdown file, the line <c>&lt;!-- example-blazor: id --&gt;</c> (invisible on GitHub) inserts the
 ///     interactive example <c>id</c> at that place.
 /// </summary>
 public sealed partial class DocLibrary
@@ -211,7 +211,7 @@ public sealed partial class DocLibrary
     }
 
     // The marker keeps its French name: it is written in the Markdown files.
-    [GeneratedRegex(@"<!--\s*exemple-blazor:\s*([a-z0-9-]+)\s*-->")]
+    [GeneratedRegex(@"<!--\s*example-blazor:\s*([a-z0-9-]+)\s*-->")]
     private static partial Regex ExampleMarker();
 
     [GeneratedRegex("^[a-z][a-z0-9+.-]*:", RegexOptions.IgnoreCase)]

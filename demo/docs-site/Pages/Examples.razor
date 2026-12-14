@@ -1,5 +1,5 @@
-@page "/exemples"
-@page "/exemples/{Id}"
+@page "/examples"
+@page "/examples/{Id}"
 @inject DocLibrary Library
 
 @{
@@ -22,7 +22,7 @@ else
                 <ul>
                     @foreach (var example in ExampleCatalog.All)
                     {
-                        <li><a href="@($"exemples/{example.Id}")" class="@(example == current ? "active" : null)">@example.Title</a></li>
+                        <li><a href="@($"examples/{example.Id}")" class="@(example == current ? "active" : null)">@example.Title</a></li>
                     }
                 </ul>
             </nav>

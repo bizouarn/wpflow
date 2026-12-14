@@ -38,13 +38,13 @@ The JS bridge script (`_content/Wpflow.Blazor/wpflow.js`) is loaded by the compo
 
 The container must have a height (the view fills its parent). `@bind-Nodes` / `@bind-Edges` / `@bind-Viewport` publish the state after each interaction.
 
-<!-- exemple-blazor: premier-graphe -->
+<!-- example-blazor: first-graph -->
 
 ## State: the changes
 
 As in React Flow, an interaction never modifies the lists: it produces `NodeChange` / `EdgeChange` values, published by `OnNodesChange` / `OnEdgesChange` and then applied (`AutoApplyChanges`, true by default) with `Changes.Apply`. With `AutoApplyChanges="false"` (controlled mode), you apply the changes yourself. A connection then only raises `OnConnect`, as in WPF: create the edge there. `ApplyNodeChanges` / `ApplyEdgeChanges` allow you to inject some.
 
-<!-- exemple-blazor: etat-controle -->
+<!-- example-blazor: controlled-state -->
 
 ## Node content
 
@@ -109,7 +109,7 @@ Edges work the same way with `EdgeTemplate`, which draws the edges whose type is
 
 HTML controls (`input`, `button`, `select`…) and any element with the `nodrag` class do not drag the node; `nopan` prevents the view from panning, `nowheel` leaves the mouse wheel to the element. `Node.DragHandle` restricts dragging to a CSS selector (`.grip`).
 
-<!-- exemple-blazor: nodes-personnalises -->
+<!-- example-blazor: custom-nodes -->
 
 ## FlowView
 
@@ -138,7 +138,7 @@ Keyboard: Delete / Backspace deletes, Ctrl+A selects everything, Ctrl+C / X / V 
 
 `ConnectionMode` (`Strict` / `Loose`), `IsValidConnection`, `IsValidConnectionAsync` (`(connection, token) => Task<bool>`: the handle is `wf-pending` until it answers and the release waits for it), `ConnectionRadius` (20 px), `ReconnectRadius` (24 px), `ConnectOnClick` (click on a handle, then on another), `ConnectionLineType`, `ConnectionLineTemplate` (receives the connection state, with the wire path in `Path`), `AutoConnect` (adds the edge), `DefaultEdgeType`, `DefaultEdgeOptions` (`edge => edge with { Animated = true }`). Reconnection: drag the end of an edge onto another handle (releasing in empty space leaves it in place); a simple click near an end remains a click on the edge. As in WPF, it raises `OnConnectStart` (`IsReconnection`), `OnReconnectStart`, then `OnReconnect` if it succeeds, `OnReconnectEnd` and `OnConnectEnd`. `FlowHandle`: `Type`, `Position`, `HandleId`, `Offset`, `IsConnectable`, `IsConnectableStart`, `IsConnectableEnd`, `IsValidConnection`, `OnConnected`, `Port`; it has the class `wf-connected` while an edge ends at it, and Alt+click on it deletes its edges (`DisconnectHandle`). Alt + drag on the background draws a cutting line (`.wf-cut-line`) that deletes the edges it crosses (`CutEdges`). `OnConnectStart` gives the port and the node ViewModel a wire leaves (`Port`, `Model`). `CurrentConnection` exposes the connection in progress (`useConnection`).
 
-<!-- exemple-blazor: connexions -->
+<!-- example-blazor: connections -->
 
 ### Rendering
 
@@ -201,7 +201,7 @@ Viewport: `SetViewport(viewport, duration)`, `SetCenter`, `FitBounds`, `FitView(
 
 CSS variables on `.wf-flow`: `--wf-bg`, `--wf-dot`, `--wf-node-bg`, `--wf-node-border`, `--wf-node-text`, `--wf-node-selected`, `--wf-edge`, `--wf-edge-selected`, `--wf-handle`, `--wf-handle-bg`, `--wf-connect`, `--wf-panel-bg`, `--wf-panel-border`, `--wf-minimap-mask`, `--wf-resize-accent`. `Dark="true"` applies the dark theme.
 
-<!-- exemple-blazor: theme -->
+<!-- example-blazor: theme -->
 
 ## MVVM
 
@@ -246,7 +246,7 @@ Two points specific to Blazor:
 - **Rendering**: node templates are memoised. A `PropertyChanged`, even of an unmapped property (a title), redraws the node concerned. However, a collection **inside** a ViewModel (the columns of a table) must be signalled by the ViewModel: `Columns.CollectionChanged += (_, _) => OnPropertyChanged(nameof(Columns));`.
 - **Threads**: modify the ViewModels on the component's render context (`InvokeAsync` from a timer or a background task). Changes within the same burst produce only one render.
 
-<!-- exemple-blazor: mvvm -->
+<!-- example-blazor: mvvm -->
 
 ## Differences from the WPF version
 

@@ -50,6 +50,7 @@ Measured on the same graph, without virtualization, outside the browser (the .NE
 ### Documentation site
 
 - The code of each example can be edited and run again in the browser: it is compiled there, Razor then C#, against the same assemblies as the site. The compiler (about 13 MB, `demo/docs-site-compiler`) is only downloaded at the first run.
+- The examples are now under `/examples` (was `/exemples`), with English ids (`first-graph`, `controlled-state`, `custom-nodes`, `sub-flows`, `layout`, `connections`, `computing`). Links to the old addresses lead to the "Page not found" page.
 
 ### Changed (breaking)
 
