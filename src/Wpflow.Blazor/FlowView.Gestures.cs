@@ -357,7 +357,12 @@ public partial class FlowView
             first = true;
         }
 
+        // A call from the JS bridge renders nothing by itself. A bound list (@bind-Nodes), a parent that redraws on a notification,
+        // the viewport, the wire or the rectangle already drew the step; otherwise (a NodesSource whose ViewModels do not notify X
+        // and Y, Nodes without a binding) the node would only move on release.
+        var renders = _renderCount;
         await ApplyGesture(first, shift);
+        if (_renderCount == renders) StateHasChanged();
     });
 
     private async Task ApplyGesture(bool first, bool shift = false)

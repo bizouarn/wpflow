@@ -127,6 +127,31 @@ public sealed class MvvmTests : FlowViewTestContext
         Assert.InRange(cut.RenderCount - before, 1, 5);
     }
 
+    /// <summary>X and Y written by the view, without notifying them (as the ports example).</summary>
+    private sealed class QuietVm(string id) : Vm
+    {
+        public string Id => id;
+        public double X { get; set; }
+        public double Y { get; set; }
+    }
+
+    [Fact]
+    public async Task Each_step_of_a_drag_is_drawn_when_the_view_model_does_not_notify_its_position()
+    {
+        var cut = Render<FlowView>(p =>
+        {
+            p.Add(f => f.NodesSource, new ObservableCollection<QuietVm> { new("q") });
+            p.Add(f => f.FitViewOnInit, false);
+        });
+        await Measure(cut);
+
+        await cut.Find("[data-node-id='q']").TriggerEventAsync("onpointerdown", new PointerEventArgs { ClientX = 10, ClientY = 10 });
+        await cut.InvokeAsync(() => cut.Instance.OnPointerMove(60, 40, false, false));
+
+        // Before the release: the node is already where the pointer took it.
+        Assert.Contains("translate(50px,30px)", cut.Find("[data-node-id='q']").GetAttribute("style")!.Replace(" ", ""));
+    }
+
     [Fact]
     public async Task A_drag_writes_into_the_view_model_and_undo_brings_it_back()
     {
