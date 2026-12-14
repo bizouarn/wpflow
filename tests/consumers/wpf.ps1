@@ -167,7 +167,7 @@ Test-Scenario 'wpf-singlefile' {
     Write-Utf8 (Join-Path $project 'MainWindow.xaml') (New-Window "    $flowElement")
     Write-Utf8 (Join-Path $project 'MainWindow.xaml.cs') (New-WindowCode $usings $statements)
     $out = Join-Path $dir 'publish'
-    Invoke-Dotnet publish $project -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -o $out --nologo
+    Invoke-Dotnet publish $project -c Release -r win-x64 --self-contained '-p:PublishSingleFile=true' -o $out --nologo
     if (@(Get-ChildItem $out -Filter '*.dll' | Where-Object Name -like 'Wpflow*').Count -gt 0) { throw 'the Wpflow assemblies are not embedded in the single file' }
     Invoke-Probe (Join-Path $out 'Consumer.exe') $dir
 }
