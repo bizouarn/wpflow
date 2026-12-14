@@ -45,6 +45,7 @@ Measured on the same graph, without virtualization, outside the browser (the .NE
 - Blazor, aligned on WPF: `AddEdges` skips an edge whose id or connection already exists (`GraphQueries.AddEdge`) instead of adding a duplicate; `Paste` deselects in a change of its own before the pasted elements are added; `Copy` with nothing selected keeps the clipboard instead of emptying it; `Cut` does nothing on a locked view; a change of `HistoryLimit` applies after the first undoable change too; with an application `History`, `Undo` and `Redo` are always delegated to it, whatever its `CanUndo` and `CanRedo` say.
 - Blazor: a `FlowHandle` that shows a `Port` and was pressed before its node was measured started its wire without a handle id; it now uses the port's id.
 - Blazor: a `FlowView` removed while its script was still loading (a page left at once, an example replaced right after it opened) no longer calls the script on an element that no longer exists, which raised a `JSException` ("Invalid value used as weak map key"); it now releases the script instead.
+- Blazor: dragging, resizing or rotating a node drew nothing until the release when no parent redrew the view at each step: a `NodesSource` whose ViewModels do not notify `X` and `Y` (the ports example), or `Nodes` without `@bind-Nodes`. The view now draws the step itself when nothing else did.
 
 ### Documentation site
 
