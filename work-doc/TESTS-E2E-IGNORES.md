@@ -2,7 +2,7 @@
 
 State as of 26 November 2026. Two methods of `tests/Wpflow.Blazor.E2E` carry a `Skip` attribute, to be removed once the cause is fixed.
 
-Configuration where the failures were observed: Edge 158 (`WPFLOW_BROWSER_CHANNEL=msedge`, Chrome absent), Playwright .NET 1.49.0, only the ASP.NET 10 runtime installed (`DOTNET_ROLL_FORWARD=Major`, `WPFLOW_SERVER_DEMO_TFM=net10.0`). **Neither Chrome nor .NET 8 has been tried.** `Skip` nevertheless applies to all configurations.
+Configuration where the failures were observed: Edge 158 (`WPFLOW_BROWSER_CHANNEL=msedge`, Chrome absent), Playwright .NET 1.49.0, only the ASP.NET 10 runtime installed (`DOTNET_ROLL_FORWARD=Major`). **Neither Chrome nor .NET 8 has been tried.** `Skip` nevertheless applies to all configurations.
 
 Before these attributes: 365 passes and 8 failures out of 373, the same on `main` with or without the fix of the controlled mode in progress at the time.
 

@@ -3,7 +3,7 @@
   <!-- The compiler of the editable examples of the documentation site: Razor, then C#, in the browser.
        The site downloads it only when a reader edits an example (lazy loading, see docs-site.csproj). -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <IsPackable>false</IsPackable>
@@ -11,16 +11,16 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.12.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.Razor" Version="6.0.36" />
     <PackageReference Include="Microsoft.AspNetCore.Razor.Language" Version="6.0.36" />
     <!-- What an example compiles against (see ReferenceBundle below); the compiler itself does not use them. -->
-    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="8.0.*" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Web" Version="10.0.*" />
     <ProjectReference Include="../../src/Wpflow.Blazor/Wpflow.Blazor.csproj" />
   </ItemGroup>
 
   <!-- The assemblies an example is compiled against, embedded in the compiler as one gzipped file: those of this project
-       (the .NET 8 reference assemblies, the Blazor components, Wpflow), without those of the compilers. The code that runs in
+       (the .NET 10 reference assemblies, the Blazor components, Wpflow), without those of the compilers. The code that runs in
        the browser cannot serve: it is trimmed and stored as WebAssembly modules. -->
   <UsingTask TaskName="WriteReferenceBundle" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
     <ParameterGroup>

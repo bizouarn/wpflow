@@ -155,8 +155,7 @@ public class ServerFixture : DemoFixture
     protected override ProcessStartInfo CreateStartInfo(string root, string config, string url)
     {
         var dir = Path.Combine(root, Project);
-        // The same variable as in the csproj of the Server hosts: it must be set at build time and at test time.
-        var tfm = Environment.GetEnvironmentVariable("WPFLOW_SERVER_DEMO_TFM") is { Length: > 0 } t ? t : "net8.0";
+        const string tfm = "net10.0";
         var dll = Path.Combine(dir, "bin", config, tfm, Assembly);
         if (!File.Exists(dll)) throw new FileNotFoundException("The application is not built: " + dll);
         return new ProcessStartInfo("dotnet", $"\"{dll}\" --urls {url}") { WorkingDirectory = dir };

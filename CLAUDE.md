@@ -42,7 +42,7 @@ dotnet test tests/Wpflow.Core.Tests --filter "FullyQualifiedName~EdgePathsTests"
 - These use real Win32 input: the window must reach the foreground and nothing else may touch the mouse. Never overwrite `work-doc/screenshots/demo.png` with a self-test run.
 - All at once, failing on any `FAIL` line, exception or timeout: `powershell -File tests/run-wpf-selftests.ps1` (`-Only scenarios` takes one name). On a dev machine use `pwsh -File tests/run-wpf-selftests-sandbox.ps1 [-Only matrix]` (Windows Sandbox, own mouse/keyboard, off-screen, logs in `artifacts/selftest`; refuses to start while another sandbox runs). Do not run the direct script on someone's desktop without asking.
 - Before tagging, run locally: the self-tests, the Blazor E2E and `tests/consumers/run.ps1` (`-Only wpf|blazor`; fresh `dotnet new` apps outside the solution, README quick-start code). CI and release only run the three unit projects (under 3 minutes).
-- Without Chrome: `WPFLOW_BROWSER_CHANNEL=msedge`. Without .NET 8: `DOTNET_ROLL_FORWARD=Major WPFLOW_SERVER_DEMO_TFM=net10.0`.
+- Without Chrome: `WPFLOW_BROWSER_CHANNEL=msedge`.
 
 **Schema editor and gesture matrix:**
 - Test app: `tests/Scenarios.Shared` + `tests/Scenarios.Blazor{,.Server,.Wasm}`, driven by `ScenarioTests` in E2E (classes run six at a time, about 10 min on 8 cores / 32 GB; `-- xUnit.MaxParallelThreads=N` on a smaller machine). Timing-sensitive or heavy classes go in the `isolated` collection; every E2E class derives from `PagesTest`; the gesture matrix is split in two halves per host.

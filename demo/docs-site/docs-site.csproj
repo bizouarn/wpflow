@@ -3,7 +3,7 @@
   <!-- Documentation site (static, published on GitHub Pages by .github/workflows/pages.yml).
        The pages come from doc/**/*.md, embedded as they are: nothing is copied here. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <RootNamespace>DocsSite</RootNamespace>
@@ -16,8 +16,8 @@
 
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.*" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="8.0.*" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="11.0.*" PrivateAssets="all" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.*" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.*" PrivateAssets="all" />
   </ItemGroup>
 
   <ItemGroup>
