@@ -28,6 +28,45 @@ kbd { border: 1px solid var(--panel-border); border-bottom-width: 2px; border-ra
 [hidden] { display: none !important; }
 
 .loading { padding: 64px 24px; text-align: center; color: var(--muted); }
+
+/* ---- Loading screen (index.html), shown until Blazor renders: a small flow whose signal runs to the output.
+   Blazor sets --blazor-load-percentage(-text) on the root while it downloads the runtime and the assemblies. ---- */
+.splash {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    padding: 24px; color: var(--muted);
+    background: radial-gradient(circle at 50% 42%, rgba(31, 69, 107, .45), transparent 60%),
+                radial-gradient(circle, rgba(144, 173, 203, .16) 1px, transparent 1.5px) 0 0 / 22px 22px, var(--ink);
+    animation: splash-in .4s ease-out both;
+}
+.splash-graph { width: min(300px, 72vw); height: auto; overflow: visible; }
+.splash-node { fill: var(--panel); stroke: var(--panel-border); stroke-width: 1.5; }
+.splash-node-main { stroke: var(--sky); }
+.splash-wire { fill: none; stroke: var(--panel-border); stroke-width: 2.5; }
+.splash-pulse {
+    fill: none; stroke: var(--mint); stroke-width: 2.5; stroke-linecap: round;
+    stroke-dasharray: 18 120; stroke-dashoffset: 18; animation: splash-pulse 1.8s ease-in-out infinite;
+}
+.splash-pulse-late { stroke: var(--sky); animation-delay: .6s; }
+.splash-handle { fill: var(--ink); stroke: var(--sky); stroke-width: 2; }
+.splash-handle-in { stroke: var(--mint); }
+.splash-handle-end { fill: var(--mint); stroke: none; animation: splash-glow 1.8s ease-in-out infinite; transform-origin: 214px 60px; }
+.splash-wire-out { stroke: var(--mint); stroke-dasharray: 4 4; animation: splash-flow .8s linear infinite; }
+.splash-title { margin: 4px 0 0; font: 600 30px/1 var(--display); letter-spacing: .02em; color: var(--text); }
+.splash-bar { width: min(240px, 60vw); height: 3px; border-radius: 2px; background: var(--panel); overflow: hidden; }
+.splash-bar span {
+    display: block; height: 100%; width: var(--blazor-load-percentage, 8%);
+    background: linear-gradient(90deg, var(--sky), var(--mint)); transition: width .2s ease-out;
+}
+.splash-text { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+.splash-percent::before { content: var(--blazor-load-percentage-text, ""); color: var(--text); }
+@keyframes splash-in { from { opacity: 0; } }
+@keyframes splash-pulse { to { stroke-dashoffset: -110; } }
+@keyframes splash-flow { to { stroke-dashoffset: -8; } }
+@keyframes splash-glow { 50% { transform: scale(1.5); opacity: .55; } }
+@media (prefers-reduced-motion: reduce) {
+    .splash, .splash-pulse, .splash-wire-out, .splash-handle-end { animation: none; }
+    .splash-pulse { stroke-dasharray: none; }
+}
 #blazor-error-ui { display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 100; padding: 12px 24px; background: #5c1f2e; }
 
 /* ---- Banner ---- */

@@ -12,10 +12,30 @@
     <link rel="stylesheet" href="site.css" />
     <!-- Syntax highlighting for code blocks (highlight.js 11.9, dark theme, served from vendor/). -->
     <link rel="stylesheet" href="vendor/github-dark.min.css" />
+    <noscript><style>.splash { display: none; }</style></noscript>
 </head>
 <body>
     <div id="app">
-        <p class="loading">Loading wpflow…</p>
+        <!-- Shown until Blazor renders the site, which replaces the content of #app. -->
+        <div class="splash" role="status" aria-live="polite">
+            <svg class="splash-graph" viewBox="0 0 240 120" aria-hidden="true">
+                <path class="splash-wire" d="M62 34 C100 34 100 60 132 60" />
+                <path class="splash-wire" d="M62 86 C100 86 100 60 132 60" />
+                <path class="splash-wire splash-wire-out" d="M188 60 C200 60 204 60 214 60" />
+                <path class="splash-pulse" d="M62 34 C100 34 100 60 132 60" />
+                <path class="splash-pulse splash-pulse-late" d="M62 86 C100 86 100 60 132 60" />
+                <rect class="splash-node" x="14" y="20" width="48" height="28" rx="5" />
+                <rect class="splash-node" x="14" y="72" width="48" height="28" rx="5" />
+                <rect class="splash-node splash-node-main" x="132" y="38" width="56" height="44" rx="6" />
+                <circle class="splash-handle" cx="62" cy="34" r="4" />
+                <circle class="splash-handle" cx="62" cy="86" r="4" />
+                <circle class="splash-handle splash-handle-in" cx="132" cy="60" r="4" />
+                <circle class="splash-handle splash-handle-end" cx="214" cy="60" r="5" />
+            </svg>
+            <p class="splash-title">wpflow</p>
+            <div class="splash-bar"><span></span></div>
+            <p class="splash-text">Loading the documentation <span class="splash-percent"></span></p>
+        </div>
         <noscript><p class="loading">This site runs in the browser: enable JavaScript, or read the <a href="https://github.com/bizouarn/wpflow/tree/main/doc">documentation on GitHub</a>.</p></noscript>
     </div>
     <div id="blazor-error-ui">An error occurred. <a href="" onclick="location.reload(); return false;">Reload the page</a></div>
