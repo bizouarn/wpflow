@@ -305,14 +305,14 @@ public partial class FlowView : ContentControl, IEditHost
         set => SetValue(ConnectionRadiusProperty, value);
     }
 
-    /// <summary>Releasing a wire anywhere over the box of a node connects it to the compatible handle of that node closest to the pointer.</summary>
+    /// <summary>Releasing a wire anywhere over the box of a node connects it to the compatible handle of that node that makes the shortest link.</summary>
     public static readonly DependencyProperty ConnectAnywhereOnNodeProperty = DependencyProperty.Register(
         nameof(ConnectAnywhereOnNode), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
 
     /// <summary>
     ///     True: when no handle lies within <see cref="ConnectionRadius" />, a wire dragged and released over the box of a
-    ///     node targets the compatible handle of that node closest to the pointer (the innermost node, for nested ones). False
-    ///     (default): only a handle within the radius is a target.
+    ///     node targets its compatible handle that makes the shortest link, the one closest to the start of the wire (the innermost
+    ///     node, for nested ones). False (default): only a handle within the radius is a target.
     /// </summary>
     public bool ConnectAnywhereOnNode
     {

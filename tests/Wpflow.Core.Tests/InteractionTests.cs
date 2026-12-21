@@ -299,15 +299,38 @@ public sealed class InteractionTests
         Assert.Null(ConnectionSearch.FindCandidate(src, middle, 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id)));
         var hit = ConnectionSearch.FindCandidate(src, middle, 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id), true);
         Assert.Equal(("b", HandleType.Target), (hit!.NodeId, hit.Info.Type));
-        // loose mode: the closest handle of b wins, here its source handle at the bottom
+        // loose mode, the pointer next to the source handle of b: the target handle at the top still makes the shorter link
         var loose = ConnectionSearch.FindCandidate(src, new XYPosition(350, 135), 1, ConnectionMode.Loose, Handles(), id => nodes.GetValueOrDefault(id), true);
-        Assert.Equal("x", loose!.Info.Id);
+        Assert.Equal((null, HandleType.Target), (loose!.Info.Id, loose.Info.Type));
         // outside every box, or over the origin node: nothing
         Assert.Null(ConnectionSearch.FindCandidate(src, new XYPosition(600, 500), 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id), true));
         Assert.Null(ConnectionSearch.FindCandidate(src, new XYPosition(50, 20), 1, ConnectionMode.Loose, Handles(), id => nodes.GetValueOrDefault(id), true));
         // a non-connectable node is not a target, even under the pointer
         nodes["b"] = N("b", 300, 100) with { Connectable = false };
         Assert.Null(ConnectionSearch.FindCandidate(src, middle, 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id), true));
+    }
+
+    [Fact]
+    public void FindCandidate_anywhere_on_node_picks_the_handle_that_makes_the_shortest_link()
+    {
+        var nodes = new Dictionary<string, Node> { ["a"] = N("a", 0, 0), ["b"] = N("b", 300, 0) };
+        var handles = new Dictionary<string, IReadOnlyList<HandleInfo>>
+        {
+            ["a"] = [H("out", HandleType.Source, Position.Right, 96, 16)],
+            ["b"] = [H("left", HandleType.Target, Position.Left, -4, 16), H("right", HandleType.Target, Position.Right, 96, 16)]
+        };
+        var src = new HandleRef("a", handles["a"][0]);
+
+        // Released next to the far handle of b, out of the radius: the near side of b is chosen, the link is shorter.
+        var hit = ConnectionSearch.FindCandidate(src, new XYPosition(385, 20), 5, ConnectionMode.Strict, handles, id => nodes.GetValueOrDefault(id), true);
+        Assert.Equal(("b", "left"), (hit!.NodeId, hit.Info.Id));
+        // Within the radius, the handle under the pointer still wins.
+        var near = ConnectionSearch.FindCandidate(src, new XYPosition(395, 20), 5, ConnectionMode.Strict, handles, id => nodes.GetValueOrDefault(id), true);
+        Assert.Equal("right", near!.Info.Id);
+        // b on the other side of a: its right handle is now the closer one.
+        nodes["b"] = N("b", -300, 0);
+        var mirrored = ConnectionSearch.FindCandidate(src, new XYPosition(-285, 20), 5, ConnectionMode.Strict, handles, id => nodes.GetValueOrDefault(id), true);
+        Assert.Equal("right", mirrored!.Info.Id);
     }
 
     [Fact]

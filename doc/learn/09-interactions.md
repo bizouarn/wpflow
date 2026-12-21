@@ -78,7 +78,7 @@ Flow.ConnectAnywhereOnNode = true;             // releasing over the box of a no
 
 While dragging, a line follows the cursor. On release, the nearest compatible handle **within the radius** is chosen (for equal distances, the one of the opposite type). In `Loose` mode, the connection is oriented according to the type of the **starting** handle: starting from a target reverses the connection.
 
-With `ConnectAnywhereOnNode`, a wire released over the box of a node, away from its handles, connects to the compatible handle of that node closest to the pointer (for nested nodes, the innermost box). A handle within the radius still wins, and the validators apply as usual. The box is the measured rectangle of the node, without its rotation.
+With `ConnectAnywhereOnNode`, a wire released over the box of a node, away from its handles, connects to the compatible handle of that node that makes the **shortest link**: the one closest to the handle the wire starts from, wherever the pointer is on the box (for nested nodes, the innermost box). A handle within the radius still wins, and the validators apply as usual. The box is the measured rectangle of the node, without its rotation.
 
 ### Validating a connection
 

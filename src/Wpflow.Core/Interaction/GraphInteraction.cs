@@ -17,8 +17,8 @@ public static class ConnectionSearch
     /// <inheritdoc cref="FindCandidate(HandleRef,XYPosition,double,ConnectionMode,IEnumerable{KeyValuePair{string,IReadOnlyList{HandleInfo}}},Func{string,Node?})" />
     /// <param name="anywhereOnNode">
     ///     When no handle lies within <paramref name="radius" />: a pointer over the box of a node (the innermost one, for nested
-    ///     nodes) targets the compatible handle of that node closest to the pointer. The box is the node's measured rectangle,
-    ///     without its rotation.
+    ///     nodes) targets the compatible handle of that node that makes the shortest link: the one closest to the handle the wire
+    ///     starts from. The box is the node's measured rectangle, without its rotation.
     /// </param>
     public static HandleRef? FindCandidate(HandleRef from, XYPosition flow, double radius, ConnectionMode mode,
         IEnumerable<KeyValuePair<string, IReadOnlyList<HandleInfo>>> handles, Func<string, Node?> getNode, bool anywhereOnNode)
@@ -54,25 +54,28 @@ public static class ConnectionSearch
         return best == null ? null : new HandleRef(bestNode!, best);
     }
 
-    /// <summary>The innermost node whose box holds the pointer, then its compatible handle closest to the pointer.</summary>
+    /// <summary>The innermost node whose box holds the pointer, then its compatible handle that makes the shortest link.</summary>
     private static HandleRef? FindOnNode(HandleRef from, XYPosition flow, ConnectionMode mode,
         IEnumerable<KeyValuePair<string, IReadOnlyList<HandleInfo>>> handles, Func<string, Node?> getNode)
     {
         string? bestNode = null;
         HandleInfo? best = null;
         var smallest = double.MaxValue;
+        // The link is measured from the handle the wire starts from; without its node (not measured yet), from the pointer.
+        var origin = getNode(from.NodeId) is { } start ? GraphUtils.GetHandleCenter(start, from.Info) : flow;
         foreach (var (nodeId, list) in handles)
         {
             if (nodeId == from.NodeId || getNode(nodeId) is not { Connectable: true, Hidden: false, Rect: { } box } node) continue;
             if (!box.Contains(flow) || box.Width * box.Height >= smallest) continue;
-            if (ClosestHandle(from, flow, mode, node, list) is not { } handle) continue;
+            if (ClosestHandle(from, origin, mode, node, list) is not { } handle) continue;
             (bestNode, best, smallest) = (nodeId, handle, box.Width * box.Height);
         }
 
         return best == null ? null : new HandleRef(bestNode!, best);
     }
 
-    private static HandleInfo? ClosestHandle(HandleRef from, XYPosition flow, ConnectionMode mode, Node node, IReadOnlyList<HandleInfo> list)
+    /// <summary>The compatible handle of <paramref name="node" /> closest to <paramref name="origin" />.</summary>
+    private static HandleInfo? ClosestHandle(HandleRef from, XYPosition origin, ConnectionMode mode, Node node, IReadOnlyList<HandleInfo> list)
     {
         HandleInfo? best = null;
         var min = double.MaxValue;
@@ -82,7 +85,7 @@ public static class ConnectionSearch
             var h = list[i];
             if (h is not { Connectable: true, ConnectableEnd: true } || !Connections.AreTypesCompatible(from.Info.Type, h.Type, mode))
                 continue;
-            var distance = GraphUtils.Distance(flow, GraphUtils.GetHandleCenter(node, h));
+            var distance = GraphUtils.Distance(origin, GraphUtils.GetHandleCenter(node, h));
             var sameType = h.Type == from.Info.Type;
             if (distance < min || (distance == min && bestSameType && !sameType))
                 (best, min, bestSameType) = (h, distance, sameType);

@@ -46,7 +46,7 @@ The `Content` is an **overlay** displayed above the graph; it only accepts one e
 | `NodeExtent` | `Rect?` | `null` | Area in which nodes must stay (flow coordinates). |
 | `ConnectionMode` | `ConnectionMode` | `Strict` | `Strict` or `Loose`. |
 | `ConnectionRadius` | `double` | 20 | Snap distance of a connection. |
-| `ConnectAnywhereOnNode` | `bool` | `false` | When no handle lies within `ConnectionRadius`, a wire released over the box of a node connects to the compatible handle of that node closest to the pointer (the innermost node, for nested ones). |
+| `ConnectAnywhereOnNode` | `bool` | `false` | When no handle lies within `ConnectionRadius`, a wire released over the box of a node connects to the compatible handle of that node that makes the shortest link, the one closest to the start of the wire (the innermost node, for nested ones). |
 | `IsValidConnection` | `Func<Connection,bool>?` | `null` | Custom validation (dependency property, bindable). |
 | `IsValidConnectionAsync` | `Func<Connection,CancellationToken,Task<bool>>?` | `null` | Asynchronous validation (server call, database), consulted after the synchronous checks and only for a connection that passed them. While the wire hovers a handle it runs in the background (handle `Pending` in WPF, class `wf-pending` in Blazor); the token is canceled when the wire leaves the handle or the gesture ends. On release the view waits for the result. A validator that throws refuses the connection. |
 
