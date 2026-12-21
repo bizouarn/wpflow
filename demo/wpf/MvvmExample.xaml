@@ -68,7 +68,8 @@
                        ConnectCommand="{Binding ConnectCommand}" NodesDeleteCommand="{Binding NodesDeleteCommand}"
                        NodeClickCommand="{Binding NodeClickCommand}" PaneClickCommand="{Binding PaneClickCommand}"
                        NodeDragStopCommand="{Binding NodeDragStopCommand}"
-                       FitViewOnInit="True" FitViewPadding="0.3">
+                       FitViewOnInit="True" FitViewPadding="0.3"
+                       HistoryEnabled="True" DeleteKeyEnabled="True">
             <flow:FlowView.NodeMapping>
                 <flow:NodeMapping SelectedPath="IsSelected" />
             </flow:FlowView.NodeMapping>

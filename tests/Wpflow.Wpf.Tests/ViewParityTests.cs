@@ -61,8 +61,7 @@ public class ViewParityTests
     /// <summary>Blazor parameter without a namesake in WPF: the reason, or the equivalent.</summary>
     private static readonly Dictionary<string, string> BlazorOnly = new()
     {
-        ["Dark"] = "ColorMode", ["DefaultEdgeType"] = "DefaultEdgeOptions", ["DeleteKeyEnabled"] = "DeleteKeys (empty list)",
-        ["ChildContent"] = "Content", ["Class"] = "Style",
+        ["Dark"] = "ColorMode", ["DefaultEdgeType"] = "DefaultEdgeOptions", ["ChildContent"] = "Content", ["Class"] = "Style",
         ["NodeTemplate"] = "resources wpflow-node-*", ["NodeTemplates"] = "resources wpflow-node-*",
         ["EdgeTemplates"] = "resources wpflow-edge-template-*", ["EdgeTemplate"] = "implicit DataTemplate of the edge model type", ["EdgeTypes"] = "resources wpflow-edge-*",
         ["MarkerTemplates"] = "wpflow-marker-* resources", ["ShowBackground"] = "FlowBackground element",

@@ -649,7 +649,7 @@ public partial class FlowView
         }
 
         var hit = ConnectionSearch.FindCandidate(new HandleRef(from.NodeId, from.Handle), flow, ConnectionRadius / Viewport.Zoom, ConnectionMode,
-            _handles, id => _absNodes.GetValueOrDefault(id));
+            _handles, id => _absNodes.GetValueOrDefault(id), ConnectAnywhereOnNode);
         if (hit == null)
         {
             CancelAsyncValidation();

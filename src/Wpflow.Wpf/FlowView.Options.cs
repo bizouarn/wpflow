@@ -119,7 +119,7 @@ public partial class FlowView
     public static readonly DependencyProperty AutoPanOnNodeFocusProperty = DependencyProperty.Register(
         nameof(AutoPanOnNodeFocus), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
 
-    /// <summary>Keys that delete the selection; empty = keyboard deletion disabled.</summary>
+    /// <summary>Keys that delete the selection; empty = keyboard deletion disabled (see also <see cref="DeleteKeyEnabled" />).</summary>
     public static readonly DependencyProperty DeleteKeysProperty = DependencyProperty.Register(
         nameof(DeleteKeys), typeof(IReadOnlyList<Key>), typeof(FlowView),
         new PropertyMetadata(new[] { Key.Delete, Key.Back }));

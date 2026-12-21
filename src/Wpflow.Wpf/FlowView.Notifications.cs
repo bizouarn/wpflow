@@ -76,11 +76,45 @@ public partial class FlowView
             if (!(bool)e.NewValue) ((FlowView)d).ClearHistory();
         }));
 
-    /// <summary>Keeps an undo/redo history. Has no effect on <see cref="History" />, which is the ViewModel's.</summary>
+    /// <summary>
+    ///     Keeps an undo/redo history (Ctrl+Z, Ctrl+Y). Has no effect on <see cref="History" />, which is the ViewModel's.
+    ///     True by default; false by default with <see cref="NodesSource" /> or <see cref="EdgesSource" />: an undo writes into the
+    ///     ViewModels, so a view bound to them only does it when the application asks for it (a value set locally, by a style or a
+    ///     binding). The same goes for <see cref="DeleteKeyEnabled" /> and <see cref="ClipboardShortcutsEnabled" />.
+    /// </summary>
     public bool HistoryEnabled
     {
         get => (bool)GetValue(HistoryEnabledProperty);
         set => SetValue(HistoryEnabledProperty, value);
+    }
+
+    public static readonly DependencyProperty DeleteKeyEnabledProperty = DependencyProperty.Register(
+        nameof(DeleteKeyEnabled), typeof(bool), typeof(FlowView), new PropertyMetadata(true));
+
+    /// <summary>
+    ///     The keys of <see cref="DeleteKeys" /> delete the selection. True by default; false by default with
+    ///     <see cref="NodesSource" /> or <see cref="EdgesSource" /> (deleting removes ViewModels; see <see cref="HistoryEnabled" />).
+    ///     <see cref="FlowCommands.DeleteSelection" /> and <see cref="IFlowController.DeleteSelection" /> still work.
+    /// </summary>
+    public bool DeleteKeyEnabled
+    {
+        get => (bool)GetValue(DeleteKeyEnabledProperty);
+        set => SetValue(DeleteKeyEnabledProperty, value);
+    }
+
+    public static readonly DependencyProperty ClipboardShortcutsEnabledProperty = DependencyProperty.Register(
+        nameof(ClipboardShortcutsEnabled), typeof(bool), typeof(FlowView),
+        new PropertyMetadata(true));
+
+    /// <summary>
+    ///     Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste the selection. True by default; false by default with
+    ///     <see cref="NodesSource" /> or <see cref="EdgesSource" /> (cutting and pasting remove and add ViewModels). The methods
+    ///     <see cref="Copy" />, <see cref="Cut" />, <see cref="Paste" /> and the <see cref="FlowCommands" /> still work.
+    /// </summary>
+    public bool ClipboardShortcutsEnabled
+    {
+        get => (bool)GetValue(ClipboardShortcutsEnabledProperty);
+        set => SetValue(ClipboardShortcutsEnabledProperty, value);
     }
 
     public static readonly DependencyProperty HistoryLimitProperty = DependencyProperty.Register(

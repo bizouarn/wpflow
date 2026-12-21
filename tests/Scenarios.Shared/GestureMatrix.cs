@@ -140,6 +140,9 @@ public static class GestureMatrix
         G("handle.click-connect-escape", [.. Armed, "ClickConnectEnd customers.id -"]),
         G("handle.drag-connect", "ConnectStart customers.id", "Connect " + Link, "ConnectEnd customers.id " + Link),
         G("handle.drag-void", Dropped),
+        G("handle.drag-to-node", Dropped), // released on the box of a node, away from its handles
+        With("connect-anywhere.handle.drag-to-node", "ConnectAnywhereOnNode=true", "ConnectStart customers.id", "Connect " + Link,
+            "ConnectEnd customers.id " + Link),
         With("handle.drag-released-outside", "AutoPanOnConnect=false", Dropped),
         G("handle.drag-interrupted", Dropped),
         G("handle.right-click", "NodeContextMenu customers.id"),
@@ -167,6 +170,7 @@ public static class GestureMatrix
         G("controls.zoom-in", "Move", "ZoomIn"),
         G("controls.zoom-out", "Move", "ZoomOut"),
         G("controls.fit", "Move", "FitView"),
+        new("controls.zoom-level", "ZoomLevelClick") { Only = ["ZoomLevelClick"] }, // the view may already be at 100%: no movement then
         G("controls.lock", "InteractiveChange false"),
         G("minimap.node-click", "MiniMapNodeClick orders", "Move"),
         G("minimap.wheel", "Move"), // and the zoom of one notch of the surface (zoomStep at 10)

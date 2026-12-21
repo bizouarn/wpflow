@@ -376,6 +376,7 @@ public abstract class MatrixTests(DemoFixture app)
                 "handle.drag-connect" or "locked.handle.drag" or "no-nodes-connectable.handle.drag"
                     or "node-not-connectable.handle.drag" => DragHandle(),
                 "handle.drag-void" => P(async () => await Drag(await From(), await Blank())),
+                "handle.drag-to-node" or "connect-anywhere.handle.drag-to-node" => P(async () => await Drag(await From(), await Title("lines"))),
                 "handle.drag-released-outside" => P(async () => await Drag(await From(), (-60, 400))),
                 "handle.drag-interrupted" => P(async () => await Interrupted(await From(), await Blank())),
                 "handle.right-click" => P(async () => await Right(await From())),
@@ -404,7 +405,8 @@ public abstract class MatrixTests(DemoFixture app)
 
                 "controls.zoom-in" => ControlButton("Zoom in"),
                 "controls.zoom-out" => ControlButton("Zoom out"),
-                "controls.fit" => ControlButton("Fit"),
+                "controls.fit" => ControlButton("Fit view"),
+                "controls.zoom-level" => ControlButton("Zoom to 100%"),
                 "controls.lock" => ControlButton("Lock"),
                 "minimap.node-click" => P(async () =>
                 {

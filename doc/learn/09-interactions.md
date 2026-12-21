@@ -73,9 +73,12 @@ Flow.MinZoom = 0.2; Flow.MaxZoom = 4;
 Flow.ConnectionMode = ConnectionMode.Strict;   // default: a source handle only connects to a target handle
 Flow.ConnectionMode = ConnectionMode.Loose;    // any handle to any handle
 Flow.ConnectionRadius = 20;                    // snap distance around the cursor (flow units)
+Flow.ConnectAnywhereOnNode = true;             // releasing over the box of a node also connects (default: false)
 ```
 
 While dragging, a line follows the cursor. On release, the nearest compatible handle **within the radius** is chosen (for equal distances, the one of the opposite type). In `Loose` mode, the connection is oriented according to the type of the **starting** handle: starting from a target reverses the connection.
+
+With `ConnectAnywhereOnNode`, a wire released over the box of a node, away from its handles, connects to the compatible handle of that node closest to the pointer (for nested nodes, the innermost box). A handle within the radius still wins, and the validators apply as usual. The box is the measured rectangle of the node, without its rotation.
 
 ### Validating a connection
 

@@ -120,7 +120,8 @@ HTML controls (`input`, `button`, `select`…) and any element with the `nodrag`
 | `Nodes`, `Edges`, `Viewport` (+ `…Changed`) | | Data and view, bindable. |
 | `AutoApplyChanges` | true | False: controlled mode. |
 | `IsLocked` (+ `IsLockedChanged`) | false | No dragging, connecting or selecting (padlock of the controls). |
-| `HistoryEnabled`, `HistoryLimit` | true, 100 | Undo / redo (Ctrl+Z, Ctrl+Y). No effect in controlled mode: the history belongs to the application. |
+| `HistoryEnabled`, `HistoryLimit` | true (false with `NodesSource` / `EdgesSource`), 100 | Undo / redo (Ctrl+Z, Ctrl+Y). No effect in controlled mode: the history belongs to the application. |
+| `ClipboardShortcutsEnabled` | true (false with `NodesSource` / `EdgesSource`) | Ctrl+C, Ctrl+X, Ctrl+V; `Copy()`, `Cut()`, `Paste()` always work. With sources, `DeleteKeyEnabled` is also false unless given ([why](learn/13-mvvm.md#what-the-view-writes-by-itself)). |
 | `NodesSource`, `EdgesSource`… | | See [MVVM](#mvvm). |
 | `Debug` | false | Logs the changes to the console. |
 
@@ -136,7 +137,7 @@ Keyboard: Delete / Backspace deletes, Ctrl+A selects everything, Ctrl+C / X / V 
 
 ### Connections
 
-`ConnectionMode` (`Strict` / `Loose`), `IsValidConnection`, `IsValidConnectionAsync` (`(connection, token) => Task<bool>`: the handle is `wf-pending` until it answers and the release waits for it), `ConnectionRadius` (20 px), `ReconnectRadius` (24 px), `ConnectOnClick` (click on a handle, then on another), `ConnectionLineType`, `ConnectionLineTemplate` (receives the connection state, with the wire path in `Path`), `AutoConnect` (adds the edge), `DefaultEdgeType`, `DefaultEdgeOptions` (`edge => edge with { Animated = true }`). Reconnection: drag the end of an edge onto another handle (releasing in empty space leaves it in place); a simple click near an end remains a click on the edge. As in WPF, it raises `OnConnectStart` (`IsReconnection`), `OnReconnectStart`, then `OnReconnect` if it succeeds, `OnReconnectEnd` and `OnConnectEnd`. `FlowHandle`: `Type`, `Position`, `HandleId`, `Offset`, `IsConnectable`, `IsConnectableStart`, `IsConnectableEnd`, `IsValidConnection`, `OnConnected`, `Port`; it has the class `wf-connected` while an edge ends at it, and Alt+click on it deletes its edges (`DisconnectHandle`). Alt + drag on the background draws a cutting line (`.wf-cut-line`) that deletes the edges it crosses (`CutEdges`). `OnConnectStart` gives the port and the node ViewModel a wire leaves (`Port`, `Model`). `CurrentConnection` exposes the connection in progress (`useConnection`).
+`ConnectionMode` (`Strict` / `Loose`), `IsValidConnection`, `IsValidConnectionAsync` (`(connection, token) => Task<bool>`: the handle is `wf-pending` until it answers and the release waits for it), `ConnectionRadius` (20 px), `ConnectAnywhereOnNode` (a wire released over the box of a node connects to its closest compatible handle), `ReconnectRadius` (24 px), `ConnectOnClick` (click on a handle, then on another), `ConnectionLineType`, `ConnectionLineTemplate` (receives the connection state, with the wire path in `Path`), `AutoConnect` (adds the edge), `DefaultEdgeType`, `DefaultEdgeOptions` (`edge => edge with { Animated = true }`). Reconnection: drag the end of an edge onto another handle (releasing in empty space leaves it in place); a simple click near an end remains a click on the edge. As in WPF, it raises `OnConnectStart` (`IsReconnection`), `OnReconnectStart`, then `OnReconnect` if it succeeds, `OnReconnectEnd` and `OnConnectEnd`. `FlowHandle`: `Type`, `Position`, `HandleId`, `Offset`, `IsConnectable`, `IsConnectableStart`, `IsConnectableEnd`, `IsValidConnection`, `OnConnected`, `Port`; it has the class `wf-connected` while an edge ends at it, and Alt+click on it deletes its edges (`DisconnectHandle`). Alt + drag on the background draws a cutting line (`.wf-cut-line`) that deletes the edges it crosses (`CutEdges`). `OnConnectStart` gives the port and the node ViewModel a wire leaves (`Port`, `Model`). `CurrentConnection` exposes the connection in progress (`useConnection`).
 
 <!-- example-blazor: connections -->
 
@@ -188,7 +189,7 @@ Viewport: `SetViewport(viewport, duration)`, `SetCenter`, `FitBounds`, `FitView(
 | `FlowGroupNode` | A grouping node, like the `GroupingNode` of Nodify: `Header` (or `HeaderContent`), `ChildContent`, `MovesContent`, `CanResize`, `MinWidth` / `MinHeight`. The nodes entirely inside it follow it when it moves, without being its children; it stays behind them and is resizable when selected. Give the node a size. |
 | `FlowKnotNode` | A reroute point, like the `KnotNode` of Nodify: the drawing of nodes of type `knot`, a dot with a target and a source handle at its centre. `SplitEdge(edgeId, at)` (a `Task<string?>`) or the `SplitEdge` gesture of `Gestures` (a double-click, for example) puts one on an edge. |
 | `FlowDefaultEdge` | The default path of an edge (style and markers), for the cases an `EdgeTemplate` leaves to it. |
-| `FlowControls` | Zoom +/−, fit, lock; `ShowZoom`, `ShowFitView`, `ShowInteractive`, `Horizontal`, `PanelPosition`, `ExtraContent`, `AnimationDuration`, `FitViewOptions`, `OnZoomIn/Out`, `OnFitView`, `OnInteractiveChange`. |
+| `FlowControls` | Zoom +/−, zoom level, fit, lock; `ShowZoom`, `ShowZoomLevel` (a click on it zooms to 100%), `ZoomLevelFormat` (`{0:0}%`), `Culture`, `ShowFitView`, `ShowInteractive`, `Horizontal`, `PanelPosition`, `ExtraContent`, `AnimationDuration`, `FitViewOptions`, `OnZoomIn/Out`, `OnZoomLevelClick`, `OnFitView`, `OnInteractiveChange`. Labels (title and `aria-label`, to translate): `ZoomInLabel`, `ZoomOutLabel`, `ZoomLevelLabel`, `FitViewLabel`, `LockLabel`, `UnlockLabel`; each button has a `data-testid` (`ZoomIn`, `ZoomLevel`, `ZoomOut`, `FitView`, `Lock`). |
 | `FlowMiniMap` | Overview; `Width`, `Height`, `PanelPosition`, `NodeColor`, `NodeStrokeColor`, `NodeStrokeWidth`, `NodeBorderRadius`, `MaskColor`, `Pannable`, `Zoomable`, `InversePan`, `ZoomStep`, `OnNodeClick`. |
 | `FlowPanel` | Anchors its content to one of the 8 positions (`PanelPosition`). |
 | `NodeResizer`, `NodeResizeControl` | Resize handles (4 corners, 4 sides) or a free handle; `NodeMinWidth/Height`, `NodeMaxWidth/Height`, `KeepAspectRatio`, `ShowResizer`, `AutoScale`, `Variant`, `ShouldResize`, `OnResizeStart`, `OnResize`, `OnResizeEnd`, `Accent`. |
@@ -261,7 +262,6 @@ Both views have the same events and the same settings, which a test checks (`Vie
 | Edge `DataTemplate` by `DataType` of its model | `EdgeTemplate` with a `switch` on `context.Model` |
 | `ColorMode`, `EdgeStroke`, `EdgeStrokeThickness`, `SelectionOutline*`, `ConnectionLineStyle` | `Dark` and CSS variables |
 | `DefaultEdgeOptions` | also `DefaultEdgeType` |
-| Empty `DeleteKeys` | also `DeleteKeyEnabled` |
 | `SnapToGrid` + `SnapGrid` | `SnapGrid` (`null`: no snapping) |
 | `SelectedNodes` (ViewModels) | `SelectedNodeItems` |
 | `Zoom` bound in both directions | `Zoom` read-only, `ZoomTo` |

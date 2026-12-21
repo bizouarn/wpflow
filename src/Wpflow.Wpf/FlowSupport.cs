@@ -57,3 +57,51 @@ public sealed class NodeHostAutomationPeer(NodeHost owner) : FrameworkElementAut
     public void AddToSelection() => Host.RequestSelect(true);
     public void RemoveFromSelection() => Host.RequestDeselect();
 }
+
+/// <summary>
+///     Peer of an edge (drawn path or template): exposes its name (<see cref="Edge.AriaLabel" />, then
+///     <see cref="FlowView.EdgeAriaLabelProvider" />, else "Edge from A to B"), its id as <c>AutomationId</c> and its selection
+///     state (SelectionItem pattern), as the nodes do.
+/// </summary>
+public sealed class EdgeAutomationPeer : FrameworkElementAutomationPeer, ISelectionItemProvider
+{
+    internal EdgeAutomationPeer(FrameworkElement owner, string edgeId) : base(owner)
+    {
+        EdgeId = edgeId;
+    }
+
+    /// <summary>Id of the edge this peer stands for.</summary>
+    public string EdgeId { get; }
+
+    private FlowView? Flow => FlowView.FindAncestor<FlowView>(Owner);
+
+    private Edge? Edge => Flow?.GetEdge(EdgeId);
+
+    protected override string GetClassNameCore() => "Edge";
+    protected override AutomationControlType GetAutomationControlTypeCore() => AutomationControlType.ListItem;
+
+    protected override string GetNameCore()
+    {
+        // AutomationProperties.Name, set by the edge layer from the aria label. Not base.GetNameCore(): for a template edge (a
+        // ContentControl), it would give the text of its content.
+        var name = System.Windows.Automation.AutomationProperties.GetName(Owner);
+        if (!string.IsNullOrEmpty(name)) return name;
+        return Edge is { } edge ? SelectionOps.EdgeName(edge, Flow?.EdgeAriaLabelProvider) : "Edge";
+    }
+
+    protected override string GetAutomationIdCore()
+    {
+        var id = base.GetAutomationIdCore();
+        return string.IsNullOrEmpty(id) ? "edge-" + EdgeId : id;
+    }
+
+    public override object? GetPattern(PatternInterface patternInterface) =>
+        patternInterface == PatternInterface.SelectionItem ? this : base.GetPattern(patternInterface);
+
+    public bool IsSelected => Edge?.Selected == true;
+    public IRawElementProviderSimple? SelectionContainer => null;
+
+    public void Select() => Flow?.SelectEdge(EdgeId, false);
+    public void AddToSelection() => Flow?.SelectEdge(EdgeId, true);
+    public void RemoveFromSelection() => Flow?.ApplyEdgeChanges([new EdgeSelectChange(EdgeId, false)]);
+}

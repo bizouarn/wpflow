@@ -268,7 +268,8 @@
     <flow:FlowView x:Name="Flow" ColorMode="Dark" BackgroundVariant="Cross" BackgroundGap="32"
                    EdgeStrokeThickness="2" MinZoom="0.3" MaxZoom="2"
                    NodesSource="{Binding Nodes}" EdgesSource="{Binding Links}"
-                   Viewport="{Binding Viewport, Mode=TwoWay}" EdgeFactory="{Binding LinkFactory}">
+                   Viewport="{Binding Viewport, Mode=TwoWay}" EdgeFactory="{Binding LinkFactory}"
+                   HistoryEnabled="True" DeleteKeyEnabled="True" ClipboardShortcutsEnabled="True">
         <flow:FlowView.Resources>
             <SolidColorBrush x:Key="Flow.Background" Color="#0B1A2B" />
             <SolidColorBrush x:Key="Flow.Dots" Color="#1C3D60" />

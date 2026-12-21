@@ -73,7 +73,14 @@ Default values: 200 × 150, bottom right, margin of 15. Resize with `Width`/`Hei
 
 ## FlowControls
 
-Buttons for zoom in, zoom out, fit (`FitView`) and lock (`IsLocked`). Placed at the bottom left by default; the view it drives is the one that contains it, or `Flow="{Binding ElementName=Flow}"`. Colours: `Flow.Controls*`. The padlock reflects `FlowView.IsLocked` (including when it is changed elsewhere).
+Buttons for zoom in, zoom out, fit (`FitView`) and lock (`IsLocked`), and optionally the zoom level. Placed at the bottom left by default; the view it drives is the one that contains it, or `Flow="{Binding ElementName=Flow}"`. Colours: `Flow.Controls*`. The padlock reflects `FlowView.IsLocked` (including when it is changed elsewhere).
+
+Every button has a UI Automation id (`ZoomIn`, `ZoomLevel`, `ZoomOut`, `FitView`, `Lock`) and takes its tooltip and UI Automation name from a label property, so an application translates the control by setting its labels (or a `Style`):
+
+```xml
+<flow:FlowControls ShowZoomLevel="True" ZoomInLabel="Hineinzoomen" ZoomOutLabel="Herauszoomen" ZoomLevelLabel="Auf 100 % zoomen"
+                   FitViewLabel="Einpassen" LockLabel="Sperren" UnlockLabel="Freigeben" ZoomLevelFormat="{}{0:0} %" />
+```
 
 | Property | Type | Default | Description |
 |---|---|---|---|
@@ -82,7 +89,12 @@ Buttons for zoom in, zoom out, fit (`FitView`) and lock (`IsLocked`). Placed at 
 | `ExtraContent` | `object?` | `null` | Additional buttons (`ControlButton`), before the lock. |
 | `AnimationDuration` | `TimeSpan` | 0 | Transition of zooms and fit. |
 | `FitViewOptions` | `FitViewOptions?` | `null` | Options of the fit button (otherwise those of the view). |
-| events | | | `ZoomedIn`, `ZoomedOut`, `FitViewClicked`, `InteractiveChanged` (`bool`: true = unlocked). |
+| `ShowZoomLevel` | `bool` | `false` | Shows the zoom level between the zoom buttons; a click on it zooms to 100%. |
+| `ZoomLevelFormat` | `string` | `{0:0}%` | Composite format of the zoom level, given the zoom in percent; applied with the culture of `Language`. |
+| `ZoomLevelText` | `string` (read-only) | — | The zoom level as shown. |
+| `ZoomInLabel` / `ZoomOutLabel` / `ZoomLevelLabel` / `FitViewLabel` | `string` | `Zoom in` / `Zoom out` / `Zoom to 100%` / `Fit view` | Tooltip and UI Automation name of each button. |
+| `LockLabel` / `UnlockLabel` | `string` | `Lock` / `Unlock` | Text of the lock button while the view is unlocked / locked; the current one is `LockButtonLabel` (read-only). |
+| events | | | `ZoomedIn`, `ZoomedOut`, `ZoomLevelClicked`, `FitViewClicked`, `InteractiveChanged` (`bool`: true = unlocked). |
 
 ## FlowPanel
 

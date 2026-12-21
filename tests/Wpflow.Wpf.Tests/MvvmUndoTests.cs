@@ -50,7 +50,8 @@ public class MvvmUndoTests
         var box = new BoxVm();
         var flow = new FlowView
         {
-            NodeMapping = new NodeMapping { WidthPath = "Width", HeightPath = "Height", HiddenPath = "Hidden", TypePath = "Kind" }
+            NodeMapping = new NodeMapping { WidthPath = "Width", HeightPath = "Height", HiddenPath = "Hidden", TypePath = "Kind" },
+            HistoryEnabled = true // off by default with a source
         };
         flow.NodesSource = new ObservableCollection<BoxVm> { box };
         return (flow, box);
@@ -112,7 +113,7 @@ public class MvvmUndoTests
     public void Undo_writes_back_the_properties_of_an_edge() => Sta.Run(() =>
     {
         var line = new LineVm();
-        var flow = new FlowView { EdgeMapping = new EdgeMapping { LabelPath = "Label" } };
+        var flow = new FlowView { EdgeMapping = new EdgeMapping { LabelPath = "Label" }, HistoryEnabled = true };
         flow.EdgesSource = new ObservableCollection<LineVm> { line };
         flow.PushHistory();
         flow.UpdateEdge("e", e => e with { Label = "after" });

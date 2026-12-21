@@ -2,7 +2,18 @@
 
 ## Unreleased
 
-### Fixed
+### Added
+
+- WPF: edges have a UI Automation peer, `EdgeAutomationPeer` (drawn path and template alike): a `ListItem` named after `Edge.AriaLabel`, then `EdgeAriaLabelProvider`, else "Edge from A to B", with the `AutomationId` `edge-{id}` and the SelectionItem pattern (`Select`, `AddToSelection`, `RemoveFromSelection`), like the nodes. They are children of the `FlowView` peer.
+- Core: `SelectionOps.EdgeName`, the accessible name of an edge shared by both views; `ConnectionSearch.FindCandidate` takes `anywhereOnNode`.
+- WPF and Blazor: `ConnectAnywhereOnNode` (default `false`). When no handle lies within `ConnectionRadius`, a wire released over the box of a node connects to the compatible handle of that node closest to the pointer (the innermost node, for nested ones). New gestures `handle.drag-to-node` and `connect-anywhere.handle.drag-to-node` in the gesture matrix.
+- WPF and Blazor: `FlowControls` can be translated and shows the zoom level. The texts of the buttons are properties (`ZoomInLabel`, `ZoomOutLabel`, `ZoomLevelLabel`, `FitViewLabel`, `LockLabel`, `UnlockLabel`), used for the tooltip and the UI Automation name (WPF) or the `title` and `aria-label` (Blazor). `ShowZoomLevel` (default `false`) adds a button that shows the zoom (`ZoomLevelFormat`, `{0:0}%`, with the culture of `Language` in WPF or `Culture` in Blazor) and zooms to 100% when clicked (`ZoomLevelClicked` / `OnZoomLevelClick`). Each button has an id: `AutomationProperties.AutomationId` in WPF, `data-testid` in Blazor (`ZoomIn`, `ZoomLevel`, `ZoomOut`, `FitView`, `Lock`).
+- WPF: `DeleteKeyEnabled`, as in Blazor; WPF and Blazor: `ClipboardShortcutsEnabled` (Ctrl+C, Ctrl+X, Ctrl+V).
+
+### Changed
+
+- **Behaviour change**, WPF and Blazor: with `NodesSource` or `EdgesSource`, `HistoryEnabled`, `DeleteKeyEnabled` and `ClipboardShortcutsEnabled` are `false` unless the application sets them. These settings let a key press rewrite, remove or add ViewModels without the application asking. To keep the previous behaviour, set them: `HistoryEnabled="True" DeleteKeyEnabled="True" ClipboardShortcutsEnabled="True"` (a value set locally, by a style or by a binding wins, before or after the source). `Undo()`, `DeleteElements`, `Copy()`, `Cut()`, `Paste()`, the routed commands, the controller and an application `History` are not affected.
+- WPF: the tooltip of the lock button of `FlowControls` is `Lock` or `Unlock`, after the state, as in Blazor (it was `Toggle interactivity`). Blazor: the `title` of the fit button is `Fit view`, like its `aria-label` (it was `Fit`).
 
 - WPF: the text of `FlowCommands.Undo`, `Copy`, `Cut` and `Paste` (`RoutedUICommand.Text`, shown by a `MenuItem` bound to the command) was in French; it is now `Undo`, `Copy`, `Cut` and `Paste`.
 

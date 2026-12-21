@@ -350,6 +350,7 @@ public class MvvmTests
             var b = Vm("b", 5, 5);
             var nodes = new ObservableCollection<NodeVm> { a, b };
             var flow = Flow(nodes);
+            flow.HistoryEnabled = true; // off by default with a source
 
             flow.PushHistory();
             flow.ApplyNodeChanges([new NodePositionChange("a", new XYPosition(50, 60))]);

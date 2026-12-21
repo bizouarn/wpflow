@@ -1,20 +1,29 @@
 @namespace Wpflow.Blazor
+@using System.Globalization
 @implements IDisposable
 
 @* Zoom in, zoom out, fit and lock buttons. Placed at the bottom left by default. *@
 <div class="wf-panel wf-controls wf-panel-@(PanelPosition.ToString().ToLowerInvariant()) @(Horizontal ? "wf-controls-horizontal" : "") nopan nodrag @Class">
     @if (ShowZoom)
     {
-        <button type="button" title="Zoom in" aria-label="Zoom in" @onclick="ZoomIn">+</button>
-        <button type="button" title="Zoom out" aria-label="Zoom out" @onclick="ZoomOut">−</button>
+        <button type="button" title="@ZoomInLabel" aria-label="@ZoomInLabel" data-testid="ZoomIn" @onclick="ZoomIn">+</button>
+    }
+    @if (ShowZoomLevel)
+    {
+        <button type="button" class="wf-zoom-level" title="@ZoomLevelLabel" aria-label="@ZoomLevelLabel" aria-description="@ZoomLevelText"
+                data-testid="ZoomLevel" @onclick="ZoomTo100">@ZoomLevelText</button>
+    }
+    @if (ShowZoom)
+    {
+        <button type="button" title="@ZoomOutLabel" aria-label="@ZoomOutLabel" data-testid="ZoomOut" @onclick="ZoomOut">−</button>
     }
     @if (ShowFitView)
     {
-        <button type="button" title="Fit" aria-label="Fit view" @onclick="Fit">⤢</button>
+        <button type="button" title="@FitViewLabel" aria-label="@FitViewLabel" data-testid="FitView" @onclick="Fit">⤢</button>
     }
     @if (ShowInteractive)
     {
-        <button type="button" title="@(Locked ? "Unlock" : "Lock")" aria-label="@(Locked ? "Unlock" : "Lock")"
+        <button type="button" title="@LockButtonLabel" aria-label="@LockButtonLabel" data-testid="Lock"
                 aria-pressed="@(Locked ? "true" : "false")" class="@(Locked ? "wf-active" : "")" @onclick="ToggleLock">@(Locked ? "🔒" : "🔓")</button>
     }
     @ExtraContent
@@ -28,6 +37,30 @@
 
     /// <summary>Shows the lock button (<c>showInteractive</c>).</summary>
     [Parameter] public bool ShowInteractive { get; set; } = true;
+
+    /// <summary>Shows the zoom level of the view (for example "100%") between the zoom buttons; a click on it zooms to 100%.</summary>
+    [Parameter] public bool ShowZoomLevel { get; set; }
+
+    /// <summary>Composite format of the zoom level, given the zoom in percent (a <c>double</c>); default <c>{0:0}%</c>.</summary>
+    [Parameter] public string ZoomLevelFormat { get; set; } = "{0:0}%";
+
+    /// <summary>Culture of <see cref="ZoomLevelFormat" />; <c>null</c> = the current culture.</summary>
+    [Parameter] public CultureInfo? Culture { get; set; }
+
+    // The texts of the buttons (title and aria-label). To translate them, pass the texts of the application.
+    [Parameter] public string ZoomInLabel { get; set; } = "Zoom in";
+    [Parameter] public string ZoomOutLabel { get; set; } = "Zoom out";
+
+    /// <summary>Text of the zoom level button (it zooms to 100%).</summary>
+    [Parameter] public string ZoomLevelLabel { get; set; } = "Zoom to 100%";
+
+    [Parameter] public string FitViewLabel { get; set; } = "Fit view";
+
+    /// <summary>Text of the lock button while the view is unlocked (its click locks it).</summary>
+    [Parameter] public string LockLabel { get; set; } = "Lock";
+
+    /// <summary>Text of the lock button while the view is locked (its click unlocks it).</summary>
+    [Parameter] public string UnlockLabel { get; set; } = "Unlock";
 
     [Parameter] public bool Horizontal { get; set; }
     [Parameter] public PanelPosition PanelPosition { get; set; } = PanelPosition.BottomLeft;
@@ -45,12 +78,36 @@
     [Parameter] public EventCallback OnZoomOut { get; set; }
     [Parameter] public EventCallback OnFitView { get; set; }
 
+    /// <summary>The zoom level button was clicked: the view zooms to 100%.</summary>
+    [Parameter] public EventCallback OnZoomLevelClick { get; set; }
+
     /// <summary>The lock changed: true = unlocked (<c>onInteractiveChange</c>).</summary>
     [Parameter] public EventCallback<bool> OnInteractiveChange { get; set; }
 
     [Parameter] public string? Class { get; set; }
 
     private bool Locked => Flow?.IsLocked ?? false;
+
+    /// <summary>Text of the lock button in its current state.</summary>
+    public string LockButtonLabel => Locked ? UnlockLabel : LockLabel;
+
+    /// <summary>The zoom level as shown (<see cref="ZoomLevelFormat" /> applied with <see cref="Culture" />).</summary>
+    public string ZoomLevelText
+    {
+        get
+        {
+            var percent = (Flow?.Viewport.Zoom ?? 1) * 100;
+            var culture = Culture ?? CultureInfo.CurrentCulture;
+            try
+            {
+                return string.Format(culture, ZoomLevelFormat, percent);
+            }
+            catch (FormatException)
+            {
+                return percent.ToString("0", culture) + "%";
+            }
+        }
+    }
 
     private IDisposable? _following;
 
@@ -68,6 +125,12 @@
     {
         if (Flow != null) await Flow.ZoomOut(AnimationDuration);
         await OnZoomOut.InvokeAsync();
+    }
+
+    private async Task ZoomTo100()
+    {
+        if (Flow != null) await Flow.ZoomTo(1, AnimationDuration);
+        await OnZoomLevelClick.InvokeAsync();
     }
 
     private async Task Fit()

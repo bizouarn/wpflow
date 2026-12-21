@@ -117,6 +117,10 @@ public partial class MainWindow : Window
         Flow.EdgesSource = schema.Relations;
         Flow.NodeFactory = schema.NodeFactory;
         Flow.EdgeFactory = schema.EdgeFactory;
+        // A full editor: with sources, the view only writes into the ViewModels by itself (undo, Delete, cut and paste) when asked.
+        Flow.HistoryEnabled = true;
+        Flow.DeleteKeyEnabled = true;
+        Flow.ClipboardShortcutsEnabled = true;
 
         Flow.CommandsReceiveEventArgs = true; // to know which column is targeted
         Flow.NodeClickCommand = new Command<ElementEventArgs>(OnNodeClicked);

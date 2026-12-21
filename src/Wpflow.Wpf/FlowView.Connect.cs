@@ -139,7 +139,7 @@ public partial class FlowView
     /// <summary>Accepted handle closest to the mouse (within <see cref="ConnectionRadius" />), or <c>null</c>.</summary>
     private HandleRef? FindCandidate(HandleRef from, XYPosition mouseFlow) =>
         ConnectionSearch.FindCandidate(from, mouseFlow, ConnectionRadius, ConnectionMode,
-            _handleMap, NodeLookup);
+            _handleMap, NodeLookup, ConnectAnywhereOnNode);
 
     /// <summary>Is the connection allowed (duplicate, validators of the view and of the handles)?</summary>
     private bool Validate(HandleRef from, HandleRef target, out Connection connection) =>

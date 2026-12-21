@@ -95,6 +95,47 @@ public sealed class MvvmTests : FlowViewTestContext
     }
 
     [Fact]
+    public void With_a_source_history_keyboard_deletion_and_clipboard_shortcuts_are_off_unless_given()
+    {
+        var bound = Render();
+        Assert.False(bound.Instance.HistoryEnabled);
+        Assert.False(bound.Instance.DeleteKeyEnabled);
+        Assert.False(bound.Instance.ClipboardShortcutsEnabled);
+
+        var asked = Render(p =>
+        {
+            p.Add(f => f.HistoryEnabled, true);
+            p.Add(f => f.DeleteKeyEnabled, true);
+            p.Add(f => f.ClipboardShortcutsEnabled, true);
+        });
+        Assert.True(asked.Instance.HistoryEnabled);
+        Assert.True(asked.Instance.DeleteKeyEnabled);
+        Assert.True(asked.Instance.ClipboardShortcutsEnabled);
+
+        var plain = Render<FlowView>(p => p.Add(f => f.FitViewOnInit, false));
+        Assert.True(plain.Instance.HistoryEnabled);
+        Assert.True(plain.Instance.DeleteKeyEnabled);
+        Assert.True(plain.Instance.ClipboardShortcutsEnabled);
+    }
+
+    [Fact]
+    public async Task With_a_source_the_delete_key_removes_no_view_model_unless_asked()
+    {
+        var cut = Render();
+        await Measure(cut);
+        await cut.InvokeAsync(() => cut.Instance.SelectAll());
+
+        await cut.Find(Css.Flow).KeyDownAsync(new KeyboardEventArgs { Key = "Delete" });
+        Assert.Equal(2, _tasks.Count);
+
+        var asked = Render(p => p.Add(f => f.DeleteKeyEnabled, true));
+        await Measure(asked);
+        await asked.InvokeAsync(() => asked.Instance.SelectAll());
+        await asked.Find(Css.Flow).KeyDownAsync(new KeyboardEventArgs { Key = "Delete" });
+        Assert.Empty(_tasks);
+    }
+
+    [Fact]
     public async Task The_collections_are_projected_and_followed()
     {
         var cut = Render();
@@ -155,7 +196,7 @@ public sealed class MvvmTests : FlowViewTestContext
     [Fact]
     public async Task A_drag_writes_into_the_view_model_and_undo_brings_it_back()
     {
-        var cut = Render();
+        var cut = Render(p => p.Add(f => f.HistoryEnabled, true)); // off by default with a source
         await Measure(cut);
 
         await Drag(cut, "a", 50, 30);
@@ -191,6 +232,7 @@ public sealed class MvvmTests : FlowViewTestContext
             p.Add(f => f.EdgesSource, links);
             p.Add(f => f.NodeMapping, new NodeMapping { PositionPath = "Location" });
             p.Add(f => f.FitViewOnInit, false);
+            p.Add(f => f.HistoryEnabled, true); // off by default with a source
         });
         await Measure(cut);
         Assert.Equal(new XYPosition(300, 100), cut.Instance.Nodes[1].Position);
@@ -406,7 +448,7 @@ public sealed class MvvmTests : FlowViewTestContext
     [Fact]
     public async Task A_deletion_removes_the_view_models_and_undo_puts_the_same_ones_back()
     {
-        var cut = Render();
+        var cut = Render(p => p.Add(f => f.HistoryEnabled, true)); // off by default with a source
         await Measure(cut);
         var first = _tasks[0];
 

@@ -625,20 +625,20 @@ public partial class FlowView
     {
         base.OnKeyDown(e);
         var ctrl = Keyboard.Modifiers.HasFlag(ModifierKeys.Control);
-        if (DeleteKeys.Contains(e.Key))
+        if (DeleteKeyEnabled && DeleteKeys.Contains(e.Key))
         {
             DeleteSelection();
             e.Handled = true;
         }
-        else if (ctrl && e.Key == Key.C)
+        else if (ctrl && e.Key == Key.C && ClipboardShortcutsEnabled)
         {
             e.Handled = Copy();
         }
-        else if (ctrl && e.Key == Key.X)
+        else if (ctrl && e.Key == Key.X && ClipboardShortcutsEnabled)
         {
             e.Handled = Cut();
         }
-        else if (ctrl && e.Key == Key.V)
+        else if (ctrl && e.Key == Key.V && ClipboardShortcutsEnabled)
         {
             e.Handled = Paste();
         }

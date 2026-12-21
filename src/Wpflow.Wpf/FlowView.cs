@@ -305,6 +305,21 @@ public partial class FlowView : ContentControl, IEditHost
         set => SetValue(ConnectionRadiusProperty, value);
     }
 
+    /// <summary>Releasing a wire anywhere over the box of a node connects it to the compatible handle of that node closest to the pointer.</summary>
+    public static readonly DependencyProperty ConnectAnywhereOnNodeProperty = DependencyProperty.Register(
+        nameof(ConnectAnywhereOnNode), typeof(bool), typeof(FlowView), new PropertyMetadata(false));
+
+    /// <summary>
+    ///     True: when no handle lies within <see cref="ConnectionRadius" />, a wire dragged and released over the box of a
+    ///     node targets the compatible handle of that node closest to the pointer (the innermost node, for nested ones). False
+    ///     (default): only a handle within the radius is a target.
+    /// </summary>
+    public bool ConnectAnywhereOnNode
+    {
+        get => (bool)GetValue(ConnectAnywhereOnNodeProperty);
+        set => SetValue(ConnectAnywhereOnNodeProperty, value);
+    }
+
     public bool AutoApplyChanges
     {
         get => (bool)GetValue(AutoApplyChangesProperty);
@@ -480,6 +495,9 @@ public partial class FlowView : ContentControl, IEditHost
 
     /// <summary>Selects a node (used by accessibility and keyboard navigation).</summary>
     public void SelectNode(string id, bool additive = false) => Select([id], [], additive);
+
+    /// <summary>Selects an edge (with <paramref name="additive" />, keeps the current selection).</summary>
+    internal void SelectEdge(string id, bool additive) => Select([], [id], additive);
 
     public override void OnApplyTemplate()
     {

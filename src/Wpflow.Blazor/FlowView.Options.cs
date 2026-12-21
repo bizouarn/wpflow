@@ -66,7 +66,21 @@ public partial class FlowView
     [Parameter] public string PanActivationKey { get; set; } = "Space";
     [Parameter] public string ZoomActivationKey { get; set; } = "Control";
     [Parameter] public IReadOnlyList<string> DeleteKeys { get; set; } = ["Delete", "Backspace"];
-    [Parameter] public bool DeleteKeyEnabled { get; set; } = true;
+
+    // Not an auto property: its default depends on the sources (BL0007 warns about parameters written by the component itself).
+#pragma warning disable BL0007
+    /// <summary>
+    ///     The keys of <see cref="DeleteKeys" /> delete the selection. True by default; false by default with
+    ///     <see cref="NodesSource" /> or <see cref="EdgesSource" /> (see <see cref="HistoryEnabled" />).
+    /// </summary>
+    [Parameter]
+    public bool DeleteKeyEnabled
+    {
+        get => _deleteKeyEnabled ?? !BoundToSources;
+        set => _deleteKeyEnabled = value;
+    }
+#pragma warning restore BL0007
+
     [Parameter] public double NodeDragThreshold { get; set; } = 1;
     [Parameter] public double ConnectionDragThreshold { get; set; } = 1;
     [Parameter] public double PaneDragThreshold { get; set; } = 1;
@@ -94,6 +108,13 @@ public partial class FlowView
 
     /// <summary>Radius (screen pixels) within which a handle snaps the wire (<c>connectionRadius</c>).</summary>
     [Parameter] public double ConnectionRadius { get; set; } = 20;
+
+    /// <summary>
+    ///     True: when no handle lies within <see cref="ConnectionRadius" />, a wire dragged and released over the box of a node
+    ///     targets the compatible handle of that node closest to the pointer (the innermost node, for nested ones). False
+    ///     (default): only a handle within the radius is a target.
+    /// </summary>
+    [Parameter] public bool ConnectAnywhereOnNode { get; set; }
 
     /// <summary>Range (screen pixels) to catch the end of an edge.</summary>
     [Parameter] public double ReconnectRadius { get; set; } = 24;
@@ -182,8 +203,42 @@ public partial class FlowView
 
     // ---------- History ----------
 
-    /// <summary>Keeps an undo/redo history (Ctrl+Z, Ctrl+Y).</summary>
-    [Parameter] public bool HistoryEnabled { get; set; } = true;
+    // Not an auto property: its default depends on the sources (BL0007 warns about parameters written by the component itself).
+#pragma warning disable BL0007
+    /// <summary>
+    ///     Keeps an undo/redo history (Ctrl+Z, Ctrl+Y). True by default; false by default with <see cref="NodesSource" /> or
+    ///     <see cref="EdgesSource" />: an undo writes into the ViewModels, so a view bound to them only does it when the application
+    ///     asks for it (the parameter given). The same goes for <see cref="DeleteKeyEnabled" /> and
+    ///     <see cref="ClipboardShortcutsEnabled" />.
+    /// </summary>
+    [Parameter]
+    public bool HistoryEnabled
+    {
+        get => _historyEnabled ?? !BoundToSources;
+        set => _historyEnabled = value;
+    }
+#pragma warning restore BL0007
+
+    // Not an auto property: its default depends on the sources (BL0007 warns about parameters written by the component itself).
+#pragma warning disable BL0007
+    /// <summary>
+    ///     Ctrl+C, Ctrl+X and Ctrl+V copy, cut and paste the selection. True by default; false by default with
+    ///     <see cref="NodesSource" /> or <see cref="EdgesSource" /> (cutting and pasting remove and add ViewModels). The methods
+    ///     <see cref="Copy" />, <see cref="Cut" /> and <see cref="Paste" /> still work.
+    /// </summary>
+    [Parameter]
+    public bool ClipboardShortcutsEnabled
+    {
+        get => _clipboardShortcutsEnabled ?? !BoundToSources;
+        set => _clipboardShortcutsEnabled = value;
+    }
+#pragma warning restore BL0007
+
+    // The settings that write into the ViewModels by themselves: null = not given, the default depends on the sources.
+    private bool? _historyEnabled, _deleteKeyEnabled, _clipboardShortcutsEnabled;
+
+    /// <summary>The view shows ViewModels (<see cref="NodesSource" /> or <see cref="EdgesSource" />).</summary>
+    private bool BoundToSources => NodesSource != null || EdgesSource != null;
 
     [Parameter] public int HistoryLimit { get; set; } = 100;
 

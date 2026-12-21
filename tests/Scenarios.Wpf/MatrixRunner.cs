@@ -459,6 +459,8 @@ internal static class MatrixRunner
             }),
             ["handle.drag-connect"] = DragHandle(),
             ["handle.drag-void"] = P(() => DragTo(HandlePoint("customers", "id", HandleType.Source), Blank)),
+            ["handle.drag-to-node"] = DragToNode(),
+            ["connect-anywhere.handle.drag-to-node"] = DragToNode(),
             ["handle.drag-released-outside"] = P(() => DragTo(HandlePoint("customers", "id", HandleType.Source), Outside())),
             ["handle.drag-interrupted"] = P(() => Interrupted(HandlePoint("customers", "id", HandleType.Source), Blank)),
             ["handle.right-click"] = P(() => RightAt(HandlePoint("customers", "id", HandleType.Source))),
@@ -479,6 +481,7 @@ internal static class MatrixRunner
             }),
 
             ["controls.zoom-in"] = P(() => Control("PART_ZoomIn")),
+            ["controls.zoom-level"] = P(() => Control("PART_ZoomLevel")),
             ["controls.zoom-out"] = P(() => Control("PART_ZoomOut")),
             ["controls.fit"] = P(() => Control("PART_Fit")),
             ["controls.lock"] = P(() => Control("PART_Lock")),
@@ -551,6 +554,8 @@ internal static class MatrixRunner
         Play DragPane() => P(() => DragBy(Blank, 80, 40));
 
         Play DragHandle() => P(() => DragTo(HandlePoint("customers", "id", HandleType.Source), HandlePoint("lines", "id", HandleType.Target)));
+
+        Play DragToNode() => P(() => DragTo(HandlePoint("customers", "id", HandleType.Source), Title("lines")));
 
         Play DeleteKey() => P(async () => { Key(VkDelete); await Task.Delay(200); }, () => Select("orders"));
 

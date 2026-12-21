@@ -228,6 +228,23 @@ Without a factory or a command, a connection or a drop adds nothing to the sourc
 
 Writes do not loop back.
 
+### What the view writes by itself
+
+Three settings let a key press add or remove ViewModels, or rewrite them, without the application asking: the view's history (Ctrl+Z / Ctrl+Y rewrite the ViewModels), the deletion keys (they remove ViewModels from the collection) and the clipboard shortcuts (Ctrl+X removes, Ctrl+V adds through `NodeFactory`). With `NodesSource` or `EdgesSource`, they are **off by default**; turn on those your editor needs:
+
+```xml
+<flow:FlowView NodesSource="{Binding Tasks}" EdgesSource="{Binding Links}"
+               HistoryEnabled="True" DeleteKeyEnabled="True" ClipboardShortcutsEnabled="True" />
+```
+
+| Setting | Without a source | With a source, unless set |
+|---|---|---|
+| `HistoryEnabled` | `true` | `false` |
+| `DeleteKeyEnabled` | `true` | `false` |
+| `ClipboardShortcutsEnabled` | `true` | `false` |
+
+A value set by the application always wins: in XAML or code, by a `Style` or by a binding, before or after the source. The explicit calls still work whatever these settings say: `Undo()`, `DeleteElements`, `Copy()` / `Cut()` / `Paste()`, the routed commands (`FlowCommands`) and the controller. A history of the application (`History`, below) is not affected. In Blazor, the parameters have the same names and the same defaults.
+
 ### Refusing or adjusting a change
 
 A ViewModel has the last word. If it raises `PropertyChanged` while the view is writing a value to it, the view **reads it back** after the write and displays what it contains: a setter that clamps a position, snaps it to a grid or refuses it (locked element) is followed. To refuse, do not change the field but **still raise** `PropertyChanged`; without a notification, the view keeps the value it wrote.
@@ -349,7 +366,7 @@ The controller only exposes these operations, not the control.
 
 ## Undo / Redo
 
-With a source, Ctrl+Z works for the changes made by the view: the history keeps record states and writes the difference back to your ViewModels, for **all mapped properties** (a deleted node comes back with the **same** ViewModel).
+With a source and `HistoryEnabled="True"` (off by default with a source, see [above](#what-the-view-writes-by-itself)), Ctrl+Z works for the changes made by the view: the history keeps record states and writes the difference back to your ViewModels, for **all mapped properties** (a deleted node comes back with the **same** ViewModel).
 
 Changes made directly by your code are not in this history, and undoing a gesture does not revert them: a property changed by a background task keeps its new value. The **geometry** is an exception (position, size, selection, rotation, ends of an edge): it is restored even if your code adjusted it after the gesture, for example by aligning a node at the end of a drag.
 

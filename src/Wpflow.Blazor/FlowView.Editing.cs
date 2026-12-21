@@ -288,13 +288,13 @@ public partial class FlowView
                 case "a" when !DisableKeyboardA11y:
                     await SelectAll();
                     return;
-                case "c":
+                case "c" when ClipboardShortcutsEnabled:
                     Copy();
                     return;
-                case "x":
+                case "x" when ClipboardShortcutsEnabled:
                     await Cut();
                     return;
-                case "v":
+                case "v" when ClipboardShortcutsEnabled:
                     await Paste();
                     return;
                 case "z" when e.ShiftKey:

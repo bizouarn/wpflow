@@ -86,8 +86,39 @@ public partial class FlowView
     /// </summary>
     internal bool NodeTemplatesGetData { get; private set; }
 
+    /// <summary>The view shows ViewModels (<see cref="NodesSource" /> or <see cref="EdgesSource" />).</summary>
+    private bool BoundToSources => NodesSource != null || EdgesSource != null;
+
+    /// <summary>
+    ///     Defaults of the settings that write into the ViewModels by themselves (undo, keyboard deletion, cut and paste): off with
+    ///     a source, while the application has not set a value (locally, by a style or a binding). Written with
+    ///     <c>SetCurrentValue</c>, which any value of the application replaces. Not a coercion: during a <c>SetValue</c>, a coercion
+    ///     still sees the previous value source, and would refuse a value set after the source.
+    /// </summary>
+    private void ApplySourceDefaults()
+    {
+        ApplySourceDefault(HistoryEnabledProperty, false);
+        ApplySourceDefault(DeleteKeyEnabledProperty, false);
+        ApplySourceDefault(ClipboardShortcutsEnabledProperty, false);
+    }
+
+    private void ApplySourceDefault(DependencyProperty property, object whenBound)
+    {
+        var source = DependencyPropertyHelper.GetValueSource(this, property);
+        if (source.BaseValueSource != BaseValueSource.Default) return; // the application chose
+        if (BoundToSources)
+        {
+            if (!Equals(GetValue(property), whenBound)) SetCurrentValue(property, whenBound);
+        }
+        else if (source.IsCurrent)
+        {
+            InvalidateProperty(property); // back to the default of an unbound view
+        }
+    }
+
     private void ResetNodeSource()
     {
+        ApplySourceDefaults();
         _nodeSource?.Dispose();
         _nodeSource = null;
         if (NodeTemplatesGetData != (NodesSource != null))
@@ -114,6 +145,7 @@ public partial class FlowView
 
     private void ResetEdgeSource()
     {
+        ApplySourceDefaults();
         _edgeSource?.Dispose();
         _edgeSource = null;
         if (EdgesSource is { } source) AttachEdgeSource(source);

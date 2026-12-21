@@ -52,6 +52,9 @@ internal sealed class EdgeVisual : FrameworkElement, IEdgePart
         EdgeId = edgeId;
     }
 
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() =>
+        new EdgeAutomationPeer(this, EdgeId);
+
     public string EdgeId { get; }
     public string? LastAria { get; set; }
 
@@ -238,6 +241,9 @@ internal sealed class EdgeTemplateVisual : ContentControl, IEdgePart
         Focusable = false;
         IsTabStop = false;
     }
+
+    protected override System.Windows.Automation.Peers.AutomationPeer OnCreateAutomationPeer() =>
+        new EdgeAutomationPeer(this, EdgeId);
 
     public string EdgeId { get; }
     public string? LastAria { get; set; }

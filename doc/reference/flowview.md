@@ -46,6 +46,7 @@ The `Content` is an **overlay** displayed above the graph; it only accepts one e
 | `NodeExtent` | `Rect?` | `null` | Area in which nodes must stay (flow coordinates). |
 | `ConnectionMode` | `ConnectionMode` | `Strict` | `Strict` or `Loose`. |
 | `ConnectionRadius` | `double` | 20 | Snap distance of a connection. |
+| `ConnectAnywhereOnNode` | `bool` | `false` | When no handle lies within `ConnectionRadius`, a wire released over the box of a node connects to the compatible handle of that node closest to the pointer (the innermost node, for nested ones). |
 | `IsValidConnection` | `Func<Connection,bool>?` | `null` | Custom validation (dependency property, bindable). |
 | `IsValidConnectionAsync` | `Func<Connection,CancellationToken,Task<bool>>?` | `null` | Asynchronous validation (server call, database), consulted after the synchronous checks and only for a connection that passed them. While the wire hovers a handle it runs in the background (handle `Pending` in WPF, class `wf-pending` in Blazor); the token is canceled when the wire leaves the handle or the gesture ends. On release the view waits for the result. A validator that throws refuses the connection. |
 
@@ -137,6 +138,8 @@ On the command side, `CommandsReceiveEventArgs="True"` makes `NodeClickCommand`,
 | `ZoomOnScroll` / `ZoomOnPinch` / `ZoomOnDoubleClick` | `bool` | `true` | Zoom with the wheel, with pinch, on double click on the background (×2, animated). |
 | `Gestures` | `FlowGestureMap?` | `FlowGestureMap.Default` | The table of the gestures that are not settings of their own, like `EditorGestures.Mappings` of Nodify: `CutEdges` (`Alt+Click`, then drag on the background), `DisconnectHandle` (`Alt+Click` on a handle), `SplitEdge` (off; `DoubleClick` in Nodify). A `null` gesture turns its action off, a `null` table all of them. In XAML: `Gestures="CutEdges=Ctrl+Alt+Click; SplitEdge=DoubleClick"`. See [Interactions](../learn/09-interactions.md#the-gesture-table). |
 | `DeleteKeys` | `IReadOnlyList<Key>` | `Delete`, `Back` | Deletion keys; empty = no keyboard deletion. |
+| `DeleteKeyEnabled` | `bool` | `true`; `false` with `NodesSource` / `EdgesSource` | The deletion keys delete the selection. See [defaults with ViewModels](../learn/13-mvvm.md#what-the-view-writes-by-itself). |
+| `ClipboardShortcutsEnabled` | `bool` | `true`; `false` with `NodesSource` / `EdgesSource` | Ctrl+C, Ctrl+X, Ctrl+V copy, cut and paste the selection. `Copy()`, `Cut()`, `Paste()` and the routed commands always work. |
 | `SelectionKey` / `MultiSelectionKey` / `ZoomActivationKey` | `ModifierKeys` | `Shift` / `Control` / `Control` | Modifiers: selection rectangle, adding to the selection, forced zoom. |
 | `PanActivationKey` | `Key` | `Space` | While held, dragging pans the view even over a node. |
 | `NodeDragThreshold` / `ConnectionDragThreshold` / `PaneDragThreshold` | `double` | 1 | Pixels to cross before the gesture starts. A press stays a click as long as the mouse does not move more than 4 px away, or the threshold if it is larger; a drag brought back to its start is not a click. If the view loses capture in the middle of a gesture (dialog box), the gesture ends and its end events are raised. |
@@ -165,7 +168,7 @@ On the command side, `CommandsReceiveEventArgs="True"` makes `NodeClickCommand`,
 | `NodesInitialized` | `bool` (read-only) | — | All visible nodes are measured. |
 | `ConnectionState` | `FlowConnectionState?` (read-only) | `null` | Connection in progress: origin, position, target, validity (`useConnection`). |
 | `AutoConnect` | `bool` | `true` | False: a connection raises `ConnectRequested` without creating an edge; the rest of the state is still applied by the view. |
-| `HistoryEnabled` / `HistoryLimit` | `bool` / `int` | `true` / 100 | History of the view (no effect on `History`, the ViewModel's). |
+| `HistoryEnabled` / `HistoryLimit` | `bool` / `int` | `true` (`false` with `NodesSource` / `EdgesSource`) / 100 | History of the view, Ctrl+Z / Ctrl+Y (no effect on `History`, the ViewModel's). |
 
 Attached properties, to set on an element of a node template: `flow:FlowView.NoDrag="True"`, `NoPan`, `NoWheel` (equivalents of `nodrag`, `nopan`, `nowheel`), and `flow:NodeHost.DragHandle="grip"` for the area that moves the node when `Node.DragHandle = "grip"`.
 

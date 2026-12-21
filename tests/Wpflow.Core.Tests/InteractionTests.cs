@@ -290,6 +290,49 @@ public sealed class InteractionTests
     }
 
     [Fact]
+    public void FindCandidate_anywhere_on_node_targets_the_closest_compatible_handle_of_the_box_under_the_pointer()
+    {
+        var nodes = new Dictionary<string, Node> { ["a"] = N("a", 0, 0), ["b"] = N("b", 300, 100) };
+        var src = new HandleRef("a", Handles()["a"][1]);
+        var middle = new XYPosition(350, 125); // inside b, 29 px from its target handle
+
+        Assert.Null(ConnectionSearch.FindCandidate(src, middle, 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id)));
+        var hit = ConnectionSearch.FindCandidate(src, middle, 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id), true);
+        Assert.Equal(("b", HandleType.Target), (hit!.NodeId, hit.Info.Type));
+        // loose mode: the closest handle of b wins, here its source handle at the bottom
+        var loose = ConnectionSearch.FindCandidate(src, new XYPosition(350, 135), 1, ConnectionMode.Loose, Handles(), id => nodes.GetValueOrDefault(id), true);
+        Assert.Equal("x", loose!.Info.Id);
+        // outside every box, or over the origin node: nothing
+        Assert.Null(ConnectionSearch.FindCandidate(src, new XYPosition(600, 500), 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id), true));
+        Assert.Null(ConnectionSearch.FindCandidate(src, new XYPosition(50, 20), 1, ConnectionMode.Loose, Handles(), id => nodes.GetValueOrDefault(id), true));
+        // a non-connectable node is not a target, even under the pointer
+        nodes["b"] = N("b", 300, 100) with { Connectable = false };
+        Assert.Null(ConnectionSearch.FindCandidate(src, middle, 20, ConnectionMode.Strict, Handles(), id => nodes.GetValueOrDefault(id), true));
+    }
+
+    [Fact]
+    public void FindCandidate_anywhere_on_node_prefers_the_innermost_box_and_a_handle_in_the_radius()
+    {
+        var nodes = new Dictionary<string, Node>
+        {
+            ["a"] = N("a", 0, 0), ["group"] = N("group", 200, 0, 400, 300), ["b"] = N("b", 300, 100)
+        };
+        var handles = new Dictionary<string, IReadOnlyList<HandleInfo>>
+        {
+            ["a"] = Handles()["a"], ["group"] = [H("g", HandleType.Target, Position.Left, -4, 146)], ["b"] = Handles()["b"]
+        };
+        var src = new HandleRef("a", Handles()["a"][1]);
+
+        var inner = ConnectionSearch.FindCandidate(src, new XYPosition(350, 125), 20, ConnectionMode.Strict, handles, id => nodes.GetValueOrDefault(id), true);
+        Assert.Equal("b", inner!.NodeId);
+        var outer = ConnectionSearch.FindCandidate(src, new XYPosition(500, 250), 20, ConnectionMode.Strict, handles, id => nodes.GetValueOrDefault(id), true);
+        Assert.Equal(("group", "g"), (outer!.NodeId, outer.Info.Id));
+        // a handle within the radius wins over the box under the pointer
+        var near = ConnectionSearch.FindCandidate(src, new XYPosition(205, 150), 20, ConnectionMode.Strict, handles, id => nodes.GetValueOrDefault(id), true);
+        Assert.Equal("group", near!.NodeId);
+    }
+
+    [Fact]
     public void FindCandidate_skips_the_origin_node_hidden_and_non_connectable_nodes()
     {
         var nodes = new Dictionary<string, Node> { ["a"] = N("a", 0, 0), ["b"] = N("b", 300, 100) with { Connectable = false } };

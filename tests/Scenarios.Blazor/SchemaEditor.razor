@@ -60,6 +60,8 @@
             ["NodesSource"] = schema.Tables, ["EdgesSource"] = schema.Relations,
             ["NodeMapping"] = _nodeMapping, ["EdgeMapping"] = _edgeMapping,
             ["NodeFactory"] = (Func<Node, object?>)schema.NodeFactory, ["EdgeFactory"] = (Func<Edge, object?>)schema.EdgeFactory,
+            // A full editor: with sources, the view only writes into the ViewModels by itself (undo, Delete, cut and paste) when asked.
+            ["HistoryEnabled"] = true, ["DeleteKeyEnabled"] = true, ["ClipboardShortcutsEnabled"] = true,
             ["AutoConnect"] = false, ["OnConnect"] = EventCallback.Factory.Create<Connection>(this, schema.Connect),
             ["IsValidConnection"] = (Func<Connection, bool>)schema.CanConnect,
             ["OnBeforeDelete"] = (Func<DeleteRequest, Task<bool>>)(r => Task.FromResult(schema.MayDelete(r.Nodes, r.Edges)))

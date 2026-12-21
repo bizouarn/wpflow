@@ -69,6 +69,7 @@ public static class EventCatalog
         Part("ZoomIn", ["FlowControls.ZoomedIn"], ["FlowControls.OnZoomIn"]),
         Part("ZoomOut", ["FlowControls.ZoomedOut"], ["FlowControls.OnZoomOut"]),
         Part("FitView", ["FlowControls.FitViewClicked"], ["FlowControls.OnFitView"]),
+        Part("ZoomLevelClick", ["FlowControls.ZoomLevelClicked"], ["FlowControls.OnZoomLevelClick"]),
         Part("InteractiveChange", ["FlowControls.InteractiveChanged"], ["FlowControls.OnInteractiveChange"]),
         Part("MiniMapNodeClick", ["MiniMap.NodeClick"], ["FlowMiniMap.OnNodeClick"]),
         Part("HandleConnected", ["Handle.Connected"], ["FlowHandle.OnConnected"]),
