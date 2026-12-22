@@ -6,11 +6,11 @@ using System.Windows.Controls.Primitives;
 namespace Wpflow.Wpf;
 
 /// <summary>Zoom, fit and lock buttons (equivalent of <c>&lt;Controls&gt;</c>).</summary>
-public sealed class FlowControls : Control
+public class FlowControls : Control
 {
     private FlowView? _flow;
     private ToggleButton? _lock;
-    private Button? _zoomIn, _zoomOut, _zoomLevel, _fit;
+    private Button? _zoomIn, _zoomOut, _fit;
     private StackPanel? _panel;
 
     static FlowControls()
@@ -57,24 +57,9 @@ public sealed class FlowControls : Control
     public static readonly DependencyProperty FitViewOptionsProperty = DependencyProperty.Register(
         nameof(FitViewOptions), typeof(FitViewOptions), typeof(FlowControls), new PropertyMetadata(null));
 
-    /// <summary>Shows the zoom level of the view (for example "100%") between the zoom buttons; a click on it zooms to 100%.</summary>
-    public static readonly DependencyProperty ShowZoomLevelProperty = DependencyProperty.Register(
-        nameof(ShowZoomLevel), typeof(bool), typeof(FlowControls), new PropertyMetadata(false, (d, _) => ((FlowControls)d).ApplyOptions()));
-
-    /// <summary>Composite format of the zoom level, given the zoom in percent (a <c>double</c>); default <c>{0:0}%</c>.</summary>
-    public static readonly DependencyProperty ZoomLevelFormatProperty = DependencyProperty.Register(
-        nameof(ZoomLevelFormat), typeof(string), typeof(FlowControls), new PropertyMetadata("{0:0}%", (d, _) => ((FlowControls)d).ShowLevel()));
-
-    private static readonly DependencyPropertyKey ZoomLevelTextKey = DependencyProperty.RegisterReadOnly(
-        nameof(ZoomLevelText), typeof(string), typeof(FlowControls), new PropertyMetadata(""));
-
-    /// <summary>The zoom level as shown (<see cref="ZoomLevelFormat" /> applied with the culture of <see cref="FrameworkElement.Language" />).</summary>
-    public static readonly DependencyProperty ZoomLevelTextProperty = ZoomLevelTextKey.DependencyProperty;
-
     // The texts of the buttons: tooltip and UI Automation name. To translate them, set them (or a Style) with the texts of the application.
     public static readonly DependencyProperty ZoomInLabelProperty = Label(nameof(ZoomInLabel), "Zoom in");
     public static readonly DependencyProperty ZoomOutLabelProperty = Label(nameof(ZoomOutLabel), "Zoom out");
-    public static readonly DependencyProperty ZoomLevelLabelProperty = Label(nameof(ZoomLevelLabel), "Zoom to 100%");
     public static readonly DependencyProperty FitViewLabelProperty = Label(nameof(FitViewLabel), "Fit view");
     public static readonly DependencyProperty LockLabelProperty = Label(nameof(LockLabel), "Lock");
     public static readonly DependencyProperty UnlockLabelProperty = Label(nameof(UnlockLabel), "Unlock");
@@ -91,9 +76,6 @@ public sealed class FlowControls : Control
     public event EventHandler? ZoomedIn;
     public event EventHandler? ZoomedOut;
     public event EventHandler? FitViewClicked;
-
-    /// <summary>The zoom level button was clicked: the view zooms to 100%.</summary>
-    public event EventHandler? ZoomLevelClicked;
 
     /// <summary>The lock was toggled; the argument is the "interactive" state (true = unlocked).</summary>
     public event EventHandler<bool>? InteractiveChanged;
@@ -146,20 +128,6 @@ public sealed class FlowControls : Control
         set => SetValue(FitViewOptionsProperty, value);
     }
 
-    public bool ShowZoomLevel
-    {
-        get => (bool)GetValue(ShowZoomLevelProperty);
-        set => SetValue(ShowZoomLevelProperty, value);
-    }
-
-    public string ZoomLevelFormat
-    {
-        get => (string)GetValue(ZoomLevelFormatProperty);
-        set => SetValue(ZoomLevelFormatProperty, value);
-    }
-
-    public string ZoomLevelText => (string)GetValue(ZoomLevelTextProperty);
-
     public string ZoomInLabel
     {
         get => (string)GetValue(ZoomInLabelProperty);
@@ -170,13 +138,6 @@ public sealed class FlowControls : Control
     {
         get => (string)GetValue(ZoomOutLabelProperty);
         set => SetValue(ZoomOutLabelProperty, value);
-    }
-
-    /// <summary>Text of the zoom level button (it zooms to 100%).</summary>
-    public string ZoomLevelLabel
-    {
-        get => (string)GetValue(ZoomLevelLabelProperty);
-        set => SetValue(ZoomLevelLabelProperty, value);
     }
 
     public string FitViewLabel
@@ -221,7 +182,6 @@ public sealed class FlowControls : Control
         _panel = GetTemplateChild("PART_Panel") as StackPanel;
         _zoomIn = GetTemplateChild("PART_ZoomIn") as Button;
         _zoomOut = GetTemplateChild("PART_ZoomOut") as Button;
-        _zoomLevel = GetTemplateChild("PART_ZoomLevel") as Button;
         _fit = GetTemplateChild("PART_Fit") as Button;
         _lock = GetTemplateChild("PART_Lock") as ToggleButton;
         if (_zoomIn != null)
@@ -235,12 +195,6 @@ public sealed class FlowControls : Control
             {
                 _flow?.ZoomOut(AnimationDuration);
                 ZoomedOut?.Invoke(this, EventArgs.Empty);
-            };
-        if (_zoomLevel != null)
-            _zoomLevel.Click += (_, _) =>
-            {
-                _flow?.ZoomTo(1, AnimationDuration);
-                ZoomLevelClicked?.Invoke(this, EventArgs.Empty);
             };
         if (_fit != null)
             _fit.Click += (_, _) =>
@@ -274,7 +228,6 @@ public sealed class FlowControls : Control
         var zoom = ShowZoom ? Visibility.Visible : Visibility.Collapsed;
         if (_zoomIn != null) _zoomIn.Visibility = zoom;
         if (_zoomOut != null) _zoomOut.Visibility = zoom;
-        if (_zoomLevel != null) _zoomLevel.Visibility = ShowZoomLevel ? Visibility.Visible : Visibility.Collapsed;
         if (_fit != null) _fit.Visibility = ShowFitView ? Visibility.Visible : Visibility.Collapsed;
         if (_lock != null) _lock.Visibility = ShowInteractive ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -282,25 +235,7 @@ public sealed class FlowControls : Control
     private void OnFlowChanged(object? sender, EventArgs e)
     {
         if (_lock != null && _flow != null) _lock.IsChecked = _flow.IsLocked;
-        ShowLevel();
         ShowLockLabel();
-    }
-
-    /// <summary>Writes <see cref="ZoomLevelText" /> (only when it changes: the view notifies at each step of a pan).</summary>
-    private void ShowLevel()
-    {
-        var zoom = _flow?.Viewport.Zoom ?? 1;
-        string text;
-        try
-        {
-            text = string.Format(Language.GetSpecificCulture(), ZoomLevelFormat, zoom * 100);
-        }
-        catch (FormatException)
-        {
-            text = (zoom * 100).ToString("0", Language.GetSpecificCulture()) + "%";
-        }
-
-        if (text != ZoomLevelText) SetValue(ZoomLevelTextKey, text);
     }
 
     private void ShowLockLabel()

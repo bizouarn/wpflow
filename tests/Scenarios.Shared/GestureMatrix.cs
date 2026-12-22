@@ -170,7 +170,6 @@ public static class GestureMatrix
         G("controls.zoom-in", "Move", "ZoomIn"),
         G("controls.zoom-out", "Move", "ZoomOut"),
         G("controls.fit", "Move", "FitView"),
-        new("controls.zoom-level", "ZoomLevelClick") { Only = ["ZoomLevelClick"] }, // the view may already be at 100%: no movement then
         G("controls.lock", "InteractiveChange false"),
         G("minimap.node-click", "MiniMapNodeClick orders", "Move"),
         G("minimap.wheel", "Move"), // and the zoom of one notch of the surface (zoomStep at 10)

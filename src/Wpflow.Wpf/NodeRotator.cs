@@ -14,7 +14,7 @@ namespace Wpflow.Wpf;
 ///     snaps to <see cref="SnapAngle" />. To place in the root <c>Grid</c> of the node template. The handles and the edges
 ///     stay attached to the unrotated positions, as in React Flow.
 /// </summary>
-public sealed class NodeRotator : Thumb
+public class NodeRotator : Thumb
 {
     public static readonly DependencyProperty SnapAngleProperty = DependencyProperty.Register(
         nameof(SnapAngle), typeof(double), typeof(NodeRotator), new PropertyMetadata(15.0));

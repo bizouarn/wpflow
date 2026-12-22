@@ -15,7 +15,7 @@ namespace Wpflow.Wpf;
 ///     The content of the node must stretch (no fixed <c>Width</c>/<c>Height</c>); the initial size is given with
 ///     <see cref="Node.FixedWidth" /> / <see cref="Node.FixedHeight" />.
 /// </summary>
-public sealed class NodeResizer : Grid
+public class NodeResizer : Grid
 {
     public static readonly DependencyProperty NodeMinWidthProperty = DependencyProperty.Register(
         nameof(NodeMinWidth), typeof(double), typeof(NodeResizer), new PropertyMetadata(60.0));

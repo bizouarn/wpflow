@@ -1297,19 +1297,13 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
     }
 
     [Fact]
-    public async Task The_controls_take_translated_labels_and_show_the_zoom_level()
+    public async Task The_controls_take_translated_labels()
     {
-        var reset = 0;
         var h = Render(configure: p => p.Add(f => f.ChildContent, (RenderFragment)(b =>
         {
             b.OpenComponent<FlowControls>(0);
-            b.AddAttribute(1, nameof(FlowControls.ShowZoomLevel), true);
             b.AddAttribute(2, nameof(FlowControls.ZoomInLabel), "Hineinzoomen");
-            b.AddAttribute(3, nameof(FlowControls.ZoomLevelLabel), "Auf 100 % zoomen");
-            b.AddAttribute(4, nameof(FlowControls.LockLabel), "Sperren");
-            b.AddAttribute(5, nameof(FlowControls.ZoomLevelFormat), "{0:0} %");
-            b.AddAttribute(6, nameof(FlowControls.Culture), System.Globalization.CultureInfo.GetCultureInfo("de-DE"));
-            b.AddAttribute(7, nameof(FlowControls.OnZoomLevelClick), EventCallback.Factory.Create(this, () => reset++));
+            b.AddAttribute(3, nameof(FlowControls.LockLabel), "Sperren");
             b.CloseComponent();
         })));
         await Measure(h);
@@ -1317,15 +1311,6 @@ public sealed class FlowViewFeatureTests : FlowViewTestContext
         var zoomIn = h.Cut.Find("[data-testid='ZoomIn']");
         Assert.Equal(("Hineinzoomen", "Hineinzoomen"), (zoomIn.GetAttribute("title"), zoomIn.GetAttribute("aria-label")));
         Assert.NotEmpty(h.Cut.FindAll("button[aria-label='Sperren']"));
-        Assert.Equal("100 %", h.Cut.Find("[data-testid='ZoomLevel']").TextContent);
-
-        await h.Cut.InvokeAsync(() => h.Flow.ZoomTo(1.5));
-        h.Cut.WaitForAssertion(() => Assert.Equal("150 %", h.Cut.Find("[data-testid='ZoomLevel']").TextContent));
-
-        await h.Cut.Find("button[aria-label='Auf 100 % zoomen']").ClickAsync(new MouseEventArgs());
-        Assert.Equal(1, h.Flow.Viewport.Zoom, 6);
-        Assert.Equal(1, reset);
-        Assert.Empty(Render().Cut.FindAll("[data-testid='ZoomLevel']")); // hidden by default
     }
 
     [Fact]

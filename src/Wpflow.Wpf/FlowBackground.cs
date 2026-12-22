@@ -19,7 +19,7 @@ public sealed record BackgroundLayer(BackgroundVariant Variant = BackgroundVaria
     Brush? Color = null, double? Size = null, double LineWidth = 1, double Offset = 0);
 
 /// <summary>Background of the surface (dots / lines / crosses) that follows the viewport thanks to tiled <c>DrawingBrush</c>es.</summary>
-public sealed class FlowBackground : FrameworkElement
+public class FlowBackground : FrameworkElement
 {
     private sealed class Tile(DrawingBrush? brush, MatrixTransform? transform)
     {

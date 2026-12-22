@@ -481,7 +481,6 @@ internal static class MatrixRunner
             }),
 
             ["controls.zoom-in"] = P(() => Control("PART_ZoomIn")),
-            ["controls.zoom-level"] = P(() => Control("PART_ZoomLevel")),
             ["controls.zoom-out"] = P(() => Control("PART_ZoomOut")),
             ["controls.fit"] = P(() => Control("PART_Fit")),
             ["controls.lock"] = P(() => Control("PART_Lock")),

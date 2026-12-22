@@ -13,7 +13,7 @@ public sealed class MiniMapNodeClickEventArgs(Node node) : EventArgs
 }
 
 /// <summary>Overview of the graph; clicking/dragging moves the viewport. To place in the content (overlay) of a <see cref="FlowView" />.</summary>
-public sealed class MiniMap : FrameworkElement
+public class MiniMap : FrameworkElement
 {
     private static readonly Pen BorderPen = Frozen(new Pen(new SolidColorBrush(Color.FromArgb(0x30, 0, 0, 0)), 1));
 

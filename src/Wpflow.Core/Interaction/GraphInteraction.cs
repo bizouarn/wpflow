@@ -190,7 +190,7 @@ public static class EdgeEndpoints
 }
 
 /// <summary>Undo / redo history by snapshots (immutable nodes and edges: no copy).</summary>
-public sealed class GraphHistory(int limit = 100)
+public class GraphHistory(int limit = 100)
 {
     /// <summary>Number of states kept; when reduced, the oldest ones go at the next modification.</summary>
     public int Limit { get; set; } = limit;
@@ -200,12 +200,12 @@ public sealed class GraphHistory(int limit = 100)
     private readonly List<Snapshot> _undo = new();
     private readonly List<Snapshot> _redo = new();
 
-    public bool CanUndo => _undo.Count > 0;
+    public virtual bool CanUndo => _undo.Count > 0;
 
-    public bool CanRedo => _redo.Count > 0;
+    public virtual bool CanRedo => _redo.Count > 0;
 
     /// <summary>Remembers the current state before a modification; clears the redo stack.</summary>
-    public void Push(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges)
+    public virtual void Push(IReadOnlyList<Node> nodes, IReadOnlyList<Edge> edges)
     {
         _undo.Add(new Snapshot(nodes, edges));
         while (_undo.Count > Math.Max(0, Limit)) _undo.RemoveAt(0);
@@ -213,10 +213,10 @@ public sealed class GraphHistory(int limit = 100)
     }
 
     /// <summary>Pops the previous state (the current state becomes redoable); false if there is none.</summary>
-    public bool TryUndo(IReadOnlyList<Node> currentNodes, IReadOnlyList<Edge> currentEdges, out Snapshot snapshot) =>
+    public virtual bool TryUndo(IReadOnlyList<Node> currentNodes, IReadOnlyList<Edge> currentEdges, out Snapshot snapshot) =>
         Pop(_undo, _redo, currentNodes, currentEdges, out snapshot);
 
-    public bool TryRedo(IReadOnlyList<Node> currentNodes, IReadOnlyList<Edge> currentEdges, out Snapshot snapshot) =>
+    public virtual bool TryRedo(IReadOnlyList<Node> currentNodes, IReadOnlyList<Edge> currentEdges, out Snapshot snapshot) =>
         Pop(_redo, _undo, currentNodes, currentEdges, out snapshot);
 
     // Takes the last state of one stack, and keeps the current one on the other.
@@ -235,13 +235,13 @@ public sealed class GraphHistory(int limit = 100)
     ///     Rewrites all the kept states: used to report into them a change that must not be undone (made by the
     ///     application, not by a gesture).
     /// </summary>
-    public void Rewrite(Func<Snapshot, Snapshot> rewrite)
+    public virtual void Rewrite(Func<Snapshot, Snapshot> rewrite)
     {
         for (var i = 0; i < _undo.Count; i++) _undo[i] = rewrite(_undo[i]);
         for (var i = 0; i < _redo.Count; i++) _redo[i] = rewrite(_redo[i]);
     }
 
-    public void Clear()
+    public virtual void Clear()
     {
         _undo.Clear();
         _redo.Clear();

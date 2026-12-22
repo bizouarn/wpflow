@@ -119,14 +119,6 @@
                                 <Path Fill="{DynamicResource Flow.ControlsForeground}" Stretch="Uniform" Width="10" Height="10"
                                       Data="M32 18.133H18.133V32h-4.266V18.133H0v-4.266h13.867V0h4.266v13.867H32z" />
                             </Button>
-                            <Button x:Name="PART_ZoomLevel" Style="{StaticResource FlowControlButton}" Width="NaN" MinWidth="26"
-                                    Visibility="Collapsed"
-                                    ToolTip="{TemplateBinding ZoomLevelLabel}" AutomationProperties.Name="{TemplateBinding ZoomLevelLabel}"
-                                    AutomationProperties.HelpText="{TemplateBinding ZoomLevelText}"
-                                    AutomationProperties.AutomationId="ZoomLevel">
-                                <TextBlock Text="{TemplateBinding ZoomLevelText}" FontSize="10" Margin="4,0"
-                                           Foreground="{DynamicResource Flow.ControlsForeground}" />
-                            </Button>
                             <Button x:Name="PART_ZoomOut" Style="{StaticResource FlowControlButton}"
                                     ToolTip="{TemplateBinding ZoomOutLabel}" AutomationProperties.Name="{TemplateBinding ZoomOutLabel}"
                                     AutomationProperties.AutomationId="ZoomOut">

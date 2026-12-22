@@ -77,12 +77,11 @@ public partial class MainWindow
     /// <summary>The controls and the minimap, placed on the view for the duration of the matrix.</summary>
     internal (FlowControls Controls, MiniMap Map) AddCompanions()
     {
-        var controls = new FlowControls { ShowZoomLevel = true };
+        var controls = new FlowControls();
         var map = new MiniMap { Zoomable = true };
         controls.ZoomedIn += (_, _) => Journal?.Add("ZoomIn");
         controls.ZoomedOut += (_, _) => Journal?.Add("ZoomOut");
         controls.FitViewClicked += (_, _) => Journal?.Add("FitView");
-        controls.ZoomLevelClicked += (_, _) => Journal?.Add("ZoomLevelClick");
         controls.InteractiveChanged += (_, on) => Journal?.Add("InteractiveChange", on ? "true" : "false");
         map.NodeClick += (_, e) => Journal?.Add("MiniMapNodeClick", e.Node.Id);
         Flow.Content = new Grid { Children = { map, controls } };

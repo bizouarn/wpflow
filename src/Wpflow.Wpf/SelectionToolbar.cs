@@ -9,7 +9,7 @@ namespace Wpflow.Wpf;
 ///     encloses the selected nodes as soon as <see cref="MinSelected" /> nodes are selected. To place in the content (overlay)
 ///     of a <see cref="FlowView" />, or elsewhere with <c>Flow="{Binding ElementName=Flow}"</c>.
 /// </summary>
-public sealed class SelectionToolbar : ContentControl
+public class SelectionToolbar : ContentControl
 {
     private FlowView? _flow;
 

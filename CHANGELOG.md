@@ -4,10 +4,13 @@
 
 ### Added
 
+- WPF: the controls `FlowControls`, `MiniMap`, `FlowBackground`, `NodeToolbar`, `FlowPanel`, `EdgeToolbar`, `SelectionToolbar`, `NodeResizer`, `NodeResizeControl` and `NodeRotator` are no longer `sealed`: derive from them to change their behavior (override `OnApplyTemplate`, `OnRender`, etc.).
+- Core: `GraphHistory` is no longer `sealed` and its members are `virtual`: derive from it to change how undo and redo keep their states.
+
 - WPF: edges have a UI Automation peer, `EdgeAutomationPeer` (drawn path and template alike): a `ListItem` named after `Edge.AriaLabel`, then `EdgeAriaLabelProvider`, else "Edge from A to B", with the `AutomationId` `edge-{id}` and the SelectionItem pattern (`Select`, `AddToSelection`, `RemoveFromSelection`), like the nodes. They are children of the `FlowView` peer.
 - Core: `SelectionOps.EdgeName`, the accessible name of an edge shared by both views; `ConnectionSearch.FindCandidate` takes `anywhereOnNode`.
 - WPF and Blazor: `ConnectAnywhereOnNode` (default `false`). When no handle lies within `ConnectionRadius`, a wire released over the box of a node connects to the compatible handle of that node that makes the shortest link, the one closest to the start of the wire (the innermost node, for nested ones). New gestures `handle.drag-to-node` and `connect-anywhere.handle.drag-to-node` in the gesture matrix.
-- WPF and Blazor: `FlowControls` can be translated and shows the zoom level. The texts of the buttons are properties (`ZoomInLabel`, `ZoomOutLabel`, `ZoomLevelLabel`, `FitViewLabel`, `LockLabel`, `UnlockLabel`), used for the tooltip and the UI Automation name (WPF) or the `title` and `aria-label` (Blazor). `ShowZoomLevel` (default `false`) adds a button that shows the zoom (`ZoomLevelFormat`, `{0:0}%`, with the culture of `Language` in WPF or `Culture` in Blazor) and zooms to 100% when clicked (`ZoomLevelClicked` / `OnZoomLevelClick`). Each button has an id: `AutomationProperties.AutomationId` in WPF, `data-testid` in Blazor (`ZoomIn`, `ZoomLevel`, `ZoomOut`, `FitView`, `Lock`).
+- WPF and Blazor: `FlowControls` can be translated. The texts of the buttons are properties (`ZoomInLabel`, `ZoomOutLabel`, `FitViewLabel`, `LockLabel`, `UnlockLabel`), used for the tooltip and the UI Automation name (WPF) or the `title` and `aria-label` (Blazor). Each button has an id: `AutomationProperties.AutomationId` in WPF, `data-testid` in Blazor (`ZoomIn`, `ZoomOut`, `FitView`, `Lock`).
 - WPF: `DeleteKeyEnabled`, as in Blazor; WPF and Blazor: `ClipboardShortcutsEnabled` (Ctrl+C, Ctrl+X, Ctrl+V).
 
 ### Changed

@@ -406,7 +406,6 @@ public abstract class MatrixTests(DemoFixture app)
                 "controls.zoom-in" => ControlButton("Zoom in"),
                 "controls.zoom-out" => ControlButton("Zoom out"),
                 "controls.fit" => ControlButton("Fit view"),
-                "controls.zoom-level" => ControlButton("Zoom to 100%"),
                 "controls.lock" => ControlButton("Lock"),
                 "minimap.node-click" => P(async () =>
                 {

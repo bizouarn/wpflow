@@ -6,7 +6,7 @@ using Wpflow.Core;
 
 namespace Wpflow.Wpf;
 
-public sealed class NodeToolbar : ContentControl
+public class NodeToolbar : ContentControl
 {
     public static readonly DependencyProperty ToolbarPositionProperty = DependencyProperty.Register(
         nameof(ToolbarPosition), typeof(Position), typeof(NodeToolbar),
@@ -102,7 +102,7 @@ internal static class ToolbarPlacement
 }
 
 /// <summary>Anchors its content to a corner or an edge of the surface (equivalent of <c>&lt;Panel position="…"&gt;</c>), in the overlay of a <see cref="FlowView" />.</summary>
-public sealed class FlowPanel : ContentControl
+public class FlowPanel : ContentControl
 {
     public static readonly DependencyProperty PanelPositionProperty = DependencyProperty.Register(
         nameof(PanelPosition), typeof(PanelPosition), typeof(FlowPanel),

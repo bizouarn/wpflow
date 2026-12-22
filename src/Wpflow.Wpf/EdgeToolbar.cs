@@ -11,7 +11,7 @@ namespace Wpflow.Wpf;
 ///     <c>wpflow-edge-label-{type}</c>) or of an edge (<c>wpflow-edge-template-{type}</c>): the <c>DataContext</c> is the
 ///     <see cref="Edge" /> (or an <see cref="EdgeRenderContext" />).
 /// </summary>
-public sealed class EdgeToolbar : ContentControl
+public class EdgeToolbar : ContentControl
 {
     /// <summary>Forces the visibility; <c>null</c> = visible when the edge is selected.</summary>
     public static readonly DependencyProperty IsToolbarVisibleProperty = DependencyProperty.Register(

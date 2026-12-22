@@ -57,7 +57,7 @@ Everything can be done without a mouse: Tab / Shift+Tab to go through the nodes,
 | `FlowView` | `FlowViewAutomationPeer` | A `Pane` named "Flow diagram" (or `AutomationProperties.Name`) |
 | `NodeHost` | `NodeHostAutomationPeer` | A `ListItem` named after `Data` (text) or the `Id`, with the **SelectionItem** pattern (`Select`, `AddToSelection`, `RemoveFromSelection`) |
 | Edge (drawn path or template) | `EdgeAutomationPeer` | A `ListItem` named after `Edge.AriaLabel`, then `EdgeAriaLabelProvider`, else "Edge from A to B"; `AutomationId` `edge-{id}`; the **SelectionItem** pattern, like the nodes |
-| `FlowControls` buttons | (WPF buttons) | `AutomationId` `ZoomIn`, `ZoomLevel`, `ZoomOut`, `FitView`, `Lock`; their names are the label properties (`ZoomInLabel`…), to translate ([components](../reference/components.md#flowcontrols)) |
+| `FlowControls` buttons | (WPF buttons) | `AutomationId` `ZoomIn`, `ZoomOut`, `FitView`, `Lock`; their names are the label properties (`ZoomInLabel`…), to translate ([components](../reference/components.md#flowcontrols)) |
 
 Name your flow:
 

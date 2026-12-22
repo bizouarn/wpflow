@@ -10,7 +10,7 @@ namespace Wpflow.Wpf;
 ///     and style as you like (<c>Template</c>, <c>Content</c>) in the node template, with the
 ///     <see cref="Direction" /> it drives. Same logic as <see cref="NodeResizer" /> (min/max sizes, ratio, history).
 /// </summary>
-public sealed class NodeResizeControl : Thumb
+public class NodeResizeControl : Thumb
 {
     public static readonly DependencyProperty DirectionProperty = DependencyProperty.Register(
         nameof(Direction), typeof(ResizeDirection), typeof(NodeResizeControl), new PropertyMetadata(ResizeDirection.BottomRight));
